@@ -285,6 +285,21 @@ function paintEvidence(src,W,H,bounds,pair=null){
   return {rgb,x,y,v,ch,sat:255*ch/(top+70),a:rgb[0]-v,b:rgb[2]-v}
  }
  const diff=(a,b)=>Math.hypot(a.a-b.a,a.b-b.b);
+ // Vote for a recurring pair across a cast-shadow boundary. Require two
+ // stable patches, a mid-value between them and separate spatial support.
+ const shadows=new Map();
+ function vote(dark,lit,span,scatter,drift,x,y){
+  if(span<32||dark.v<43||dark.v>194||lit.v<118||lit.v>249||dark.ch>103||lit.ch>96||scatter>24||drift>24)return;
+  const gap=diff(dark,lit);
+  if(gap>115||dark.ch+lit.ch>164)return;
+  const weight=cap((span-27)/42)*cap((28-scatter)/18)*cap(1-drift/28)*cap((118-lit.ch)/55)*cap((252-lit.v)/15);
+  if(weight<.15)return;
+  const bin=Math.round(dark.a/23)*128+Math.round(dark.b/23);
+  let group=shadows.get(bin);
+  if(!group){group=new Map();shadows.set(bin,group)}
+  const tile=Math.floor(x*22/cols)+Math.floor(y*22/rows)*22;
+  if(!group.has(tile)||group.get(tile).score<weight)group.set(tile,{type:'shade',dark,lit,p:dark,score:weight})
+ }
  const emit=(type,p,score,dark=null,lit=null)=>{
   if(score>0)groups[type].push({type,p,score,dark,lit})
  };
@@ -322,11 +337,15 @@ function paintEvidence(src,W,H,bounds,pair=null){
     const jump=Math.max(Math.abs(left.v-c.v),Math.abs(right.v-c.v));
     // Penalise outlines, abrupt material changes and two saturated swatches.
     const chromaGap=diff(lo,hi),continuity=cap(1-(chromaGap-22)/65)*cap(1-(jump/span-.36)*1.55);
-    if(continuity<=0||Math.max(lo.ch,hi.ch)>118)continue;
+    if(Math.max(lo.ch,hi.ch)>118)continue;
     const sides=cap((span-20)/54)*cap((lo.v-24)/55)*cap((252-hi.v)/19);
     const stableA=grid[i-d*(radius-1)],stableB=grid[i+d*(radius-1)];
     if(!stableA||!stableB)continue;
     const scatter=Math.max(Math.abs(u.v-stableA.v),Math.abs(t.v-stableB.v),diff(u,stableA),diff(t,stableB));
+    if(!pair&&c.v>=lo.v+span*.14&&c.v<=hi.v-span*.14&&jump<span*.78){
+     vote(lo,hi,span,scatter,diff(c,lo)+diff(c,hi)-chromaGap,x,y)
+    }
+    if(continuity<=0)continue;
     const same=continuity*sides*cap((126-Math.max(lo.ch,hi.ch))/72)*cap((34-scatter)/25);
     const peak=c.sat-Math.max(lo.sat,hi.sat);
     const ridge=Math.min(left.sat,right.sat)+10-Math.max(lo.sat,hi.sat);
@@ -382,13 +401,34 @@ function paintEvidence(src,W,H,bounds,pair=null){
   const near=groups.edge.filter(o=>o.score>=edge.score*.6&&Math.hypot((o.p.x-edge.p.x)/w,(o.p.y-edge.p.y)/h)<.3).slice(0,10);
   pairedSamples.push(...near)
  }
- return {groups,pairedSamples,paired}
+  let shadow=null,best=0;
+  if(!paired)for(const cells of shadows.values()){
+   if(cells.size<8)continue;
+   const bank=[...cells.values()],total=bank.reduce((v,p)=>v+p.score,0);
+   if(total<5)continue;
+   const centers=['dark','lit'].map(side=>['a','b','v'].map(k=>{
+    const values=bank.map(o=>o[side][k]).sort((x,y)=>x-y);
+    return values[values.length>>1]
+   }));
+   const distance=o=>Math.hypot(...['dark','lit'].flatMap((s,i)=>[o[s].a-centers[i][0],o[s].b-centers[i][1],.55*(o[s].v-centers[i][2])]));
+   const close=bank.filter(o=>distance(o)<32);
+   if(close.length<6||close.length<bank.length*.36)continue;
+   const score=close.reduce((s,o)=>s+o.score,0)*(1+Math.min(1.3,Math.hypot(centers[0][0],centers[0][1])/30));
+   if(score<=best)continue;
+   best=score;
+   const cost=o=>distance(o)+6*Math.hypot((o.p.x-X)/w-.5,(o.p.y-Y)/h-.5)-3*o.score;
+   shadow=close.reduce((p,o)=>cost(o)<cost(p)?o:p)
+  }
+  if(paired)shadow=groups.shade[0];
+  if(shadow)groups.shade=[shadow,...groups.shade.filter(o=>o!==shadow)];
+  return {groups,pairedSamples,paired,shadow}
 }
-// A channel ratio between shade and light reduces the contribution of local
-// reflectance. Use a median across likely pairs, with a neutral fallback.
+// Use the measured shadow hue directly when it is supported by repeated
+// light/shade pairs, or the user selected a pair on the same material.
 function paintAmbient(evidence,lut){
- const pairs=evidence.pairedSamples,values=[];
- for(const {dark,lit} of pairs){
+ if(evidence.shadow)return evidence.shadow.p.rgb.map(n=>lut[n]);
+ const values=[];
+ for(const {dark,lit} of evidence.pairedSamples){
   const a=dark.rgb.map(x=>lut[x]),b=lit.rgb.map(x=>lut[x]);
   if(paintGray(...b)-paintGray(...a)<7||paintGray(...a)<7)continue;
   const ratio=a.map((n,k)=>Math.log((n+16)/(b[k]+16)));
@@ -402,27 +442,50 @@ function paintAmbient(evidence,lut){
  });
  return tint.map(n=>Math.round(n*255/Math.max(...tint)))
 }
-// Keep the palette positions. Place only spatially supported colour changes,
-// never displacing a measured sample into a different gray to make room.
-function paintTransitions(anchors,evidence,lut){
+function paintSamples(evidence,lut){
+ const {edge,hidden,shade}=evidence.groups,ambient=evidence.shadow||shade[0];
+ const rgb=o=>o.p.rgb.map(n=>lut[n]);
+ const a=ambient&&rgb(ambient);
+ // A shadow already used for ambient should not appear as a second fill.
+ const distinct=o=>{
+  const c=rgb(o),y=paintGray(...c);
+  if(y<17||y>238||Math.max(...c)-Math.min(...c)<11)return false;
+  if(!a)return true;
+  const u=a.map(n=>n-paintGray(...a)),v=c.map(n=>n-y);
+  return Math.hypot(...u.map((n,k)=>n-v[k]))>19&&u.reduce((s,n,k)=>s+n*v[k],0)<.80*Math.hypot(...u)*Math.hypot(...v)+1
+ };
+ const bounce=hidden.find(o=>o.score>=6&&distinct(o));
+ return [ambient,edge.find(o=>o.score>=9),bounce].filter(Boolean).map(sample=>({type:sample.type,sample,rgb:rgb(sample)}))
+}
+// A specimen from one brushstroke is useful for picking but a global stop
+// affects the whole picture. Require chromatic support across nearby values
+// as well as enough space on BOTH sides for a gradual change of colour.
+function paintTransitions(anchors,evidence,lut,bands){
  const nodes=anchors.map(({value,pct,rgb},main)=>({value,pct,rgb,main,type:'main'}));
- const raw=evidence.groups;
- for(const type of ['edge','shade','hidden']){
-  const ramp=paintRamp(nodes),list=raw[type];
-  let best=null,top=0;
-  for(const candidate of list){
-   const {p,score}=candidate,rgb=p.rgb.map(k=>lut[k]),v=paintGray(...rgb);
-   if(v<9||v>246||nodes.some(n=>Math.abs(n.value-v)<(n.main>=0?6:15)))continue;
-   const diff=Math.hypot(...rgb.map((n,k)=>n-ramp[v][k]));
-   if(diff<(type==='edge'?15:12)||Math.max(...rgb)-Math.min(...rgb)<10)continue;
-   if(type==='hidden'&&score<9||type==='edge'&&score<10||type==='shade'&&score<Math.max(.32,list[0].score*.58))continue;
-   const strength=score*(.55+.45*Math.min(1,diff/54));
-   if(strength>top){
-    best={main:-1,type,rgb,value:v,pct:Math.round(v/255*1000)/10,sample:candidate};
-    top=strength
-   }
+ if(!bands)return nodes;
+ function support(c,v,from,to){
+  let near=0,n=0;
+  for(let k=Math.max(0,v+from);k<=Math.min(255,v+to);k++)for(const rgb of bands[k]){
+   n++;
+   const delta=k-v,dr=(rgb>>>16)-c[0]-delta,dg=((rgb>>>8)&255)-c[1]-delta,db=(rgb&255)-c[2]-delta;
+   if(dr*dr+dg*dg+db*db<26*26)near++
   }
-  if(best){nodes.push(best);nodes.sort((a,b)=>a.value-b.value)}
+  return near>=3?near/n:0
+ }
+ for(const {sample,type,rgb} of paintSamples(evidence,lut)){
+  const v=paintGray(...rgb);
+  if(v<16||v>239)continue;
+  const a=nodes.filter(p=>p.value<v).at(-1),b=nodes.find(p=>p.value>=v);
+  if(!a||!b)continue;
+  const gap=Math.min(v-a.value,b.value-v);
+  if(gap<14)continue;
+  const span=b.value-a.value,t=(v-a.value)/span;
+  const delta=Math.hypot(...rgb.map((n,i)=>n-a.rgb[i]-(b.rgb[i]-a.rgb[i])*t));
+  if(delta<6||delta>Math.min(32,gap*1.08))continue;
+  if([a,b].some(p=>rgb.some((c,k)=>Math.abs(c-p.rgb[k])>2.6*Math.abs(v-p.value))))continue;
+  if(support(rgb,v,-9,-3)<.15||support(rgb,v,3,9)<.15||support(rgb,v,-2,2)<.22)continue;
+  nodes.push({main:-1,type,rgb,value:v,pct:Math.round(v/255*1000)/10,sample});
+  nodes.sort((a,b)=>a.value-b.value)
  }
  return nodes
 }
@@ -628,6 +691,7 @@ document.addEventListener('click',async event=>{
  const id=b.dataset.id,act=b.dataset.action;
  try{
  switch(act){
+ case 'refHelp':openReferenceHelp();break;
  case 'moreTags':refMore=!refMore;library();break;
  case 'refMode':{
   refGray=id==='gray';
@@ -650,9 +714,9 @@ document.addEventListener('click',async event=>{
  case 'ask':$('#query').value=id;$('#query').focus();hits();break;
  case 'tag':view.close();location.hash='#search?q='+encodeURIComponent(id);break;
  case 'results':runQuery();break;
- case 'filter':if(page==='hdri'||page==='ref'){if(id==='全部')pickedTags.clear();else if(pickedTags.has(id))pickedTags.delete(id);else pickedTags.add(id)}else group=id;library();break;
+ case 'filter':if(location.hash==='#ref?new=1')history.replaceState(null,'','#ref');if(page==='hdri'||page==='ref'){if(id==='全部')pickedTags.clear();else if(pickedTags.has(id))pickedTags.delete(id);else pickedTags.add(id)}else group=id;library();break;
  case 'kind':kind=id;group='全部';sort='推荐';library();break;
- case 'reset':if(page==='search')searchPanel();else if(page==='saved'&&!pageItems().length)location.hash='home';else{pickedTags.clear();group='全部';sort='推荐';library()}break;
+ case 'reset':if(location.hash==='#ref?new=1')history.replaceState(null,'','#ref');if(page==='search')searchPanel();else if(page==='saved'&&!pageItems().length)location.hash='home';else{pickedTags.clear();group='全部';sort='推荐';library()}break;
  case 'pin':if(pins.includes(id)){pins=pins.filter(k=>k!==id);const next=TOOLS.find(t=>t.id!==id&&!pins.includes(t.id));if(next)pins.push(next.id)}else pins=[id,...pins].slice(0,4);store('pins',pins);showTool(detail);render();notify(pins.includes(id)?'已固定在常用工具':'已移出常用工具');break;
  case 'script':{const p=prefs.folder.replaceAll('\\','/').replace(/\/+$/,'')+'/'+detail.scripts[Number(id)];await copy('exec(open('+JSON.stringify(p)+', encoding="utf-8").read())');break}
  case 'copyBS':{
@@ -703,6 +767,11 @@ window.addEventListener('storage',ev=>{if(ev.key?.startsWith(key)){liked=new Set
 if(channel)channel.onmessage=()=>refresh();
 function deepLink(){
  const q=new URLSearchParams(location.hash.split('?')[1]);
+ if(page==='ref'&&q.get('help')==='1'){
+  openReferenceHelp();
+  panel.addEventListener('close',()=>{if(location.hash==='#ref?help=1')history.replaceState(null,'','#ref')},{once:true});
+  return
+ }
  if(page==='ref'&&q.has('study')){
   const r=item(q.get('study'));
   if(r&&!isDeleted(r)&&r.type==='ref')openDetail(r.id,pageItems());
@@ -739,6 +808,57 @@ function glideTo(button){
  ],{duration:380});
  anim.onfinish=()=>pad.remove()
 }
+function openReferenceHelp(first='start'){
+ const chapters=[
+  ['start','快速上手','用一张图看懂光和色',[
+   ['找参考图','在图库里选「新收录」或题材，再叠加「逆光」「冷调」等标签。点「全部」清除筛选。点「黑白」可以快速比较一组图的明暗构图。'],
+   ['检查主体','打开图片，切到「黑白」看受光面和背光面。用「框选分析」框住脸部、服装或建筑，减少背景对配色和试光的干扰。'],
+   ['试一盏灯','只开环境光，观察阴影色。再开主光，横拖白球改变光向。试着关掉主光、只留补光和勾边，观察轮廓变化。'],
+   ['比较两版','点「对照」留下当前画面，改动色阶或切换渐变，再点一次。打开「对照台」，用分屏检查暗部有没有丢失层次。']
+  ],'在单图面板按问号键（Shift + /）随时打开说明。先导出想保留的参数，再切换图片。'],
+  ['tone','看明暗','先把主体和背景分开看',[
+   ['黑白与明度分区','「黑白」保留连续灰度。「明度分区」把亮度归成五档，方便看主体的明暗二分、投影形状和视觉重心。'],
+   ['调色阶','拖动直方图下的黑场、中间调和白场，也可以输入数值。灰色表示输入，橙色表示调整结果。「自动」按亮度的 1% 和 99% 分位设置黑白场。'],
+   ['查裁切','打开「显示裁切」，蓝色标出纯黑，红色标出纯白。点「分屏」拖动中线，左侧是原图。调得过重时点色阶旁的「重置」。'],
+   ['换局部','框选只改变分析范围。色阶和渐变仍作用于整张图，点「清除选区」恢复全图采样。'],
+   ['查看细节','滚轮缩放，拖动画面平移，点缩放百分比恢复适应窗口。旋转按钮每次顺时针转 90°，旁边的保存按钮记录方向。']
+  ],'试试框住一张脸，再切换黑白与明度分区，看眼窝和鼻影有没有连成一片。'],
+  ['color','配色与藏色','同样的明度，可以有不同的颜色',[
+   ['提取主色','点画面、配色块或渐变条复制 HEX。点配色块还会定位对应色标，百分比表示明度位置。调整色阶会更新配色和渐变。'],
+   ['找藏色','切到「藏色分析」，点一处阴影，比较相邻 ±8 级内的不同颜色。调高「藏色增强」方便观察。点击候选色块可以定位并复制增强前的颜色。'],
+   ['看局部色样','渐变下方的环境色或阴影色、交界色、藏色来自画面局部。点色名定位和取色，再点隐藏标记。交界色指亮暗交接处的饱和峰值，藏色可作为补光参考。'],
+   ['试渐变','方形色标与画面配色对应。局部颜色在相邻明度中也常见、且有足够空间平滑过渡时，才会加入圆点色标，最多三个。拖「保留原色」找回唇色等局部差异。']
+  ],'「黑白校验」对比映射前后同一色阶下的灰度。若亮部已经过曝，请先检查色阶。'],
+  ['light','白球试光','从阴影确定环境色',[
+   ['开关四盏灯','点白球上方的灯名，亮点表示开启，空圈表示关闭。可任意组合，全部关闭会显示黑场。开关保留参数，「还原」恢复自动估算并开启四灯。'],
+   ['环境','先只开环境。自动取样会找多处相似的亮暗交界。用「亮暗取样」在同一材质的亮面和投影内各点一次，暗面作为环境色参考。点「匹配 HDR」按色调选图，旋转观察球面。'],
+   ['主光','打开主光，横拖白球改方位，上拖抬高光源。也可以点「定位主光」再点图中光源。0° 在正前方，±180° 在背后。光源半角越大，投影越柔。光比提高 1 EV，环境强度减半。'],
+   ['补光与勾边','补光可以给暗部加一点藏色，勾边用来分离轮廓和背景。点白球下方的灯名，再点画面或色带取色。点小色块也能直接改色，手动改环境色会退出 HDR。']
+  ],'可用《枝影落墙》练习。先点米色墙面，再点蓝紫树影。白球粗糙度为 0.5，光位由单图估算，库内 HDR 供比对。'],
+  ['save','对照与导出','把结果带到绘画和渲染软件',[
+   ['对照台','「对照」保留当前画面，「对照白球」保留当前试光。选两张并排或滑动比较。临时快照仅在当前页面保留。'],
+   ['带走参数','点「渐变参数」查看位置、HEX 和 RGB。可复制整组或保存 CSV。在 Photoshop 的渐变面板导入 GRD，再用于渐变映射调整图层。输入色阶请按参数表另设。'],
+   ['保留网页效果','GRD 保存色标，网页另有黑白两端延伸、逐像素明度锁定和原色混合。需要一致的画面时选「导出」里的「当前画面 PNG」。只要色带可选「明度渐变 PNG」。'],
+   ['复用灯光','用「复制灯光参数」记录开关、颜色、方位、光比与曝光。选「灵感板 PNG」把图片、白球、配色和参数放到一张图里。']
+  ],'在目标场景复核色彩管理和曝光。同一盏灯在不同渲染器中的亮度可能不同。']
+ ];
+ const draw=key=>{
+  const [,label,title,rows,note]=chapters.find(c=>c[0]===key);
+  const body=$('.rfGuidePage',panel);body.scrollTop=0;
+  body.innerHTML=`<h3>${title}</h3><dl>${rows.map(([heading,copy])=>`<div><dt>${heading}</dt><dd>${copy}</dd></div>`).join('')}</dl><p>${ic('CircleHelp',16)}<span>${note}</span></p>`;
+  body.setAttribute('aria-label',label);
+  $$('.rfGuideNav button',panel).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.chapter===key)));
+  panel.scrollTop=0
+ };
+ pop(panelHead('参考图使用说明','CircleHelp')+`<div class="rfGuideContent">
+  <div class="rfGuideNav" role="group" aria-label="说明章节">${chapters.map(([id,title])=>`<button data-chapter="${id}" aria-controls="rfGuidePage">${title}</button>`).join('')}</div>
+  <section class="rfGuidePage" id="rfGuidePage" tabindex="0" aria-live="polite"></section>
+  <div class="rfGuideKeys"><b>单图快捷键</b><span><kbd>1–5</kbd> 切换视图</span><span><kbd>← →</kbd> 换图</span><span><kbd>空格</kbd> 按住看原图</span><span><kbd>滚轮</kbd> 缩放</span></div>
+ </div>`,'rfGuide');
+ $$('.rfGuideNav button',panel).forEach(b=>b.onclick=()=>draw(b.dataset.chapter));
+ draw(first);
+}
+
 function referenceStudio(a){
  const canMove=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
  const priorMode=view.open?$('.rfModes .active',view)?.dataset.mode:undefined;
@@ -759,7 +879,7 @@ function referenceStudio(a){
  view.className='refStudio';
  view.innerHTML=`<div class="phead refHead"><div class="refIdentity">${ic('Images',19)}<h2>${e(a.title)}</h2>
   ${sequence.length>1?button('ChevronLeft','prev','上一张参考图')+'<em>'+(sequence.indexOf(a.id)+1)+' / '+sequence.length+'</em>'+button('ChevronRight','next','下一张参考图'):''}</div>
-  <div class="refOps">${tool('rfPin','PanelsTopLeft','将当前画面加入对照台','对照')}${fav(a)}${button('Pencil','edit','编辑信息')}${button('Trash2','remove','移至回收站')}${button('Download','download',a.webPreview?'下载参考图 WebP':'下载原文件',a.id)}
+  <div class="refOps"><button class="rfGuideBtn" data-action="refHelp" title="参考图使用说明" aria-label="参考图使用说明">${ic("CircleHelp",16)}<span>使用说明</span></button>${tool('rfPin','PanelsTopLeft','将当前画面加入对照台','对照')}${fav(a)}${button('Pencil','edit','编辑信息')}${button('Trash2','remove','移至回收站')}${button('Download','download',a.webPreview?'下载参考图 WebP':'下载原文件',a.id)}
   <button class="btn primary" id="rfExport" disabled>${ic('ArrowUpRight',17)}导出</button>${closeBtn()}</div></div>
   <div class="rfGrid">
    <div class="rfDesk">
@@ -794,7 +914,7 @@ function referenceStudio(a){
      <div class="rfStops" role="group" aria-label="渐变色标"></div>
      <div class="rfValues"><b id="rfLoc"></b><button id="rfHex" title="复制色标 HEX"></button><button id="rfChannels" title="复制色标 RGB"></button>
       <button id="rfCopyStops" aria-label="复制全部渐变参数" title="复制全部位置、HEX、RGB 和色阶">${ic('Copy',13)}全部</button></div>
-     <div id="rfRoles" aria-label="过渡色来源" hidden></div>
+     <div id="rfRoles" aria-label="局部取样，点击定位并取色" hidden></div>
      <div id="rfMapBar" class="rfPaintBox" hidden>
       <div class="rfPaintRow"><label title="将色阶调整后的原色混回映射。0% 为纯渐变，100% 为调整后的原图">保留原色<input id="rfKeep" type="range" aria-label="保留原色" min="0" max="100" step="1" value="0"><output>0%</output></label><button id="rfCheck" title="把映射结果转为黑白，逐像素核对当前色阶下的灰度">黑白校验</button></div>
       <p><b id="rfGrayLock">明度已锁定</b> · 对照当前色阶下的黑白图</p>
@@ -802,7 +922,7 @@ function referenceStudio(a){
      </section>
      <div class="rfRigSlot"><section class="rfRig">
      <div class="rfLine"><h3>${ic('Sun',17)}白球试光 <small id="rfSource">参考估算</small></h3><div class="rfPair">${tool('rfRelight','RotateCcw','恢复参考估算','还原')}${tool('rfFull','Expand','放大白球试光')}</div></div>
-     <div class="rfPhases" role="group" aria-label="分步叠加试光"><button title="仅看环境光">1 环境</button><button title="环境与主光二分">2 主光</button><button title="加入暗部补光">3 补光</button><button title="叠加勾边光，查看完整照明">4 勾边</button></div>
+     <div class="rfPhases" role="group" aria-label="独立灯光开关">${['环境','主光','补光','勾边'].map(n=>`<button type="button" aria-pressed="true" class="active" aria-label="${n}开关"><i aria-hidden="true"></i>${n}</button>`).join('')}</div>
      <div class="rfSphere"><canvas id="rfBall" tabindex="0" aria-label="白球试光，横拖转方向，竖拖调高度"></canvas><span></span><small>${ic('Move',13)} 拖动调光</small></div>
      <div class="rfSky"><select id="rfEnvironment" aria-label="HDR 环境选择"><option value="">暗面估色</option></select><button id="rfMatch" disabled>匹配 HDR</button></div>
      <div class="rfSkyInfo"><span id="rfEnvNote"></span><button id="rfPairReset" hidden>自动</button><button id="rfPairSample" title="在参考图同一种材质上各点一次亮面和暗面">亮暗取样</button></div>
@@ -950,7 +1070,8 @@ function referenceStudio(a){
    const prev=knots[selectedStop];
    analysis.ambient=paintAmbient(analysis.evidence,lut);
    matchMaps();
-   knots=paintTransitions(anchors,analysis.evidence,lut).map(p=>({...p,hex:hex(p.rgb)}));
+   analysis.samples=paintSamples(analysis.evidence,lut);
+   knots=paintTransitions(anchors,analysis.evidence,lut,bands).map(p=>({...p,hex:hex(p.rgb)}));
    const mainStops=knots.filter(p=>p.main>=0);
    const next=prev?.main===-1?knots.reduce((a,b)=>Math.abs(a.value-prev.value)<Math.abs(b.value-prev.value)?a:b):mainStops[Math.min(prev?.main??Math.floor(mainStops.length/2),mainStops.length-1)];
    selectedStop=knots.indexOf(next);
@@ -977,23 +1098,25 @@ function referenceStudio(a){
   if(mode===4)syncProbes();
   showPaint();
   const colors=analysis.lightTones.map((orig,i)=>{
-   if(i===1)return manualColors[1]||hex(activeMap?hdrTones[activeMap.id]:analysis.ambient||[255,255,255]);
+   if(i===1)return activeMap?hex(hdrTones[activeMap.id]):manualColors[1]||hex(analysis.ambient||[255,255,255]);
    const c=orig.map(k=>lut[k]),peak=Math.max(1,...c),norm=c.map(k=>k*255/peak);
    const hint=analysis.guide?fromHex('#'+analysis.guide[6+i]):[255,255,255];
    return manualColors[i]||hex(mix(hint,norm,analysis.guide?.34:.94))
   });
-  const hidden=knots.find(p=>p.type==='hidden')?.rgb||analysis.evidence.groups.hidden[0]?.p.rgb.map(k=>lut[k]);
-  colors[3]=manualColors[3]||(hidden?hex(hidden):colors[1]);
-  rig={...analysis.params,bounce:hidden?12:0,bounceAz:analysis.params.az>=0?-62:62,rotation:0,...manual,colors,phase,hdr:activeMap};
+  const hidden=analysis.samples.find(p=>p.type==='hidden')?.rgb;
+  colors[3]=manualColors[3]||(hidden?hex(hidden):"#FFFFFF");
+  rig={...analysis.params,bounce:hidden?12:6,bounceAz:analysis.params.az>=0?-62:62,rotation:0,...manual,colors,enabled,hdr:activeMap};
   updateRig();needPhoto=needHist=needScene=true
  }
 const titles=['环境','主光','补光','勾边'];
  const hdrNames=all().filter(a=>a.type==='hdri'&&!a.custom&&hdrTones[a.id]);
- const menu=$('#rfEnvironment',rigBlock),hint=$('#rfEnvNote',rigBlock),steps=$$('.rfPhases button',rigBlock);
- let phase=3,activeMap=null,loadingId=null,guessId=null,samplePair=null,probeStart=null,calibrating=false,request=0;
+ const menu=$('#rfEnvironment',rigBlock),hint=$('#rfEnvNote',rigBlock),switches=$$('.rfPhases button',rigBlock);
+ let enabled=15,activeMap=null,loadingId=null,guessId=null,samplePair=null,probeStart=null,calibrating=false,request=0;
+ const litNames=()=>titles.filter((n,i)=>enabled&(1<<i)).join('、')||'全关';
  const stateMap=()=>hdrNames.find(a=>String(a.id)===menu.value);
  function matchMaps(){
-  const tone=analysis.ambient||[255,255,255];
+  const ref=manualColors[1]?fromHex(manualColors[1]):analysis.ambient||[255,255,255];
+  const tone=ref.map(v=>255*v/Math.max(1,...ref));
   const dist=a=>hdrTones[a.id].reduce((s,n,k)=>s+(n-tone[k])**2,0);
   const order=hdrNames.slice().sort((a,b)=>dist(a)-dist(b));
   guessId=order[0]?.id;
@@ -1001,15 +1124,20 @@ const titles=['环境','主光','补光','勾边'];
   menu.replaceChildren(new Option('暗面估色',''),...order.map((a,i)=>new Option((i<3?'推荐 '+(i+1)+' · ':'')+a.title,String(a.id))));
   menu.value=keep||'';
   $('#rfMatch',rigBlock).disabled=guessId==null;
-  $('#rfMatch',rigBlock).title='按明暗两侧相对偏色匹配 HDR · '+(order[0]?.title||'暂不可用')
+  $('#rfMatch',rigBlock).title='按环境色匹配 HDR · '+(order[0]?.title||'暂不可用')
  }
  function skyStatus(){
   const current=stateMap(),name=current?.title;
-  hint.textContent=loadingId!==null?'正在载入 '+name+'…':activeMap?'HDR · '+name+'　'+rig.rotation+'°':manualColors[1]?'环境色已手动指定':analysis.evidence.paired?'同材质亮暗取样 · '+rig.colors[1]:analysis.ambient?'暗面偏色估算 · '+rig.colors[1]:'缺少可靠明暗对，使用中性环境';
+  hint.textContent=loadingId!==null?'正在载入 '+name+'…':activeMap?'HDR · '+name+'　'+rig.rotation+'°':manualColors[1]?'环境色已手动指定':analysis.evidence.paired?'同材质亮暗取样 · '+rig.colors[1]:analysis.evidence.shadow?'阴影取色 · '+rig.colors[1]:analysis.ambient?'暗面偏色估算 · '+rig.colors[1]:'缺少可靠明暗对，使用中性环境';
   $('#rfSpinSky',rigBlock).hidden=!activeMap;
   $('#rfPairReset',rigBlock).hidden=!samplePair;
   lightSwatches[1].title=activeMap?'HDR 综合色 · 手动选色可切回纯色照明':'环境色 '+rig.colors[1];
-  for(let i=0;i<steps.length;i++)press(steps[i],phase===i);
+  switches.forEach((button,i)=>{
+   const on=!!(enabled&(1<<i));
+   press(button,on);
+   button.title=(on?'关闭':'开启')+titles[i]+' · 其他灯光保持不变';
+   lightSwatches[[1,0,3,2][i]].parentElement.classList.toggle('rfLightOff',!on)
+  });
   $('#rfMatch',rigBlock).textContent=activeMap?'重新匹配':'匹配 HDR'
  }
  function clearSky(){
@@ -1019,7 +1147,7 @@ const titles=['环境','主光','补光','勾边'];
  async function chooseSky(){
   if(!ready)return;
   const asset=stateMap(),seq=++request;
-  activeMap=null;delete manualColors[1];loadingId=asset?.id??null;queue('t');
+  activeMap=null;if(!asset){delete manualColors[1];matchMaps()}loadingId=asset?.id??null;queue('t');
   if(!asset)return;
   try{
    const map=await ATYLab.load(asset.id);
@@ -1032,10 +1160,10 @@ const titles=['环境','主光','补光','勾边'];
  }
  menu.onchange=chooseSky;
  $('#rfMatch',rigBlock).onclick=()=>{if(guessId==null)return;menu.value=String(guessId);chooseSky()};
- steps.forEach((button,k)=>button.onclick=()=>{
+ switches.forEach((button,k)=>button.onclick=()=>{
   if(!ready)return;
-  phase=k;rig.phase=phase;skyStatus();queue('s');
-  if(k===0&&!activeMap&&!stateMap()&&guessId!=null&&analysis.ambient&&!manualColors[1]){menu.value=String(guessId);chooseSky()}
+  enabled^=1<<k;
+  rig.enabled=enabled;updateRig();queue('s')
  });
  const pairButton=$('#rfPairSample',rigBlock);
  function cancelPair(){calibrating=false;probeStart=null;press(pairButton,false)}
@@ -1045,7 +1173,7 @@ const titles=['环境','主光','补光','勾边'];
   if(calibrating)cancelPair();
   else{
    if(mode!==0)setMode(0);
-   paint.locate=null;calibrating=true;probeStart=null;press(pairButton,true);selecting=aiming=false;painting=-1;
+   paint.locate=null;syncRoles();calibrating=true;probeStart=null;press(pairButton,true);selecting=aiming=false;painting=-1;
    if(narrow.matches)photo.scrollIntoView({block:'center'})
   }
   toolsState();queue('p')
@@ -1099,8 +1227,9 @@ const titles=['环境','主光','补光','勾边'];
    input.value=rig[k];input.nextElementSibling.textContent=rig[k].toFixed(step<1?1:0)+unit
   });
   lightSwatches.forEach((input,i)=>{input.value=rig.colors[i];input.title=names[i]+' '+rig.colors[i]});
-  rigSource.textContent=Object.keys(manual).length||Object.keys(manualColors).length?'手动调整':region?'选区估算':'参考估算';
-  legend.textContent=phase===0?'仅环境光':phase===1?'主光二分 · '+degrees():phase===2?'已加补光 · '+degrees():degrees();skyStatus()
+  rigSource.textContent=enabled!==15||Object.keys(manual).length||Object.keys(manualColors).length?'手动调整':region?'选区估算':'参考估算';
+  legend.textContent=!enabled?'灯光全关':enabled&2?degrees():litNames()+' · 主光已关';
+  skyStatus()
  }
  function queue(flags=''){
   if(!alive||!ready)return;
@@ -1218,7 +1347,7 @@ function syncProbes(){
    notify('请在框选范围内取色，或先清除选区');return
   }
   if(basePx[(p.y*W+p.x)*4+3]<40){notify('请点选不透明的区域');return}
-  paint.locate=null;paint.point=p;paint.focus=-1;paint.isolate=true;
+  paint.locate=null;syncRoles();paint.point=p;paint.focus=-1;paint.isolate=true;
   syncProbes();queue('c');useColor(unboosted(p))
  }
  function focusStop(i){
@@ -1271,7 +1400,7 @@ function syncProbes(){
    const c=document.createElement('canvas');c.width=photo.width;c.height=photo.height;
    c.getContext('2d').drawImage(photo,0,0);holdFrame(c);glideTo(qa('[data-mode]')[i])
   }
-  if(i!==mode){paint.check=false;marker.hidden=true;paint.locate=null;if(calibrating){cancelPair();toolsState()}}
+  if(i!==mode){paint.check=false;marker.hidden=true;paint.locate=null;syncRoles();if(calibrating){cancelPair();toolsState()}}
   press(q('#rfCheck'),paint.check);
   q('#rfMapBar').hidden=i!==3;q('#rfPigmentBox').hidden=i!==4;
   if(i!==4)paint.focus=-1;
@@ -1349,7 +1478,7 @@ function syncProbes(){
  function useColor(c){
   sampleColor(c);
   if(painting>=0){
-   const i=painting;if(i===1)clearSky();manualColors[i]=hex(c);rig.colors[i]=hex(c);painting=-1;updateRig();queue('s');toolsState();
+   const i=painting;if(i===1)clearSky();manualColors[i]=hex(c);if(i===1)matchMaps();rig.colors[i]=hex(c);painting=-1;updateRig();queue('s');toolsState();
    notify(names[i]+'已取色 '+hex(c))
   }else copy(hex(c))
  }
@@ -1441,21 +1570,29 @@ function syncProbes(){
   selectedStop=clamp(i,0,knots.length-1);const p=knots[selectedStop];
   [...stopTray.children].forEach((b,k)=>{b.setAttribute('aria-pressed',String(k===selectedStop));b.tabIndex=k===selectedStop?0:-1});
   [...q('#rfPal').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===p.main)));
-  for(const b of q('#rfRoles').children)press(b,+b.dataset.index===selectedStop);
+  syncRoles();
   if(focus)stopTray.children[selectedStop].focus({preventScroll:true});
   q('#rfLoc').textContent=(p.main<0?'● ':'')+p.pct+'%';q('#rfLoc').title=colorNames[p.type];
   q('#rfHex').textContent=p.hex;q('#rfHex').style.setProperty('--shade',p.hex);
   q('#rfChannels').textContent='RGB '+p.rgb.join(' ');
  }
+ function syncRoles(){
+  for(const b of q('#rfRoles').children)press(b,analysis.samples[+b.dataset.index]?.sample===paint.locate)
+ }
  function refreshStops(){
   const roles=q('#rfRoles');
-  roles.replaceChildren();
-  knots.forEach((p,i)=>{
-   if(!p.sample)return;
-   const b=document.createElement('button');
-   b.dataset.index=i;b.textContent=colorNames[p.type];b.style.setProperty('--tone',p.hex);
-   b.title='定位'+colorNames[p.type]+' · '+p.hex+' · 再点隐藏标记';
-   b.onclick=()=>{focusStop(i);if(painting>=0)useColor(knots[i].rgb)};
+  roles.replaceChildren();paint.locate=null;
+  analysis.samples.forEach(({sample,type,rgb},i)=>{
+   const b=document.createElement('button'),value=hex(rgb);
+   const label=type==='shade'&&analysis.evidence.shadow?'环境色':colorNames[type];
+   b.dataset.index=i;b.textContent=label;b.style.setProperty('--tone',value);
+   b.title=label+' '+value+' · 局部取样，点按定位并复制，再点取消';
+   b.onclick=()=>{
+    if(paint.check){paint.check=false;press(q('#rfCheck'),false);queue('c')}
+    const show=paint.locate!==sample;
+    paint.locate=show?sample:null;syncRoles();queue('p');
+    if(show||painting>=0)useColor(rgb)
+   };
    roles.append(b)
   });
   roles.hidden=!roles.children.length;
@@ -1533,7 +1670,7 @@ function syncProbes(){
  }
  controlsUI.forEach(input=>input.oninput=()=>changeLight({[input.dataset.lightkey]:+input.value}));
  lightSwatches.forEach((input,i)=>input.oninput=()=>{
-  if(!rig)return;if(i===1)clearSky();manualColors[i]=input.value.toUpperCase();rig.colors[i]=manualColors[i];updateRig();fast();queue('s')
+  if(!rig)return;if(i===1)clearSky();manualColors[i]=input.value.toUpperCase();if(i===1)matchMaps();rig.colors[i]=manualColors[i];updateRig();fast();queue('s')
  });
  lightBtns.forEach((b,i)=>b.onclick=()=>{
   if(!ready)return;
@@ -1557,7 +1694,7 @@ function syncProbes(){
   else changeLight({el:clamp(rig.el+(ev.key==='ArrowUp'?d:-d),3,88)})
  };
  const restoreRig=$('#rfRelight',rigBlock),expand=$('#rfFull',rigBlock);
- restoreRig.onclick=()=>{manual={};manualColors={};painting=-1;aiming=false;phase=3;resetPair()};
+ restoreRig.onclick=()=>{manual={};manualColors={};painting=-1;aiming=false;enabled=15;resetPair()};
  expand.onclick=()=>{
   if(!ready)return;
   painting=-1;toolsState();pop(panelHead(e(a.title)+' · 试光'),'rfBigLight');panel.append(rigBlock);queue('s');
@@ -1565,7 +1702,7 @@ function syncProbes(){
  };
  const report=()=>[
   a.title+' · '+a.file,'白球试光参考估算 / 正交相机俯角 34° / 方位 0° 在正前方，正值向画面右侧',
-  '阶段  '+titles[phase]+'    环境  '+(stateMap()?.title||'纯色')+'    '+(samplePair?'同材质亮暗取样':'自动取样'),
+  '开启灯光  '+litNames()+'    环境  '+(stateMap()?.title||'纯色')+'    '+(samplePair?'同材质亮暗取样':'自动取样'),
   ...controls.map(([k,n,min,max,step,unit])=>n+' '+rig[k]+unit),
   names.map((n,i)=>n+' '+rig.colors[i]).join('   ')+'  (sRGB 色调)',
   '色阶  '+[levelsState.black,levelsState.mid.toFixed(2),levelsState.white].join(' / '),
@@ -1575,19 +1712,7 @@ function syncProbes(){
   '相对光比与色彩参考，实际灯具参数需在目标场景中校准。'
  ].join('\n');
  $('#rfCopyRig',rigBlock).onclick=()=>{if(ready)copy(report())};
- $('#rfHelp',rigBlock).onclick=()=>{
-  pop(panelHead('如何使用参考试光','Sun')+`<div class="pbody rfManual">
-  <h3>观察明暗</h3><p>用黑白判断光比，明度分区将画面划成五档。分屏左边为原图，拖中线看调整前后。直方图灰色为输入，橙色为调整结果。蓝色与红色警示分别代表亮度到达 0 和 255。</p>
-  <h3>提取颜色</h3><p>画面主色按色阶调整后的灰度从暗到亮排列。渐变保留每个主色，并按需要补充最多 3 个过渡色，用圆点标识。点配色同步选中色标，点数值复制 HEX 和 RGB。「渐变参数」提供位置表、GRD 和 CSV。点灯名可从画面或色条为白球取色。</p>
-  <h3>渐变映射</h3><p>映射保留黑白图的灰度 Y′。调高「保留原色」可以找回唇色、腮红等局部差异。点「黑白校验」查看映射结果去色后的画面与最大灰度差。色阶本身仍会影响明暗。</p>
-  <h3>藏色分析</h3><p>放大细微色差，取色时仍复制增强前的颜色。点画面选择一个灰度，只显示相邻 ±8 级的色彩，其余区域转为黑白。第一块是取样色，其余是范围内有代表性的不同颜色。点色块可定位并复制，再点取消定位。框选可把色样限定在局部。</p>
-  <h3>分步试光</h3><p>先在同一材质上使用「亮暗取样」，用亮暗两侧的相对偏色估算环境。默认自动选取局部明暗对，可能混入固有色。点「1 环境」可匹配库内 HDR，按暗面偏色推荐，再旋转核对。匹配使用 HDR 漫反射数据，手动指定环境色会切回纯色照明。</p>
-  <p>「2 主光」观察亮暗二分、色温、方向与投影。「3 补光」用局部藏色给暗面补色，可调强度和方位。「4 勾边」叠加背侧高光分离轮廓。可随时回看前一步。点渐变下的色名可定位原图，交界色取自明暗间的饱和峰值，阴影色是暗部色样，藏色取自近似明度内的局部偏色。它们都是绘画参考。</p>
-  <h3>观察光位</h3><p>最初的 20 张照片有逐张设置的建议光位。其余参考与框选区域根据亮区分布、局部高光和明暗反差估算。用「定位主光」点选或拖到画面内的光源，按它在画面上的位置和周围颜色给白球打光，松开确定。框选会重新估算光位和颜色。单张照片不能确定真实灯位，试光用于创作参考。</p>
-  <p>横拖改方位，向上拖抬高灯位。方位 0° 是正前方，正值在右侧，±180° 为逆光。光源半角越大，半影越宽。主光 / 环境每增加 1 EV，环境光相对减半。颜色用于光源色调，亮度由光比和曝光控制。</p>
-  <p>白球粗糙度 0.5，地面承影，相机俯角 34°。主光采用圆形远光近似，辅光和轮廓光用于塑造暗部与边缘。没有从照片生成真实全景 HDR。</p>
-  <h3>快捷操作</h3><p>数字 1–5 切换视图，按住空格看原图，滚轮缩放，点击百分比适应窗口。左右键切换参考图。切图前可导出灵感板或复制参数。</p></div>`)
- };
+ $('#rfHelp',rigBlock).onclick=()=>openReferenceHelp('light');
  const saveCanvas=(canvas,name)=>{
   canvas.toBlob(blob=>{
    if(!blob){notify('生成图片失败');return}
@@ -1626,7 +1751,7 @@ function syncProbes(){
   controls.slice(0,6).forEach(([k,n,min,max,step,unit],i)=>{
    const x=1096+(i%2)*399,y=698+Math.floor(i/2)*53;txt(n,x,y,23,'#a7aab3');txt(rig[k].toFixed(step===1?0:1)+unit,x+193,y,25,'#fafafa',175)
   });
-  txt('画面配色',1096,869,24,'#ff9c68');txt('补光 '+rig.bounce+'%  '+rig.bounceAz+'°     '+(stateMap()?.title||'纯色环境')+'  '+(activeMap?rig.rotation+'°':'')+'    阶段 '+titles[phase],1238,868,19,'#cacbd1',625);const cw=780/swatches.length;
+  txt('画面配色',1096,869,24,'#ff9c68');txt('补光 '+rig.bounce+'%  '+rig.bounceAz+'°     '+(stateMap()?.title||'纯色环境')+'  '+(activeMap?rig.rotation+'°':'')+'    开启 '+litNames(),1238,868,19,'#cacbd1',625);const cw=780/swatches.length;
   paletteHex.forEach((col,i)=>{rect(1096+cw*i,890,cw-5,53,col);txt(col,1096+cw*i,972,19,'#dedee2',cw-6)});
   g.drawImage(gradientCanvas(),1096,1003,780,59);
   txt('明度渐变     /     暗部 → 高光',1096,1105,22,'#bcbdc6');
@@ -1639,7 +1764,7 @@ function syncProbes(){
   if(!ready)return;
   flush();const snap=document.createElement('canvas');snap.width=960;snap.height=540;
   ATYLab.reference(snap).draw(rig,false,[960,540]);
-  ATYBoard.snapshot(a.title+' · 试光 '+rig.az+'°',snap);if(panel.open)panel.close()
+  ATYBoard.snapshot(a.title+' · '+litNames()+(enabled&2?' '+rig.az+'°':''),snap);if(panel.open)panel.close()
  };
  q('#rfExport').onclick=()=>{
   if(!ready)return;
@@ -1667,6 +1792,7 @@ function syncProbes(){
  const resize=new ResizeObserver(()=>queue('psh'));[photo,hist,ball].forEach(c=>resize.observe(c));
  const keyboard=ev=>{
   if(!alive||!view.open||panel.open||!ready||ev.target.closest('.compareBoard')||ev.target.matches('input,select,textarea')||ev.ctrlKey||ev.altKey||ev.metaKey)return;
+  if(ev.key==='?'){ev.preventDefault();openReferenceHelp();return}
   if(/^[1-5]$/.test(ev.key))setMode(+ev.key-1);
   if(ev.code==='Space'&&!ev.target.closest('button')){ev.preventDefault();actual=true;queue('p')}
  };

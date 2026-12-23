@@ -71,7 +71,7 @@ function nav(){
 function route(){
  const [h,q]=location.hash.slice(1).split('?');
  page=Object.hasOwn(navs,h)||h==='search'?h:'home';phrase=new URLSearchParams(q).get('q')||'';
- pickedTags.clear();group=kind='全部';sort='推荐';if(panel.open)panel.close();if(view.open)view.close();render();window.scrollTo(0,0);
+ pickedTags.clear();if(page==='ref'&&new URLSearchParams(q).get('new')==='1')pickedTags.add('新收录');group=kind='全部';sort='推荐';if(panel.open)panel.close();if(view.open)view.close();render();window.scrollTo(0,0);
 }
 function rank(a){const n=weighted.indexOf(a.id);return a.custom?-1:n<0?999:n}
 const cover=a=>`<img loading="lazy" src="${assetUrl(a,true)}" alt="${e(a.title)}" style="transform:rotate(${Number(a.turn||0)}deg)">`;
@@ -149,7 +149,7 @@ function pageItems(){
  return all().filter(a=>a.type===page||(page==='hdri'&&a.type==='file')).sort((a,b)=>rank(a)-rank(b));
 }
 function refFilters(choices,selected){
- const primary=['全部','人像','插画','电影画面','场景','角色设计','绘画','灯光研究','姿势'];
+ const primary=['全部','新收录','人像','插画','电影画面','场景','角色设计','绘画','灯光研究','姿势'];
  const lighting=['逆光','侧光','窗光','柔光','硬光','夜景','暖调','冷调','高反差','低调','高调'];
  const other=choices.filter(t=>![...primary,...lighting].includes(t));
  const chips=list=>list.filter(t=>choices.includes(t)).map(t=>`<button data-action="filter" aria-pressed="${selected(t)}" data-id="${e(t)}" class="${selected(t)?'active':''}">${e(t)}</button>`).join('');
@@ -180,7 +180,7 @@ function library(){
  if(sort==='仅看收藏')result=result.filter(a=>liked.has(a.id));
  current=result;
  main.innerHTML=`<div class="libraryHead"><h1>${page==='search'?'搜索结果':navs[page][0]} <em>${result.length}</em></h1>
- ${page==='ref'?`<div class="toggle refGalleryModes"><button data-action="refMode" data-id="color" aria-pressed="${!refGray}" class="${refGray?'':'active'}">${ic('Palette',16)}彩色</button><button data-action="refMode" data-id="gray" aria-pressed="${refGray}" class="${refGray?'active':''}">${ic('Blend',16)}黑白</button></div>`:''}
+ ${page==='ref'?`<button class="rfGuideBtn" data-action="refHelp" aria-label="参考图使用说明" title="参考图使用说明">${ic("CircleHelp",16)}<span>使用说明</span></button><div class="toggle refGalleryModes"><button data-action="refMode" data-id="color" aria-pressed="${!refGray}" class="${refGray?'':'active'}">${ic('Palette',16)}彩色</button><button data-action="refMode" data-id="gray" aria-pressed="${refGray}" class="${refGray?'active':''}">${ic('Blend',16)}黑白</button></div>`:''}
  ${page==='search'?`<button class="searchchip" data-action="search">${ic('Search',16)}${e(phrase)}</button>`:''}
  ${page==='saved'?`<div class="toggle">${['我的收藏','最近查看'].map(t=>`<button class="${t===kind?'active':''}" data-action="kind" data-id="${t}">${t}</button>`).join('')}</div>`:''}</div>
  <div class="filters">${page==='ref'?refFilters(choices,selected):`<div class="chips">${choices.map(t=>`<button data-action="filter" aria-pressed="${selected(t)}" data-id="${e(t)}" class="${selected(t)?'active':''}">${e(t)}</button>`).join('')}</div>`}

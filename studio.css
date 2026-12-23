@@ -701,3 +701,69 @@ dialog.refStudio{width:min(1460px,96vw);height:min(94dvh,1060px);max-height:94dv
 .rfStopRow button[data-sample]{font-size:12px;gap:4px}
 @media(max-width:1180px){.rfRig .rfLights button svg{display:none}}
 @media(max-width:520px){.rfStopRow button[data-sample]{font-size:10.5px}.rfStopRow button[data-sample] i{width:12px;height:12px;margin-inline:0}.rfStopRow{grid-template-columns:16% 49% 35%;padding-inline:5px}.rfRig .rfLights>div{padding:4px 3px}.rfRig .rfLights button{font-size:11px}.rfRig .rfRigParams label{height:30px}}
+/* Reference guide and independent light switches */
+.rfGuideBtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border-radius:9px;color:#cdd1db;font-weight:500;font-size:.84rem;padding:8px 9px;min-height:34px}
+.rfGuideBtn:hover,.rfGuideBtn:focus-visible{color:var(--accent);background:#ff915712}
+.libraryHead>.rfGuideBtn{border:1px solid #ffffff16}
+dialog.rfGuide{width:min(720px,94vw);height:min(670px,90dvh);background:#1b1c20;overflow:hidden}
+dialog.rfGuide[open]{display:flex;flex-direction:column}
+dialog.rfGuide .phead{flex:none}
+.rfGuidePage{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:8px;margin-right:-8px}
+.rfGuidePage:focus-visible{outline-offset:-2px}
+.rfGuideNav,.rfGuideKeys{flex:none}
+.rfGuideKeys{padding-top:12px;border-top:1px solid #ffffff10}
+@media(max-height:470px){
+ dialog.rfGuide{overflow-y:auto}
+ dialog.rfGuide[open]{display:block}
+ .rfGuidePage{overflow:visible}
+ .rfGuideKeys{display:none}
+}
+.rfGuideContent{padding:18px 22px 22px;display:flex;flex:1;flex-direction:column;min-height:0}
+.rfGuideNav{display:flex;gap:4px;flex-wrap:wrap;background:#101114;padding:4px;border-radius:12px}
+.rfGuideNav button{flex:auto;white-space:nowrap;padding:9px 8px;border-radius:8px;color:#bfc1ca;font-size:.87rem;font-weight:500}
+.rfGuideNav button:hover{color:white;background:#ffffff08}
+.rfGuideNav button[aria-pressed=true]{color:var(--accent);background:#412c23;font-weight:600}
+.rfGuidePage>h3{font-size:1.18rem;line-height:1.45;margin:22px 0 6px}
+.rfGuidePage dl{margin:0}
+.rfGuidePage dl>div{display:grid;grid-template-columns:7.4em minmax(0,1fr);gap:14px;padding:13px 0;line-height:1.75;font-size:.895rem}
+.rfGuidePage dl>div+div{border-top:1px solid #ffffff0d}
+.rfGuidePage dt{font-weight:600;color:#eeeef2}
+.rfGuidePage dd{margin:0;color:#c5c7cf}
+.rfGuidePage>p{display:flex;gap:9px;margin:5px 0 18px;background:#ff94570c;padding:11px 13px;color:#ebc1a8;border-radius:10px;line-height:1.7;font-size:.85rem}
+.rfGuidePage>p svg{flex:none;margin-top:3px;color:var(--accent)}
+.rfGuideKeys,.rfGuideKeys span{display:flex;align-items:center;gap:6px}
+.rfGuideKeys{gap:10px 16px;flex-wrap:wrap;font-size:.80rem;color:#b4b6bf}
+.rfGuideKeys kbd{font:inherit;border:1px solid #ffffff20;background:#ffffff05;border-radius:5px;color:#dedfe5;padding:1px 5px}
+.rfPhases{gap:4px;padding:0;background:none}
+.rfPhases button{gap:7px;min-height:32px;background:#121316;border:1px solid #ffffff18;border-radius:8px;color:#aaaeba}
+.rfPhases button i{width:9px;height:9px;flex:none;border-radius:50%;border:1.5px solid currentColor}
+.rfPhases button[aria-pressed=true]{border-color:#ff955747;color:#ffab7c;background:#392820}
+.rfPhases button[aria-pressed=true] i{background:var(--accent);border-color:var(--accent);box-shadow:0 0 7px #ff92573b}
+.rfPhases button[aria-pressed=false]:hover{color:#eee;background:#ffffff0b}
+.rfRig .rfLights .rfLightOff:not(:hover):not(:focus-within){opacity:.56}
+.rfSphere span{background:#14151999}
+@media(prefers-reduced-motion:no-preference){
+ .rfGuidePage>*{animation:softEntry .26s cubic-bezier(.2,.78,.26,1)}
+ .rfPhases button i,.rfRig .rfLights>div{transition:opacity .19s ease,scale .32s cubic-bezier(.25,1.8,.5,1),background-color .18s}
+ .rfPhases button:active i{scale:.68}
+ .rfPhases button:hover i{scale:1.14}
+}
+@media(max-width:920px){.refOps .rfGuideBtn span{display:none}}
+@media(max-width:680px){
+ .rfGuideContent{padding:12px 14px 18px}
+ .rfGuideNav button{font-size:.8rem;padding:8px}
+ .rfGuideNav button:nth-child(-n+3){flex:1 1 26%}
+ .rfGuideNav button:nth-child(n+4){flex:1 1 43%}
+ .rfGuidePage>h3{font-size:1.05rem;margin-top:16px}
+ .rfGuidePage dl>div{grid-template-columns:1fr;gap:3px;padding:9px 0;font-size:.86rem}
+ .rfGuidePage dt{color:#ffd1b8}
+ .rfGuideBtn{padding:6px 8px}
+ .libraryHead:has(.rfGuideBtn){gap:6px}
+ .libraryHead .rfGuideBtn{font-size:.8rem}
+}
+@media(max-width:480px){
+ .libraryHead .rfGuideBtn span{display:none}
+ .rfGuideKeys{display:none}
+ .refOps .rfGuideBtn{padding:6px}
+}
+

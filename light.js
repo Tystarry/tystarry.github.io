@@ -458,10 +458,11 @@ const ATYLab=(()=>{
    const lx=Math.sin(yaw)*Math.cos(el),ly=Math.sin(el),lz=Math.cos(yaw)*Math.cos(el);
    const rx=-Math.sign(lx||1)*.50,ry=.36,rz=-.7877;
    const key=tint(rig.colors[0]),fill=tint(rig.colors[1]),rim=tint(rig.colors[2]);
-   const phase=rig.phase??3,base=1.34*2**rig.ev,ks=phase>=1?base:0,fs=base*2**(-rig.ratio),rs=phase>=3?base*rig.rim/100:0;
-   const bounce=tint(rig.colors[3]||'#ffffff'),bs=phase>=2?base*(rig.bounce||0)/100:0;
+   // Enabled bits follow the four switches. Colours keep their existing [key, sky, rim, bounce] order.
+   const enabled=rig.enabled??15,base=1.34*2**rig.ev,ks=enabled&2?base:0,fs=enabled&1?base*2**(-rig.ratio):0,rs=enabled&8?base*rig.rim/100:0;
+   const bounce=tint(rig.colors[3]||'#ffffff'),bs=enabled&4?base*(rig.bounce||0)/100:0;
    const phi=(rig.bounceAz??-65)*rad,bx=Math.sin(phi)*.965,bz=Math.cos(phi)*.965;
-   const hdr=rig.hdr;
+   const hdr=enabled&1?rig.hdr:null;
    if(hdr){
     const id=[hdr.id,w,h,rig.rotation].join('/');
     if(skyKey!==id){
