@@ -375,9 +375,6 @@ dialog.refStudio{width:min(1460px,96vw);height:min(94dvh,1060px);max-height:94dv
 .rfAside{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;background:#1c1d21;border-left:1px solid var(--line);scrollbar-width:thin}
 .rfAside section,.rfBigLight .rfRig{padding:16px 20px 17px}
 .rfColors,.rfRigSlot{border-bottom:1px solid #ffffff10}
-#rfPal{display:flex;gap:4px;margin:8px 0 13px}
-#rfPal button{height:clamp(33px,4.8dvh,55px);flex:1;border-radius:6px;border:1px solid #ffffff14;cursor:copy}
-#rfPal button:hover{outline:2px solid white;outline-offset:-2px}
 .rfRamp{height:26px;position:relative;margin:5px 0}
 #rfRamp{width:100%;height:100%;border-radius:6px;cursor:crosshair;display:block;outline:1px solid #ffffff10;outline-offset:-1px}
 .rfRamp i{position:absolute;inset-block:-2px;transform:translateX(-50%);background:#fff;width:2px;box-shadow:0 0 0 1px #0007;pointer-events:none}
@@ -615,3 +612,92 @@ dialog.refStudio{width:min(1460px,96vw);height:min(94dvh,1060px);max-height:94dv
  .brand:hover .tyEyes{animation:tyBlink .55s ease}
  @keyframes tyBlink{0%,39%,100%{transform:scaleY(1)}23%{transform:scaleY(.06)}}
 }
+
+/* Colour analysis. Round stops are extra transitions. */
+.rfStops button.rfExtra::before,.rfStops button.rfExtra::after{border-radius:50%;clip-path:none;top:4px;height:13px}
+.rfStops button.rfExtra::after{top:6px;height:9px}
+.rfStopRow i.rfDot{width:16px;border-radius:50%;margin-inline:4px 5px}
+.rfPaintBox .rfLine>button{margin-right:0}
+.rfColors h3{white-space:nowrap}
+#rfExtras{font-size:11px;letter-spacing:0}
+@media(max-width:380px),(min-width:921px) and (max-width:1125px){
+ .rfColors .rfLine .rfPair button{padding:4px;gap:3px;font-size:12px}
+ .rfColors .rfLine .rfPair svg{display:none}
+ .rfColors .rfLine h3{font-size:.86rem;gap:4px}
+}
+.rfDesk .rfTools{flex-wrap:wrap}
+.rfDesk .rfTools>.rfPair{margin-left:auto}
+.rfDesk .rfModes button{white-space:nowrap;padding-inline:10px}
+#rfPal,#rfPeers{display:flex;gap:5px;margin:8px 0 11px}
+#rfPal button,#rfPeers button{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px;cursor:copy;background:none;color:#bec1cb;line-height:1.2;font-size:12px;font-variant-numeric:tabular-nums;border-radius:5px}
+#rfPal button::before,#rfPeers i{content:"";display:block;width:100%;height:clamp(26px,3.8dvh,42px);border-radius:6px;background:var(--tone);box-shadow:inset 0 0 0 1px #ffffff1c}
+#rfPal button[aria-pressed=true],#rfPeers button.active{color:var(--accent);font-weight:600}
+#rfPal button[aria-pressed=true]::before,#rfPeers button.active i{box-shadow:0 0 0 1px #111215,0 0 0 2px var(--accent)}
+#rfPal button:hover::before,#rfPeers button:hover i{box-shadow:0 0 0 1px #111215,0 0 0 2px #fff}
+#rfPeers button{font-size:clamp(10px,.86vw,12px)}
+#rfPeers i{height:30px}
+.rfPaintBox{border-top:1px solid #ffffff14;margin-top:9px;padding:10px 0 0;flex:none;min-width:0}
+#rfPigmentBox{border-bottom:1px solid #ffffff14;margin-bottom:10px;padding-bottom:10px}
+.rfPaintBox p{margin:6px 0 0;font-size:12px;line-height:1.5;color:#b8bac3}
+.rfPaintBox b,.rfPaintBox .rfLine small{font-weight:550;color:var(--accent)}
+.rfPaintBox .rfPaintTip{margin-top:1px}
+.rfPaintRow,.rfPaintRow label{display:flex;align-items:center;gap:10px;font-size:.81rem;white-space:nowrap}
+.rfPaintRow label{flex:1;min-width:0;margin:0;gap:8px;color:#e0e1e6}
+.rfPaintRow label output{font-variant-numeric:tabular-nums;min-width:33px;text-align:right}
+.rfPaintRow input[type=range]{min-width:0;width:100%;height:18px;cursor:pointer;margin:0;accent-color:var(--accent)}
+.rfPaintRow button{font-size:.78rem;min-width:78px;background:#ffffff0e;border-radius:7px;padding:6px 9px}
+.rfPaintRow button:hover,.rfPaintRow button.active{background:#ff93521c;color:var(--accent)}
+@media(min-width:921px) and (max-width:1160px){
+ .rfDesk .rfModes button{padding-inline:7px}
+ .rfDesk .rfTools>.rfPair button{gap:3px;padding-inline:4px}
+}
+@media(max-width:920px){
+ .rfDesk .rfPaintBox,.rfDesk #rfPigmentBox{background:#1c1d21;margin:0;border-top:0;border-bottom:1px solid #ffffff0e;padding:9px 15px}
+ .rfDesk .rfPaintBox p{display:inline-block;margin-right:9px}
+ #rfPeers button{font-size:12px}
+}
+@media(max-width:660px){
+ .rfDesk .rfTools .rfModes button{padding-inline:1px;font-size:clamp(11px,3.15vw,13px)}
+ .rfDesk .rfTools .rfModes{min-width:0;flex-basis:100%}
+ .rfDesk .rfTools .rfModes button:nth-child(-n+2){flex:.68}
+ .rfPaintRow,.rfPaintRow label{font-size:12px;gap:6px}
+ .rfPaintBox p{font-size:11px}
+ .rfDesk #rfPeers button{font-size:clamp(9px,2.8vw,12px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ #rfPal button::before,#rfPeers i{transition:box-shadow .18s,translate .28s var(--spring)}
+ #rfPal button:hover::before,#rfPeers button:hover i{translate:0 -2px}
+ .rfPaintBox{animation:softEntry .3s var(--lift) both}
+}
+
+.rfStops button.rfExtra{top:-22px;bottom:auto;height:22px;width:18px;z-index:1}
+.rfStops button.rfExtra::before{background:#15161d;box-shadow:0 0 0 1px #fff9}
+.rfStops button.rfExtra[aria-pressed=true]::before{box-shadow:0 0 0 2px var(--accent)}
+#rfRoles,.rfPhases,.rfSky,.rfSkyInfo{display:flex;align-items:center;gap:6px;min-width:0}
+#rfRoles{margin:4px 0 0}
+#rfRoles button,.rfSky button,.rfSkyInfo button,.rfPhases button{background:#ffffff0b;font-size:12px;border-radius:6px;min-height:28px;padding:4px 8px;color:#dbdce1;white-space:nowrap}
+#rfRoles button{flex:1;gap:5px;padding-inline:3px}
+#rfRoles button::before{content:'';background:var(--tone);width:11px;height:11px;border-radius:50%;border:1px solid #ffffff33}
+.rfPhases{background:#101114;gap:2px;padding:3px;border-radius:9px;margin:7px 0}
+.rfPhases button{flex:1;background:none;min-width:0;padding-inline:3px}
+:is(#rfRoles,.rfSkyInfo,.rfPhases) button.active,.rfSky button:hover,.rfSkyInfo button:hover,.rfPhases button:hover,#rfRoles button:hover{color:var(--accent);background:#ff955721}
+.rfSky{margin:10px 0 5px}
+.rfSky select{background-color:#111216;flex:1;min-width:0;font-size:12px;min-height:32px;padding:4px 25px 4px 9px;border-radius:7px;color:#f6f6f8;max-width:100%}
+.rfSky button{color:var(--accent);background:#ff935818;min-height:32px}
+.rfSkyInfo{font-size:12px;color:#b7bac4;min-height:26px}
+.rfSkyInfo span{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rfSkyInfo button{min-height:25px}
+.rfRig .rfLights{gap:4px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:7px 0}
+.rfRig .rfLights>div{padding:5px 5px;gap:4px}
+.rfRig .rfLights>div:nth-child(2){order:-1}
+.rfRig .rfLights>div:nth-child(3){order:1}
+.rfRig .rfLights input[type=color]{width:18px;height:18px}
+.rfRig .rfLights button{gap:2px;font-size:12px}
+.rfRig .rfLights button svg{width:11px}
+.rfRig .rfRigParams{display:flex;flex-direction:column}
+.rfRigParams .rfKey-rotation{order:-1}
+.rfRigParams .rfKey-rim{order:2}
+.rfRigParams .rfKey-ev{order:3}
+.rfStopRow button[data-sample]{font-size:12px;gap:4px}
+@media(max-width:1180px){.rfRig .rfLights button svg{display:none}}
+@media(max-width:520px){.rfStopRow button[data-sample]{font-size:10.5px}.rfStopRow button[data-sample] i{width:12px;height:12px;margin-inline:0}.rfStopRow{grid-template-columns:16% 49% 35%;padding-inline:5px}.rfRig .rfLights>div{padding:4px 3px}.rfRig .rfLights button{font-size:11px}.rfRig .rfRigParams label{height:30px}}

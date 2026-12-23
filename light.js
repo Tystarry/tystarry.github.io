@@ -40,9 +40,9 @@ const ATYLab=(()=>{
  function raster(canvas){
   const ctx=canvas.getContext('2d',{alpha:false}),lut=Array.from({length:7},()=>null);
   let W=0,H=0,data;
-  function init(w,h){
+  function init(w,h,reference=false){
    W=canvas.width=w;H=canvas.height=h;data=ctx.createImageData(w,h);
-   const n=W*H,rad=Math.min(W*.275,H*(W/H<1.25?.198:.232))*model.radius,cy=.435*H-.5;
+   const n=W*H,rad=(reference?Math.min(H*.232,W*.205):Math.min(W*.275,H*(W/H<1.25?.198:.232)))*model.radius,cy=.435*H-.5;
    for(let i=0;i<lut.length;i++)lut[i]=new Float32Array(n);
    const [u,v,us,vs,k,g,a]=lut;
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
@@ -66,10 +66,10 @@ const ATYLab=(()=>{
     }
    }
   }
-  function draw(m,angle,ev,lock,fast){
-   const h=Math.max(2,Math.round(Math.min(fast?252:660,canvas.clientHeight*(fast?.65:1.4))));
-   const w=Math.min(1400,Math.max(2,Math.round(h*canvas.clientWidth/Math.max(canvas.clientHeight,1))));
-   if(h!==H||w!==W)init(w,h);
+  function draw(m,angle,ev,lock,fast,linear=null){
+   const h=linear?.h||Math.max(2,Math.round(Math.min(fast?252:660,canvas.clientHeight*(fast?.65:1.4))));
+   const w=linear?.w||Math.min(1400,Math.max(2,Math.round(h*canvas.clientWidth/Math.max(canvas.clientHeight,1))));
+   if(h!==H||w!==W)init(w,h,!!linear);
    const src=m.light,srcRGB=m.rgb.map(c=>c/m.intensity),gain=exposure(m,ev,lock);
    const dst=data.data,rot=turns(angle),[u,v,us,vs,k,g,a]=lut;
    const plane=512*256*3,spec=plane+192*96*3,buf=[0,0,0];
@@ -88,9 +88,10 @@ const ATYLab=(()=>{
      }else val=g[p]*(val*(1-a[p])+a[p]*srcRGB[t]);
      buf[t]=Math.max(0,val*gain)
     }
-    display(dst,p*4,buf);dst[p*4+3]=255
+    if(linear){linear.pixels[p*3]=buf[0];linear.pixels[p*3+1]=buf[1];linear.pixels[p*3+2]=buf[2]}
+    else{display(dst,p*4,buf);dst[p*4+3]=255}
    }
-   ctx.putImageData(data,0,0);
+   if(!linear)ctx.putImageData(data,0,0);
   }
   return {draw}
  }
@@ -424,7 +425,7 @@ const ATYLab=(()=>{
  // emitter casts a penumbra based on the angular radius of the occluder.
  function reference(canvas){
   const ctx=canvas.getContext('2d',{alpha:false}),rad=Math.PI/180;
-  let w=0,h=0,frame,geo;
+  let w=0,h=0,frame,geo,sky,layer,skyKey;
   const clip=x=>Math.min(1,Math.max(0,x));
   function init(W,H){
    w=canvas.width=W;h=canvas.height=H;frame=ctx.createImageData(w,h);
@@ -457,7 +458,18 @@ const ATYLab=(()=>{
    const lx=Math.sin(yaw)*Math.cos(el),ly=Math.sin(el),lz=Math.cos(yaw)*Math.cos(el);
    const rx=-Math.sign(lx||1)*.50,ry=.36,rz=-.7877;
    const key=tint(rig.colors[0]),fill=tint(rig.colors[1]),rim=tint(rig.colors[2]);
-   const exposure=2**rig.ev,ks=1.34*exposure,fs=ks*2**(-rig.ratio),rs=ks*rig.rim/100;
+   const phase=rig.phase??3,base=1.34*2**rig.ev,ks=phase>=1?base:0,fs=base*2**(-rig.ratio),rs=phase>=3?base*rig.rim/100:0;
+   const bounce=tint(rig.colors[3]||'#ffffff'),bs=phase>=2?base*(rig.bounce||0)/100:0;
+   const phi=(rig.bounceAz??-65)*rad,bx=Math.sin(phi)*.965,bz=Math.cos(phi)*.965;
+   const hdr=rig.hdr;
+   if(hdr){
+    const id=[hdr.id,w,h,rig.rotation].join('/');
+    if(skyKey!==id){
+     sky??=raster(document.createElement('canvas'));
+     if(layer?.length!==w*h*3)layer=new Float32Array(w*h*3);
+     sky.draw(hdr,rig.rotation||0,0,true,false,{w,h,pixels:layer});skyKey=id
+    }
+   }
    const width=Math.sin(cone),power=2/(model.roughness**4+width**2*.7),buf=[0,0,0],dst=frame.data;
    for(let i=0,p=0;i<w*h;i++,p+=6){
     const x=geo[p],y=geo[p+1],z=geo[p+2],dot=x*lx+y*ly+z*lz;
@@ -476,12 +488,16 @@ const ATYLab=(()=>{
      b=fs*model.base*geo[p+4];
      r=rs*.10*geo[p+4]
     }
-    for(let c=0;c<3;c++)buf[c]=key[c]*k+fill[c]*b+rim[c]*r;
+    const add=bs*model.base*(geo[p+5]?Math.max(0,bx*x+.26*y+bz*z)*(.48+.52*clip(.5-dot)):geo[p+4]*.16);
+    for(let c=0;c<3;c++){
+     const ambient=hdr?fs*layer[i*3+c]:fill[c]*b;
+     buf[c]=key[c]*k+ambient+bounce[c]*add+rim[c]*r
+    }
     display(dst,i*4,buf);dst[i*4+3]=255
    }
    ctx.putImageData(frame,0,0)
   }
   return {draw}
  }
- return {install,attach,configure,reference};
+ return {install,attach,configure,reference,load};
 })();
