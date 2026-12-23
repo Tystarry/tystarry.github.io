@@ -1,2 +1,9 @@
-# tystarry.github.io
-TY · 美术与灯光参考工作台
+# TY
+
+[TY 创作工作台](https://tystarry.github.io/)
+
+网页端灯光、色彩和创作参考工具。收藏、导入与编辑仅保存在访问者自己的浏览器。参考图保留原有署名，权利归原作者所有。
+
+## 构建
+
+使用 Python 3 执行 `python build.py`，将静态网站输出至 `dist`。预览资源采用无损的 Base64 封装，构建时解码回 WebP。旧站中的 HDR、工具包和早期参考图沿用原下载地址。
