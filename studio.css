@@ -608,8 +608,8 @@ dialog.refStudio{width:min(1460px,96vw);height:min(94dvh,1060px);max-height:94dv
  .rfColors .rfLine button{font-size:12px;padding-inline:5px}
 }
 
-.brand{gap:8px;letter-spacing:-.04em}.brand svg{width:43px;height:35px}
-@media(max-width:760px){.brand svg{width:36px;height:30px}}
+.brand{gap:8px;letter-spacing:-.04em;flex-shrink:0}.brand svg{width:60px;height:48px}
+@media(max-width:760px){.brand svg{width:46px;height:37px}}
 @media(prefers-reduced-motion:no-preference){
  .brand .tyEyes{transform-origin:center;transform-box:fill-box}
  .brand:hover .tyEyes{animation:tyBlink .55s ease}
