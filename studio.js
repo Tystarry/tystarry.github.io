@@ -30,7 +30,7 @@ function download(a){
  if(a.pkg)startDownload(fileUrl('downloads/'+a.pkg+'.zip'),a.pkg+'.zip');
  else if(a.custom)startDownload(a.originalURL||objects[a.id]?.original,a.file);
  else if(a.webPreview)startDownload(a.url,a.file);
- else if(a.url)startDownload(online?'original/'+a.id:base+a.url.split('/').map(encodeURIComponent).join('/'),a.file);
+ else if(a.url)startDownload(base+a.url.split('/').map(encodeURIComponent).join('/'),a.file);
  else return;
  mark(a);
 }
@@ -53,7 +53,7 @@ view.addEventListener('close',()=>{
  if(view.open)return;
  cleanupViewer();cleanupViewer=()=>{};detail=null;
  if(location.hash.startsWith('#hdri?light='))history.replaceState(null,'','#hdri');
- if(location.hash.startsWith('#ref?study='))history.replaceState(null,'','#ref');
+ Trail.exit();
  if(page==='saved'||page==='home')render()
 });
 function showTool(a){
@@ -499,6 +499,11 @@ function renderPaint(src,rgb,lut,mode,stops,clipping,paint){
   const r=lut[src[p]],g=lut[src[p+1]],b=lut[src[p+2]],v=paintGray(r,g,b);
   rgb[p+3]=src[p+3];
   if(clipping&&(v===0||v===255)){rgb[p]=v===0?40:255;rgb[p+1]=v===0?109:48;rgb[p+2]=v===0?255:64;continue}
+  if(mode===0&&paint.studyView&&paint.studyView<=2){
+   const accent=paint.studyView===2&&studyAccent(r,g,b,paint.accent);
+   const gray=paint.studyView===1?studyValue(v,paint.lo,paint.hi):v;
+   rgb[p]=accent?r:gray;rgb[p+1]=accent?g:gray;rgb[p+2]=accent?b:gray;continue
+  }
   if(mode===0){rgb[p]=r;rgb[p+1]=g;rgb[p+2]=b;continue}
   if(mode===3){
    const m=stops[v];
@@ -519,6 +524,165 @@ function renderPaint(src,rgb,lut,mode,stops,clipping,paint){
  return maxDelta
 }
 
+// Reference subjects. Curated media hints take priority over weak pixel cues.
+// Imported, untagged pictures use the full frame, never an isolated crop.
+function studyScene(src,W,H,asset){
+ const text=[asset.title,...(asset.tags||[])].join(' '),tag=asset.studyKind;
+ const film=tag==='film'||(!tag&&/电影画面|剧照|实拍/.test(text));
+ const art=tag==='art'||(!tag&&!film&&/插画|角色设计|平涂|线稿|画稿|绘画|厚涂|水彩|油画|色稿|原画|漫画|海报/.test(text));
+ const photo=tag==='photo'||(!art&&/摄影|照片|棚拍|人像摄影/.test(text));
+ const indoor=/室内|棚拍|舞台|夜景|影院|电梯|蓝墙|蓝幕|幕布|水下|水族|霓虹|倒映|倒影|月灯/.test(text);
+ const outdoors=asset.openSky||/天空|晴空|蓝天|户外|天光|海岸|旷野|云天|山谷|草原/.test(text);
+ let w=Math.min(W,Math.max(1,Math.round(156*W/Math.max(W,H)))),h=Math.min(H,Math.max(1,Math.round(156*H/Math.max(W,H))));
+ const grid=new Array(w*h),mask=new Uint8Array(w*h);
+ let visible=0,flat=0,sharp=0,detail=0,neutral=0;
+ for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k++){
+  const u=Math.floor((x+.5)*W/w),v=Math.floor((y+.5)*H/h),i=4*(v*W+u);
+  if(src[i+3]<128)continue;
+  const r=src[i],g=src[i+1],b=src[i+2],Y=paintGray(r,g,b);
+  visible++;
+  if(Math.max(r,g,b)-Math.min(r,g,b)<14)neutral++;
+  const p=grid[k]={x:u,y:v,rgb:[r,g,b],v:Y};
+  if(x&&y&&grid[k-1]&&grid[k-w]){
+   const d=Math.max(Math.abs(Y-grid[k-1].v),Math.abs(Y-grid[k-w].v));
+   if(d<=2)flat++;
+   if(d>42)sharp++;
+   if(d>=5&&d<=23)detail++
+  }
+  // Daylight-blue candidate. Require spatial support later, regardless of metadata.
+  if(Y>70&&Y<236&&b>139&&b-r>25&&b-r<218&&g-r>8&&b-g>4&&(g-r)/(b-r)>.24&&(g-r)/(b-r)<.86)mask[k]=1
+ }
+ const graphic=flat>.53*visible&&sharp>.022*visible&&detail<.25*visible;
+ const sparse=neutral>.68*visible&&flat>.35*visible;
+ const guessArt=!photo&&!film&&!art&&!outdoors&&(graphic||sparse);
+ const kind=art||guessArt?'art':film?'film':'photo';
+ const label=tag==='study'?'光影练习':kind==='art'?'绘画 / 插画':film?'电影画面':'摄影 / 写实';
+ const origin=tag?'图库分类':art||film||photo?'标签判断':guessArt?'色块推测':flat<.38*visible?'纹理推测':'类型待定';
+ const result={kind,label,origin,sky:null};
+ const fabric=/蓝[色调]?(?:围巾|巾|衣|裙|披风|窗帘|外套|布|制服|丝绸|纱)/.test(text);
+ if(indoor||fabric&&!outdoors||w<12||h<12||visible<200)return result;
+ // A blue sweater, eye or reflection may have identical RGB. Only consider
+ // broad smooth connected areas reaching the top or a high side of the frame.
+ let best=0;
+ for(let k=0;k<mask.length;k++){
+  if(!mask[k])continue;
+  const list=[k],core=[];
+  mask[k]=0;
+  let top=0,edge=0,xmin=w,xmax=0,ymin=h,ymax=0,above=0;
+  for(let j=0;j<list.length;j++){
+   const cur=list[j],x=cur%w,y=cur/w|0,c=grid[cur];let support=0;
+   xmin=Math.min(x,xmin);xmax=Math.max(x,xmax);ymin=Math.min(y,ymin);ymax=Math.max(y,ymax);
+   if(y<h*.09)top++;
+   if((x<.06*w||x>.94*w)&&y<h*.43)edge++;
+   if(y<h*.5)above++;
+   for(const n of [x?cur-1:-1,x<w-1?cur+1:-1,cur-w,cur+w]){
+    const o=grid[n];if(!o)continue;
+    if(Math.abs(o.v-c.v)<11&&Math.abs(o.rgb[2]-c.rgb[2])<15&&Math.abs(o.rgb[0]-c.rgb[0])<16)support++;
+    if(mask[n]&&Math.abs(o.v-c.v)<25){mask[n]=0;list.push(n)}
+   }
+   if(support>=3)core.push(c)
+  }
+  const area=list.length/visible;
+  if(area<.028||area>(outdoors?.88:.58)||(!top&&!edge)||ymin>h*.25||above<list.length*.25||xmax-xmin<w*.1||ymax-ymin<h*.09||core.length<list.length*.42)continue;
+  const score=core.length*(.6+above/list.length);
+  if(score<=best)continue;
+  const mid=arr=>arr.sort((a,b)=>a-b)[arr.length>>1];
+  const rgb=[0,1,2].map(i=>mid(core.map(o=>o.rgb[i])));
+  const luma=core.map(o=>o.v).sort((a,b)=>a-b);
+  const spread=luma[Math.floor(luma.length*.91)]-luma[Math.floor(luma.length*.09)];
+  if(spread<4)continue;
+  // Choose an actual representative point on the source for the locator.
+  const cx=mid(core.map(o=>o.x)),cy=mid(core.map(o=>o.y));
+  const cost=o=>Math.abs(o.rgb[0]-rgb[0])+Math.abs(o.rgb[1]-rgb[1])+Math.abs(o.rgb[2]-rgb[2])+6*Math.hypot((o.x-cx)/W,(o.y-cy)/H);
+  const p=core.reduce((p,o)=>cost(o)<cost(p)?o:p);
+  // Look for the same blue becoming lighter toward the horizon. Disconnected
+  // pieces behind hair, tree branches and hats can contribute to this test.
+  const lower=grid.filter(o=>o&&o.y>.55*H&&Math.abs(o.rgb[2]-rgb[2])<35&&Math.abs(o.rgb[0]-rgb[0])<50&&o.rgb[2]>o.rgb[1]+9&&o.rgb[1]>o.rgb[0]+12);
+  const upper=core.filter(o=>o.y<.24*H);
+  const gradient=lower.length>.035*visible&&upper.length>.02*visible&&mid(lower.map(o=>o.v))-mid(upper.map(o=>o.v))>7;
+  const horizon=!!(top&&edge&&area>.052&&gradient&&spread<65);
+  result.sky={type:'sky',p,area,context:!!outdoors,top:top>list.length*.04,spread,horizon};
+  if(horizon&&guessArt&&!sparse){result.kind='photo';result.label='摄影 / 写实';result.origin='场景推测'}
+  best=score
+ }
+ return result
+}
+function studyAmbient(scene,evidence,lut){
+ const {sky}=scene,{paired,shadow,pairedSamples}=evidence;
+ const base=paintAmbient(evidence,lut),tone=sample=>sample.p.rgb.map(v=>lut[v]);
+ if(paired)return {rgb:base,name:'亮暗取样',sample:shadow,reason:'已采用手选的同材质暗面，可切回自动判断。'};
+ // A cooler shadow relative to its lit partner corroborates a blue environment.
+ // The condition is relative, so warm skin can stay warm on both sides.
+ const pairs=pairedSamples.filter(o=>o.dark.v>=33&&o.lit.v-o.dark.v>16);
+ const relative=o=>Math.log((o.dark.rgb[2]+20)/(o.dark.rgb[0]+20))-Math.log((o.lit.rgb[2]+20)/(o.lit.rgb[0]+20));
+ const cool=pairs.filter(o=>relative(o)>.048).length;
+ const support=pairs.length>=5&&cool>=pairs.length*.48;
+ if(sky&&(sky.context||sky.horizon||support&&sky.top&&sky.area>.06)){
+  return {name:sky.context?'天空蓝':'疑似天光',rgb:tone(sky),sample:sky,reason:sky.context?'上方蓝天提供环境光线索，暗面还混有物体本身的颜色。':sky.horizon?'蓝区从上缘向下渐亮，可能是天空，建议核对取样位置。':'上方蓝区与暗面的相对冷偏一致，建议核对取样位置。'}
+ }
+ if(shadow){
+  const {dark,lit}=shadow;
+  const hue=o=>o.rgb.map(n=>Math.log((n+20)/(o.v+20)));
+  const a=hue(dark),b=hue(lit);
+  const similar=Math.hypot(...a.map((n,i)=>n-b[i]))<.095;
+  if(similar&&dark.ch>26&&lit.ch>26){
+   const corrected=paintAmbient({...evidence,shadow:null},lut);
+   return {rgb:corrected,name:'相对偏色',sample:null,reason:'亮暗两侧色相接近，按多组明暗的相对色差估算。'}
+  }
+  return {rgb:base,name:'投影参考',sample:shadow,reason:'多处出现相近的亮暗关系，暂用投影色估算环境光。'}
+ }
+ return {rgb:base,name:base?'相对偏色':'中性起点',sample:null,reason:base?'按亮暗两侧的相对色差估算，可在同一材质上取样校准。':'缺少稳定的环境线索，可点环境灯取色，或用亮暗取样。'}
+}
+// Three fixed ranges for area comparisons. Estimate an accent hue independently
+// of value, so a small saturated mark never becomes a global gradient stop.
+function studyHue(r,g,b,hi,ch){
+ return ((hi===r?(g-b)/ch:hi===g?2+(b-r)/ch:4+(r-g)/ch)*60+360)%360
+}
+function studyAccent(r,g,b,accent){
+ if(!accent)return false;
+ const hi=Math.max(r,g,b),ch=hi-Math.min(r,g,b);
+ if(ch<accent.minChroma)return false;
+ const d=Math.abs(studyHue(r,g,b,hi,ch)-accent.hue);
+ return d<22||d>338
+}
+function studyDesign(pixels,lut){
+ const bins=new Float64Array(36),count=new Uint32Array(36),peak=new Uint32Array(36);
+ const amounts=[0,0,0],colors=[],N=pixels.length;
+ for(const [,c] of pixels){
+  const r=lut[c[0]],g=lut[c[1]],b=lut[c[2]],hi=Math.max(r,g,b),ch=hi-Math.min(r,g,b);
+  amounts[Math.min(2,Math.floor(paintGray(r,g,b)/85))]++;
+  if(ch<36)continue;
+  const h=studyHue(r,g,b,hi,ch),k=Math.round(h/10)%36;
+  bins[k]+=ch*ch;count[k]++;peak[k]=Math.max(peak[k],ch);
+  colors.push([r,g,b,ch,h])
+ }
+ let best=0,hue=0,cut=0;
+ for(let k=0;k<36;k++){
+  const ring=[(k+35)%36,k,(k+1)%36];
+  const n=ring.reduce((s,i)=>s+count[i],0);
+  if(n<Math.max(4,N*.0015)||n>N*.48)continue;
+  const strength=ring.reduce((s,i)=>s+bins[i]*(i===k?1:.64),0);
+  const score=strength/n*Math.sqrt(n/N)*Math.max(.08,1-1.8*n/N);
+  if(score<=best)continue;
+  best=score;hue=k*10;cut=Math.round(Math.max(36,.32*Math.max(...ring.map(i=>peak[i]))))
+ }
+ let accent=null;
+ if(best>0){
+  const group=colors.filter(c=>studyAccent(c[0],c[1],c[2],{hue,minChroma:cut}));
+  if(group.length>=Math.max(4,N*.0015)&&group.length<N*.48){
+   group.sort((a,b)=>a[3]-b[3]);
+   const middle=group[Math.floor(group.length*.66)];
+   if(middle[3]>=49)accent={rgb:middle.slice(0,3),hue,minChroma:cut,area:group.length/N};
+  }
+ }
+ return {areas:amounts.map(n=>n/N),accent}
+}
+function studyValue(v,lo=85,hi=170){return v<lo?40:v<hi?138:236}
+function studyPct(x){return (x*100).toFixed(1)+'%'}
+function studyColorName(hue){
+ return ['红','橙','黄','黄绿','绿','青绿','青','天蓝','蓝','紫','品红','玫红'][Math.round(hue/30)%12]+'色'
+}
+
 function showAsset(a){
  if(a.type==='ref'){cleanupViewer=referenceStudio(a);return}
  const src=assetUrl(a),pano=a.type==='hdri';
@@ -532,7 +696,7 @@ function showAsset(a){
  ${lab?'<div id="study"></div>':''}</div>
  <div class="info"><h2>${e(a.title)}</h2><p class="filename">${e(a.file)}</p>${lab?'<div class="toggle modes"><button id="toLab" class="active">白球试光</button><button id="toPano">360° 全景</button></div>':''}<div class="chips">${a.tags.map(t=>`<button data-action="tag" data-id="${e(t)}">${e(t)}</button>`).join('')}</div>
  <div class="meta"><span>${e(a.ext)}</span><span>${dims(a)}</span><span>${bytes(a.size)}</span></div>
- <button class="btn primary" data-action="download" data-id="${a.id}">${ic('Download',18)}下载原文件</button>
+ <button class="btn primary" data-action="download" data-id="${a.id}">${ic('Download',18)}${a.webPreview?"下载预览图 WebP":"下载原文件"}</button>
  <h3>画面配色 <small>点击复制色值</small></h3><div class="pal"></div>
  ${lab?'<p class="hint" id="labdesc">白球粗糙度 0.5。反射球金属度 1、粗糙度 0。横拖任一球同步旋转环境光，点击反射球放大。</p>':pano?'<p class="hint">拖动查看四周，滚轮调节视角。曝光仅影响预览。</p>':''}
  ${related.length?`<h3>相似${typeText(a)}</h3><div class="related">${related.map(([r])=>`<button data-action="related" data-id="${r.id}" title="${e(r.title)}">${cover(r)}</button>`).join('')}</div>`:''}</div></div>`;
@@ -546,9 +710,9 @@ function showAsset(a){
     img.hidden=true;canvas.hidden=false;clean=panorama(canvas,img);$('#mode').innerHTML=ic('Image',16)+'展开图';
     $('#mode').onclick=()=>{img.hidden=!img.hidden;canvas.hidden=!img.hidden;$('.adjust').hidden=canvas.hidden;$('#resetPano').hidden=canvas.hidden;$('#mode').innerHTML=canvas.hidden?ic('Globe',16)+'360° 预览':ic('Image',16)+'展开图'};
    }
-  }catch{$('.pal').textContent='请用本机服务打开完整预览。';if(pano){canvas.hidden=true;img.hidden=false;$('.stageControls').hidden=true}}
+  }catch{$('.pal').textContent='预览加载失败，请刷新后重试。';if(pano){canvas.hidden=true;img.hidden=false;$('.stageControls').hidden=true}}
  };
- img.onerror=()=>{if(img.isConnected)$('.viewport',view).textContent='预览加载失败，仍可下载原文件。'};
+ img.onerror=()=>{if(img.isConnected)$('.viewport',view).textContent='预览加载失败，请刷新后重试。'};
  canvasURL(a).then(url=>{if(img.isConnected)img.src=url},()=>{if(img.isConnected)img.src=src});
  if(!pano){
   const zoom=n=>{z=Math.min(5,Math.max(.5,z+n*.25));if(z<=1)tx=ty=0;update()};
@@ -577,7 +741,7 @@ const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('aty-dat
 function openDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('aty-data-v2',1);req.onupgradeneeded=()=>{req.result.createObjectStore('records')};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function transact(change){
  return new Promise((resolve,reject)=>{
-  if(!db)return reject(Error('本机存储不可用，请通过启动脚本访问工作台。'));
+  if(!db)return reject(Error('本机存储不可用，请检查浏览器存储设置。'));
   const tx=db.transaction('records',change?'readwrite':'readonly'),st=tx.objectStore('records'),r=st.get('index');let v,err;
   r.onsuccess=()=>{
    v=r.result||{rev:0,imports:[],changes:{}};
@@ -591,13 +755,10 @@ async function refresh(initial=false){
  try{
   let data;
   if(!online){db=db||await openDb();data=await transact()}
-  if(initial||state.rev<data.rev){state=data;render();if(!initial)notify('资料库已更新')}
+  if(initial||state.rev<data.rev){state=data;const prior=Trail.desired();render();if(prior)Trail.restore(prior);if(!initial)notify('资料库已更新')}
  }catch(err){notify(err.message||'无法访问本地存储。')}
 }
-async function service(endpoint,body){
- const r=await fetch('api/'+endpoint,{method:'POST',body,headers:{'X-Studio':'2'}});
- const v=await r.json();if(!r.ok){if(r.status===409)await refresh();throw Error(v.error||'没有保存，请重试。')}return v;
-}
+async function service(){throw Error('网页版仅使用浏览器存储。')}
 const emit=()=>channel?.postMessage(state.rev);
 async function editData(change){
  const rev=detail?.id===change.id?detail.rev:state.rev;
@@ -611,7 +772,7 @@ function settings(){
  const bin=all(true).filter(isDeleted);
  pop(panelHead('工作台设置','Settings')+`<div class="pbody">
  <div class="status"><div><strong>${online?'本机资料库':'浏览器资料库'}</strong><p>${state.imports.filter(a=>!isDeleted(a)).length} 个导入文件 · ${bin.length} 个已移除条目</p></div><button class="btn" data-action="refresh">${ic('RefreshCw',16)}刷新</button></div>
- <p class="hint">${online?'改动保存在工作台的 local-data 文件夹，其他本机标签页会同步。':'导入内容保存在当前浏览器。清除网站数据会移除这些内容。'}个人修改仅在本浏览器保存。</p>
+ <p class="hint">导入、收藏与编辑仅保存在当前浏览器。清除网站数据会移除这些内容。参考图版权归原作者所有，使用前请核对授权。</p>
  <label>脚本解压目录<input id="folder" maxlength="220" value="${e(prefs.folder)}"></label>
  <p class="hint">用于生成 Maya 脚本运行命令，请填写脚本所在的实际文件夹。</p>
  <label class="check"><input type="checkbox" id="compact" ${prefs.compact?'checked':''}>紧凑布局</label>
@@ -636,23 +797,111 @@ function autoTags(img){
  n=Math.max(1,n);
  return [temp/n>13?'暖调':temp/n<-13?'冷调':'中性',lum/n>163?'高调':lum/n<87?'低调':'中间调',img.width>img.height?'横幅':img.width===img.height?'方形':'竖幅']
 }
+// The preflight stays in the browser. It has no network or deletion operations.
+function reviewSelection({submit,drop,sel,onChange}){
+ const field=$('#uploads',drop),list=$('#tyContact',panel),note=$('#tyRisk',panel);
+ let gen=0,records=[],busy=false,importing=false;
+ const hardName=/(?:分镜排版|甲方|内部资料|未公开|需求图|保密|confidential|do[\s._-]*not[\s._-]*share|not[\s._-]*for[\s._-]*release|(?:^|[^a-z])nda(?:[^a-z]|$))/i;
+ const softName=/(?:镜头清单|反馈意见|分镜|审片|审稿|送审|项目需求|批注|改稿|故事板|提案|修改意见|反馈图|交付清单|工单截图|内部版|客户反馈|概念提报|(?:^|[^a-z])(?:client|review|brief|storyboard|wip|draft|internal|feedback|approval)(?:[^a-z]|$))/i;
+ const label=(r,msg,kind)=>{
+  r.kind=kind;r.tr.dataset.kind=kind;r.label.textContent=msg;r.allow.hidden=kind!=='review'
+ };
+ // Thin, repeated gutters are a clue only. A poster and a contact sheet may look similar.
+ function montage(context,w,h){
+  if(Math.min(w,h)<48)return false;
+  const p=context.getImageData(0,0,w,h).data;
+  function dividers(cols,rows,stride,step){
+   let result=0,last=-100;
+   for(let i=Math.ceil(cols*.1);i<cols*.9;i++){
+    let matches=0,changeA=0,changeB=0;
+    const offset=4*stride*i,edge=4*stride*3,point=j=>.25*p[j]+.6*p[j+1]+.15*p[j+2],mid=point(offset+4*step*(rows>>1));
+    if(mid>60&&mid<195)continue;
+    for(let j=0;j<rows;j++){
+     const k=offset+4*step*j,light=point(k);
+     if(Math.abs(light-mid)<12)matches++;
+     if(Math.abs(light-point(k-edge))>26)changeA++;
+     if(Math.abs(light-point(k+edge))>26)changeB++
+    }
+    if(matches>rows*.92&&Math.min(changeA,changeB)>rows*.32&&i-last>cols*.085){result++;last=i}
+   }
+   return result
+  }
+  return dividers(w,h,1,w)+dividers(h,w,w,1)>=2
+ }
+ async function check(r){
+  const f=r.file;
+  if(hardName.test(f.name.normalize('NFKC'))){label(r,'文件名含项目保密提示，已暂停','hold');return}
+  if(f.size>100*1024*1024||!/[.](jpg|png|webp|jpeg|hdr|exr)$/i.test(f.name)){label(r,'大小或格式不支持','skip');return}
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+  if(await tyBlockedFingerprint(digest)){label(r,'命中已撤下文件的完整指纹','hold');return}
+  let multi=false;
+  if(!/[.](exr|hdr)$/i.test(f.name)){
+   const im=await createImageBitmap(f);
+   try{
+    const scale=Math.min(1,196/Math.max(im.width,im.height)),c=r.thumb;
+    c.width=Math.max(1,Math.round(scale*im.width));c.height=Math.max(1,Math.round(scale*im.height));
+    const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,c.width,c.height);multi=montage(ctx,c.width,c.height)
+   }finally{im.close()}
+  }
+  if(softName.test(f.name.normalize('NFKC'))||multi){
+   label(r,multi?'疑似多格排版，请核对是否为客户资料':'文件名疑似制作过程资料，请核对','review');return
+  }
+  label(r,'仅保存在本机','local')
+ }
+ function refreshList(){
+  const flagged=records.filter(r=>r.kind==='hold'||r.kind==='review'),ready=records.filter(r=>r.kind==='local');
+  const have=records.filter(r=>r.kind!=='pending').length;
+  const files=ready.map(r=>r.file);onChange(files);submit.disabled=busy||importing||!files.length||flagged.length>0;
+  note.hidden=!flagged.length;list.hidden=!records.length;
+  note.textContent=flagged.length+' 项需留意，暂未导入。请移出可疑项，已确认的普通拼版可选“仅本机收录”。移出不删除原件。';
+  sel.textContent=busy?'正在本机检查 '+have+' / '+records.length:records.length?'已选 '+records.length+' 项 · 可导入 '+ready.length+' 项 · '+bytes(files.reduce((n,f)=>n+f.size,0)):'';
+  for(const r of records){r.allow.disabled=importing;r.remove.disabled=importing}
+ }
+ async function pick(arr){
+  if(importing)return;
+  const id=++gen;busy=true;const files=Array.from(arr);field.value='';list.replaceChildren();$('#progress',panel).textContent='';
+  records=files.map(file=>{
+   const tr=document.createElement('div');tr.className='tyFile';tr.dataset.kind='pending';
+   tr.innerHTML=`<canvas width="18" height="18" aria-hidden="true"></canvas><span><b>${e(file.name)}</b><small>正在检查</small></span><button class="tyOk" type="button" hidden>仅本机收录</button><button class="tyOut" type="button">移出</button>`;
+   const rec={file,tr,label:$('small',tr),thumb:$('canvas',tr),allow:$('.tyOk',tr),remove:$('.tyOut',tr),kind:'pending'};
+   rec.remove.setAttribute('aria-label','从这批移出 '+file.name);
+   rec.remove.onclick=()=>{if(importing)return;records=records.filter(r=>r!==rec);tr.remove();refreshList()};
+   rec.allow.onclick=()=>{if(!importing&&rec.kind==='review'){label(rec,'已确认 · 仅本机','local');refreshList()}};
+   if(hardName.test(file.name.normalize('NFKC')))label(rec,'文件名含项目保密提示，已暂停','hold');
+   list.append(tr);return rec
+  });
+  refreshList();
+  for(const r of records){
+   if(gen!==id||!panel.open||!panel.contains(submit))return;
+   if(!r.tr.isConnected||r.kind==='hold')continue;
+   try{await check(r)}catch{label(r,'无法在本机核对文件，已跳过','skip')}
+   if(gen!==id||!panel.contains(submit))return;
+   refreshList()
+  }
+  if(gen===id){busy=false;refreshList()}
+ }
+ field.onchange=ev=>pick(ev.target.files);
+ drop.ondragover=ev=>{ev.preventDefault();if(!importing)drop.classList.add('hot')};drop.ondragleave=()=>drop.classList.remove('hot');drop.ondrop=ev=>{ev.preventDefault();drop.classList.remove('hot');pick(ev.dataTransfer.files)};
+ panel.addEventListener('close',()=>{gen++;records=[];field.value='';list.replaceChildren();onChange([])},{once:true});
+ return value=>{importing=value;field.disabled=value;refreshList()}
+}
 function uploader(){
  pop(panelHead('导入素材','Upload')+`<div class="pbody">
  <div class="toggle">${['参考图','纹理','合成素材',...(online?['HDRI']:[])].map((t,i)=>`<button class="${i?'':'active'}" data-action="importKind" data-id="${t}">${t}</button>`).join('')}</div>
  <label class="drop" id="drop">${ic('ImagePlus',32)}<strong>点击选择或拖放文件</strong><span>JPG、PNG、WebP${online?'、EXR、HDR':''} · 每个文件最大 100 MB</span><input type="file" multiple id="uploads" accept="image/png,image/jpeg,image/webp${online?',.hdr,.exr':''}"></label>
- <div id="selection"></div><label>标签<input id="inTags" placeholder="留空可自动标记色调、明暗与画幅"></label>
+ <div class="tyReviewNotice">${ic('Eye',16)}<span>选图时只在本机检查文件名、已撤下文件指纹和重复分隔线。请留意甲方批注、内部截图及未发布素材。</span></div>
+ <div id="tyRisk" role="alert" hidden></div><div id="selection" aria-live="polite"></div><div id="tyContact" hidden></div><label>标签<input id="inTags" placeholder="留空可自动标记色调、明暗与画幅"></label>
  <p class="hint">${online?'保存在本机资料库。HDR、EXR 会自动归入环境光。':'保存在本浏览器。导入 HDR 或 EXR 请打开本机服务版。'}相同文件会自动跳过。</p>
- <div class="actions bottom"><button id="submitImport" class="btn primary" disabled>${ic('Plus',16)}确认导入</button><button class="btn" data-action="close">取消</button></div><div id="progress" role="status"></div></div>`);
+ <div class="actions bottom"><button id="submitImport" class="btn primary" disabled>${ic('Plus',16)}确认导入</button><button class="btn" data-action="close">取消</button></div><div id="progress" role="status"></div></div>`,'tyImport');
  let picked=[];
  const drop=$('#drop'),submit=$('#submitImport'),progress=$('#progress'),sel=$('#selection');
- const pick=arr=>{picked=[...arr];submit.disabled=!picked.length;sel.textContent=picked.length?picked.length+' 个文件 · '+bytes(picked.reduce((n,f)=>n+f.size,0))+'　'+picked.slice(0,2).map(f=>f.name).join('、'):''};
- $('#uploads').onchange=ev=>pick(ev.target.files);
- drop.ondragover=ev=>{ev.preventDefault();drop.classList.add('hot')};drop.ondragleave=()=>drop.classList.remove('hot');drop.ondrop=ev=>{ev.preventDefault();drop.classList.remove('hot');pick(ev.dataTransfer.files)};
+ const lock=reviewSelection({submit,drop,sel,onChange:files=>picked=files});
  submit.onclick=async()=>{
   const dest=$('.toggle .active',panel).dataset.id,tagList=tagsOf($('#inTags').value);
   const tags=[...new Set([...(dest==='纹理'||dest==='合成素材'?[dest]:[]),...tagList])];
   let done=0,fail=[],last='';
-  submit.disabled=true;$('#uploads').disabled=true;
+  if(!picked.length||submit.disabled)return;
+  lock(true);
   for(const [i,file] of picked.entries()){
    progress.textContent='正在导入 '+(i+1)+' / '+picked.length;
    try{
@@ -663,14 +912,17 @@ function uploader(){
     const type=hdr?'hdri':dest==='参考图'?'ref':'file',title=file.name.replace(/\.[^.]+$/,'').slice(0,75);
     let dim=[0,0];
     let fileTags=tags.slice();
+    if(/(?:分镜排版|甲方|内部资料|未公开|需求图|保密|confidential|do.not.share|not.for.release|\bnda\b)/i.test(file.name))throw Error('疑似项目资料，已暂停导入。请先确认来源。');
+    
     if(!hdr){const img=await createImageBitmap(file);dim=[img.width,img.height];
      if(!fileTags.length||fileTags.length===1&&type==='file')fileTags.push(...autoTags(img));
-     img.close()}
+     img.close();fileTags.push('本机待核')}
     if(online){
      const params=new URLSearchParams({title,file:file.name,dim:dim.join('x'),type});for(const t of fileTags)params.append('tag',t);
      state=await service('import?'+params.toString(),file);
     }else{
      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join(''),id='l'+hash.slice(0,24);
+     if(await tyBlockedFingerprint(hash))throw Error('命中已撤下的项目文件，拒绝导入。');
      state=await transact((s,st)=>{
       if([...s.imports,...CATALOG].some(a=>a.hash===hash))throw Error('文件已存在，可检查回收站');
       s.imports.unshift({id,hash,custom:true,title,tags:fileTags,type,size:file.size,dim,day:new Date().toISOString(),name:title,file:file.name,ext});st.put(file,id)
@@ -680,8 +932,8 @@ function uploader(){
    }catch(err){fail.push(file.name+' · '+err.message)}
   }
   render();
-  if(done){const link=last==='ref'?'ref':'hdri';if(page===link){pickedTags.clear();sort='最新导入';group='全部';render()}if(!fail.length){if(panel.open&&panel.contains(submit)){panel.close();location.hash='#'+link}notify('已导入 '+done+' 个文件');return}}
-  progress.textContent='成功 '+done+' 个，跳过 '+fail.length+' 个\n'+fail.join('\n');submit.disabled=false;if(panel.contains(submit))$('#uploads').disabled=false;
+  if(done){const link=last==='ref'?'atlas?scope=本机导入':'hdri';if(page===link){pickedTags.clear();sort='最新导入';group='全部';render()}if(!fail.length){if(panel.open&&panel.contains(submit)){panel.close();location.hash='#'+link}notify('已导入 '+done+' 个文件，仅保存在本机。');return}}
+  progress.textContent='成功 '+done+' 个，跳过 '+fail.length+' 个\n'+fail.join('\n');if(panel.contains(submit))lock(false);
  }
 }
 
@@ -763,18 +1015,18 @@ for(const d of [panel,view]){
 }
 window.addEventListener('hashchange',route);
 window.addEventListener('focus',()=>refresh());
-window.addEventListener('storage',ev=>{if(ev.key?.startsWith(key)){liked=new Set(read('likes',[]));recent=read('history',[]);pins=read('pins',pins);prefs=read('options',prefs);render()}});
+window.addEventListener('storage',ev=>{if(ev.key?.startsWith(key)&&!ev.key.startsWith(key+'study.notes.')&&ev.key!==key+'history'){Trail.save();liked=new Set(read('likes',[]));recent=read('history',[]);pins=read('pins',pins);prefs=read('options',prefs);render();Trail.restore(null===Trail.desired()?undefined:Trail.desired(),false)}});
 if(channel)channel.onmessage=()=>refresh();
 function deepLink(){
  const q=new URLSearchParams(location.hash.split('?')[1]);
- if(page==='ref'&&q.get('help')==='1'){
+ if(page==='atlas'&&q.get('help')==='1'){
   openReferenceHelp();
   panel.addEventListener('close',()=>{if(location.hash==='#ref?help=1')history.replaceState(null,'','#ref')},{once:true});
   return
  }
- if(page==='ref'&&q.has('study')){
+ if(page==='atlas'&&q.has('study')){
   const r=item(q.get('study'));
-  if(r&&!isDeleted(r)&&r.type==='ref')openDetail(r.id,pageItems());
+  if(r&&!isDeleted(r)&&r.type==='ref')openDetail(r.id,current.some(a=>a.id===r.id)?current:all().filter(a=>a.type==='ref'));
   return
  }
  if(page!=='hdri'||!q.has('light'))return;
@@ -811,7 +1063,11 @@ function glideTo(button){
 function openReferenceHelp(first='start'){
  const chapters=[
   ['start','快速上手','用一张图看懂光和色',[
-   ['找参考图','在图库里选「新收录」或题材，再叠加「逆光」「冷调」等标签。点「全部」清除筛选。点「黑白」可以快速比较一组图的明暗构图。'],
+   ['找参考图','先看作品类别。图库按已有分类推荐面板，导入图按标签和纹理推测。可手选「光照分析」或「绘画分析」，只在当前浏览器记住单图选择。'],
+   ['看视觉引导','在「绘画分析」点「视觉引导」。编号和箭头给出一种读图顺序。拖动圆点，或先选一个标签再点图。部分作品有独立示例，其余由反差和局部色彩推测。热图只作视觉提示。'],
+   ['看空间关系','点「空间关系」，把三个点分别放到前景、主体与远景。色块按颜色与边缘近似推算，不能代替深度测量。点标签单看一层，再点一次恢复。全图标记在当前浏览器保存。'],
+   ['看绘画构成','点「黑白灰」查看三档明度，点「阈值」调整范围。也可以点「强调色」保留相近色相，其余转为灰度。再点一次返回彩色。面积按当前色阶采样估计，强调色独立统计。'],
+   ['比较三组配色','亮灰暗配色根据当前色阶和阈值分组，点击色块复制色号。冷暖分布只描述画面倾向。点「观察笔记」可以按图记录故事、空间与视线。'],
    ['检查主体','打开图片，切到「黑白」看受光面和背光面。用「框选分析」框住脸部、服装或建筑，减少背景对配色和试光的干扰。'],
    ['试一盏灯','只开环境光，观察阴影色。再开主光，横拖白球改变光向。试着关掉主光、只留补光和勾边，观察轮廓变化。'],
    ['比较两版','点「对照」留下当前画面，改动色阶或切换渐变，再点一次。打开「对照台」，用分屏检查暗部有没有丢失层次。']
@@ -826,12 +1082,12 @@ function openReferenceHelp(first='start'){
   ['color','配色与藏色','同样的明度，可以有不同的颜色',[
    ['提取主色','点画面、配色块或渐变条复制 HEX。点配色块还会定位对应色标，百分比表示明度位置。调整色阶会更新配色和渐变。'],
    ['找藏色','切到「藏色分析」，点一处阴影，比较相邻 ±8 级内的不同颜色。调高「藏色增强」方便观察。点击候选色块可以定位并复制增强前的颜色。'],
-   ['看局部色样','渐变下方的环境色或阴影色、交界色、藏色来自画面局部。点色名定位和取色，再点隐藏标记。交界色指亮暗交接处的饱和峰值，藏色可作为补光参考。'],
+   ['看局部色样','渐变下方的阴影色、交界色、藏色来自画面局部。点色名定位和取色，再点隐藏标记。交界色指亮暗交接处的饱和峰值，藏色可作为补光参考。'],
    ['试渐变','方形色标与画面配色对应。局部颜色在相邻明度中也常见、且有足够空间平滑过渡时，才会加入圆点色标，最多三个。拖「保留原色」找回唇色等局部差异。']
   ],'「黑白校验」对比映射前后同一色阶下的灰度。若亮部已经过曝，请先检查色阶。'],
-  ['light','白球试光','从阴影确定环境色',[
+  ['light','白球试光','结合场景和暗面判断环境光',[
    ['开关四盏灯','点白球上方的灯名，亮点表示开启，空圈表示关闭。可任意组合，全部关闭会显示黑场。开关保留参数，「还原」恢复自动估算并开启四灯。'],
-   ['环境','先只开环境。自动取样会找多处相似的亮暗交界。用「亮暗取样」在同一材质的亮面和投影内各点一次，暗面作为环境色参考。点「匹配 HDR」按色调选图，旋转观察球面。'],
+   ['环境','点「只看环境」隔离环境灯。先查全图天光线索，再参考重复投影和亮暗色差。点带定位图标的色块查看出处。用「亮暗取样」选同材质的亮面和暗面，可覆盖自动建议。点「匹配 HDR」选图，识别到天光时还会考虑户外和时段。'],
    ['主光','打开主光，横拖白球改方位，上拖抬高光源。也可以点「定位主光」再点图中光源。0° 在正前方，±180° 在背后。光源半角越大，投影越柔。光比提高 1 EV，环境强度减半。'],
    ['补光与勾边','补光可以给暗部加一点藏色，勾边用来分离轮廓和背景。点白球下方的灯名，再点画面或色带取色。点小色块也能直接改色，手动改环境色会退出 HDR。']
   ],'可用《枝影落墙》练习。先点米色墙面，再点蓝紫树影。白球粗糙度为 0.5，光位由单图估算，库内 HDR 供比对。'],
@@ -839,7 +1095,7 @@ function openReferenceHelp(first='start'){
    ['对照台','「对照」保留当前画面，「对照白球」保留当前试光。选两张并排或滑动比较。临时快照仅在当前页面保留。'],
    ['带走参数','点「渐变参数」查看位置、HEX 和 RGB。可复制整组或保存 CSV。在 Photoshop 的渐变面板导入 GRD，再用于渐变映射调整图层。输入色阶请按参数表另设。'],
    ['保留网页效果','GRD 保存色标，网页另有黑白两端延伸、逐像素明度锁定和原色混合。需要一致的画面时选「导出」里的「当前画面 PNG」。只要色带可选「明度渐变 PNG」。'],
-   ['复用灯光','用「复制灯光参数」记录开关、颜色、方位、光比与曝光。选「灵感板 PNG」把图片、白球、配色和参数放到一张图里。']
+   ['复用灯光','用「复制灯光参数」记录开关、颜色、方位、光比与曝光。「灵感板 PNG」随面板导出白球与参数，或三值构成和强调色。']
   ],'在目标场景复核色彩管理和曝光。同一盏灯在不同渲染器中的亮度可能不同。']
  ];
  const draw=key=>{
@@ -863,7 +1119,7 @@ function referenceStudio(a){
  const canMove=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
  const priorMode=view.open?$('.rfModes .active',view)?.dataset.mode:undefined;
  const last=priorMode!==undefined&&canMove()?$('#rfPhoto[data-rendered]',view):null;
- if(page==='ref')history.replaceState(null,'','#ref?study='+encodeURIComponent(a.id));
+ Trail.enter(a.id);
  const modes=['彩色','黑白','明度分区','渐变映射','藏色分析'],names=['主光','环境','勾边','补光'];
  const colorNames={main:'画面配色',edge:'交界色',shade:'阴影色',hidden:'藏色'};
  const hdrTones=[[255,255,255],[255,244,234],[212,231,255],[224,220,255],[225,220,255],[255,234,227],[240,241,255],[255,243,230],[255,199,216],[244,246,255],[255,247,239],[245,255,254],[249,244,255],[225,235,255],[251,251,255],[166,208,255],[207,230,255],[200,223,255],[255,254,249],[189,227,255],[255,250,246],[253,253,255],[252,255,253],[232,241,255],[255,244,234],[252,254,255],[255,198,114],[203,222,255],[224,214,255],[224,214,255],[190,203,255],[255,225,185],[226,234,255],[255,255,255],[255,255,255],[255,251,250],[241,246,255],[226,240,255],[206,229,255],[245,219,255],[191,210,255],[198,234,255]];
@@ -879,13 +1135,14 @@ function referenceStudio(a){
  view.className='refStudio';
  view.innerHTML=`<div class="phead refHead"><div class="refIdentity">${ic('Images',19)}<h2>${e(a.title)}</h2>
   ${sequence.length>1?button('ChevronLeft','prev','上一张参考图')+'<em>'+(sequence.indexOf(a.id)+1)+' / '+sequence.length+'</em>'+button('ChevronRight','next','下一张参考图'):''}</div>
-  <div class="refOps"><button class="rfGuideBtn" data-action="refHelp" title="参考图使用说明" aria-label="参考图使用说明">${ic("CircleHelp",16)}<span>使用说明</span></button>${tool('rfPin','PanelsTopLeft','将当前画面加入对照台','对照')}${fav(a)}${button('Pencil','edit','编辑信息')}${button('Trash2','remove','移至回收站')}${button('Download','download',a.webPreview?'下载参考图 WebP':'下载原文件',a.id)}
+  <div class="refOps"><button class="rfGuideBtn" data-action="refHelp" title="参考图使用说明" aria-label="参考图使用说明">${ic("CircleHelp",16)}<span>使用说明</span></button>${tool('rfPin','PanelsTopLeft','将当前画面加入对照台','对照')}${fav(a)}${button('Pencil','edit','编辑信息')}${button('Trash2','remove','移至回收站')}${button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id)}
   <button class="btn primary" id="rfExport" disabled>${ic('ArrowUpRight',17)}导出</button>${closeBtn()}</div></div>
   <div class="rfGrid">
    <div class="rfDesk">
     <div class="rfTools"><div class="toggle rfModes">${modes.map((s,i)=>`<button data-mode="${i}" title="${s}（数字键 ${i+1}）">${s}</button>`).join('')}</div>
      <div class="rfPair">${tool('rfSplit','PanelsTopLeft','与原图分屏对比','分屏')}${tool('rfRegion','Scan','框选分析区域','框选分析')}${tool('rfAim','Sun','定位主光','定位主光')}</div></div>
     <div class="rfFrame"><canvas id="rfPhoto" tabindex="0" aria-label="参考图，点击取色，滚轮缩放，拖动平移"></canvas>
+     <button id="rfPreviewExit" hidden><span></span>${ic("RotateCcw",13)}</button>
      <div class="rfPrompt" role="status">正在分析参考图…</div>
      <button id="rfDivider" role="slider" aria-label="原图分屏位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden>${ic('Move',16)}</button>
      <div class="rfClip" hidden>黑场与白场裁切</div>
@@ -901,6 +1158,65 @@ function referenceStudio(a){
     </div>
    </div>
    <div class="rfAside">
+    ${Atlas.source(a)}
+    <section class="rfStudy" hidden>
+     <div class="rfClassify"><span id="rfClass"></span><button id="rfDefault" title="恢复这张图的推荐面板" hidden>${ic('RotateCcw',13)}恢复自动</button></div>
+     <div class="rfStudyTabs" role="group" aria-label="分析方式">
+      <button data-study="light">${ic('Aperture',16)}光照分析</button>
+      <button data-study="art">${ic('Paintbrush',16)}绘画分析</button>
+     </div>
+     <div id="rfIllum">
+      <div class="rfLine"><h3>${ic('SunMedium',16)}环境光参考</h3><button id="rfSolo" title="只开环境灯，再按恢复原来的开关组合">${ic('Eye',15)}<span>只看环境</span></button></div>
+      <div class="rfSamples">
+       <button id="rfAmbientChip"><i></i><span><b></b><small></small></span>${ic('Scan',14)}</button>
+       <button id="rfShadowChip"><i></i><span><b></b><small></small></span>${ic('Scan',14)}</button>
+      </div>
+      <p class="rfStudyNote" id="rfSceneHint"></p>
+     </div>
+     <div id="rfDesign" hidden>
+      <div class="rfLine"><h3>${ic('Layers',16)}画面分析</h3><button id="rfDesignCopy" title="复制当前绘画分析和标记位置">${ic('Copy',14)}复制分析</button></div>
+      <div class="lookTools" role="group" aria-label="在大图上查看">
+       <button data-look="eye"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="5" cy="14" r="2.6"/><circle cx="16" cy="5" r="2.6"/><circle cx="17" cy="17" r="2.6"/><path d="M6 11Q8 6 13 5m4 3q2 3 1 6"/></svg>视觉引导</button>
+       <button data-look="space"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 6.5 11 2l9 4.5L11 11Z M2 11l9 4.5 9-4.5M2 15.5l9 4.5 9-4.5"/></svg>空间关系</button>
+       <button data-preview="1" title="将画面归纳为三档明度"><canvas width="376" height="254" hidden></canvas><i class="lkBW"></i>黑白灰</button>
+       <button data-look="temperature" title="蓝色为偏冷，橙色为偏暖"><i class="lkTemp"></i>冷暖分布</button>
+       <button data-look="saturation"><i class="lkSat"></i>饱和度</button>
+       <button data-preview="2" title="强调色分布"><canvas width="376" height="254" hidden></canvas><i class="lkAccent"></i>强调色</button>
+      </div>
+      <div class="lookInspector" id="lkInspector" hidden>
+       <div id="lkHeader"><b id="lkTitle"></b><span id="lkStatus"></span><button id="lkUndo" title="恢复当前图的建议点位">${ic('RotateCcw',13)}还原</button></div>
+       <div id="lkStops" aria-label="分析点位"></div>
+       <div id="lkMini"></div>
+       <p id="lkText"></p>
+       <div class="lkOption" id="lkMapControls">
+        <button type="button" id="lkHeat" aria-pressed="false">显示重心热图</button>
+        <label id="lkFade">分层浓度<input type="range" value="100" min="0" max="180" step="5" aria-label="分层浓度"></label>
+        <span id="lkHint"></span>
+       </div>
+      </div>
+      <div class="rfAreaTitle"><b>亮灰暗配色</b><small id="rfAreaLabel"></small><button type="button" id="lkAdjust" aria-controls="lkLevels" aria-expanded="false" title="手动调整暗面和亮面的范围">${ic('SlidersHorizontal',13)}阈值</button></div>
+      <div id="lkLevels" hidden>
+       <label>暗部上限<input id="lkLo" type="range" min="1" max="253" aria-label="暗部上限"><output></output></label>
+       <label>亮部起点<input id="lkHi" type="range" min="2" max="254" aria-label="亮部起点"><output></output></label>
+       <button id="lkDefault" title="恢复三档明度的默认分界">还原</button>
+      </div>
+      <div class="rfAreaBar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="rfAreaNumbers">${['暗部','中间调','亮部'].map(t=>`<div class="lkBand"><span>${t} <b></b></span><div></div></div>`).join('')}</div>
+      <div class="rfAccentRow" hidden><button id="rfAccentChip" title="复制强调色"><i></i><span><b></b><small></small></span></button><button id="rfAccentFocus" title="高亮相近色相的区域"></button></div>
+      <p class="rfStudyNote" id="rfAccentInfo" hidden></p>
+      <div class="lkExtra"><button data-look="edge">边缘虚实</button><button data-look="shape">构图概括</button><button id="lkNote" aria-expanded="false" aria-controls="lkNotebook">${ic('Pencil',13)}观察笔记</button></div>
+      <section id="lkNotebook" hidden>
+       <div class="lkNoteHeader"><b>观察笔记</b><span>仅存当前浏览器</span><button id="lkExport">${ic('Download',13)}导出</button></div>
+       <p id="lkLearn"></p>
+       <div class="lkRoles" role="group" aria-label="研究角度">${Atlas.roles.map((r,i)=>`<button type="button" data-lkrole="${i}">${r}</button>`).join('')}</div>
+       <p id="lkRoleTip"></p>
+       <label>故事感<textarea data-lknote="story" rows="2" maxlength="3200" placeholder="哪一处细节暗示了上一刻或下一刻？"></textarea></label>
+       <label>视觉引导<textarea data-lknote="eye" rows="2" maxlength="3200" placeholder="从哪里开始，跟着什么走，最后停在哪？"></textarea></label>
+       <label>空间关系<textarea data-lknote="space" rows="2" maxlength="3200" placeholder="谁遮住了谁？哪条边融进了背景？"></textarea></label>
+      </section>
+     </div>
+    </section>
+
     <section class="rfColors"><div class="rfLine"><h3>${ic('Palette',16)}画面配色</h3><button id="rfCopyPal" title="复制整组 HEX 色值">${ic('Copy',14)}复制配色</button></div>
      <div id="rfPal"></div>
      <div id="rfPigmentBox" class="rfPaintBox" hidden>
@@ -924,14 +1240,14 @@ function referenceStudio(a){
      <div class="rfLine"><h3>${ic('Sun',17)}白球试光 <small id="rfSource">参考估算</small></h3><div class="rfPair">${tool('rfRelight','RotateCcw','恢复参考估算','还原')}${tool('rfFull','Expand','放大白球试光')}</div></div>
      <div class="rfPhases" role="group" aria-label="独立灯光开关">${['环境','主光','补光','勾边'].map(n=>`<button type="button" aria-pressed="true" class="active" aria-label="${n}开关"><i aria-hidden="true"></i>${n}</button>`).join('')}</div>
      <div class="rfSphere"><canvas id="rfBall" tabindex="0" aria-label="白球试光，横拖转方向，竖拖调高度"></canvas><span></span><small>${ic('Move',13)} 拖动调光</small></div>
-     <div class="rfSky"><select id="rfEnvironment" aria-label="HDR 环境选择"><option value="">暗面估色</option></select><button id="rfMatch" disabled>匹配 HDR</button></div>
+     <div class="rfSky"><select id="rfEnvironment" aria-label="HDR 环境选择"><option value="">环境光估算</option></select><button id="rfMatch" disabled>匹配 HDR</button></div>
      <div class="rfSkyInfo"><span id="rfEnvNote"></span><button id="rfPairReset" hidden>自动</button><button id="rfPairSample" title="在参考图同一种材质上各点一次亮面和暗面">亮暗取样</button></div>
      <div class="rfLights">${names.map((n,i)=>`<div><input type="color" aria-label="${n}颜色" data-light="${i}"><button data-pick="${i}" title="从参考图或渐变上取${n}颜色" aria-label="从图中取${n}颜色">${n} ${ic('Scan',14)}</button></div>`).join('')}</div>
      <div class="rfRigParams">${controls.map(([k,n,min,max,step])=>`<label class="rfKey-${k}" ${k==="rotation"?"id=rfSpinSky hidden":""}>${n}<input type="range" data-lightkey="${k}" aria-label="${n}" min="${min}" max="${max}" step="${step}"><output></output></label>`).join('')}</div>
      <div class="rfRigBottom"><button id="rfPinBall" aria-label="将白球试光加入对照台">${ic('PanelsTopLeft',14)}对照白球</button><button id="rfCopyRig">${ic('Copy',14)}复制灯光参数</button><button id="rfHelp">${ic('CircleHelp',14)}试光说明</button></div>
     </section></div>
     <section class="rfDetails">
-     <div class="rfLine">${button('Pencil','edit','编辑参考图')}${button('Trash2','remove','移除参考图')}<b>${e(a.ext)} · ${dims(a)} · ${bytes(a.size)}</b>${button('Download','download',a.webPreview?'下载参考图 WebP':'下载原文件',a.id)}</div>
+     <div class="rfLine">${button('Pencil','edit','编辑参考图')}${button('Trash2','remove','移除参考图')}<b>${e(a.ext)} · ${dims(a)} · ${bytes(a.size)}</b>${button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id)}</div>
      <p>${e(a.sourceFile||a.file)}</p>
      <div class="chips">${a.tags.map(t=>`<button data-action="tag" data-id="${e(t)}">${e(t)}</button>`).join('')}</div>
      ${related.length?`<h3>相似参考图</h3><div class="related">${related.map(([r])=>`<button data-action="related" data-id="${r.id}" title="${e(r.title)}">${cover(r)}</button>`).join('')}</div>`:''}
@@ -1068,8 +1384,11 @@ function referenceStudio(a){
    const {bands,anchors}=paintPalette(analysis.pixels,lut);
    paint.bands=bands;paint.focus=-1;
    const prev=knots[selectedStop];
-   analysis.ambient=paintAmbient(analysis.evidence,lut);
-   matchMaps();
+   if(illustration){
+    analysis.design=studyDesign(analysis.pixels,lut);designPanel()
+   }else{
+    analysis.env=studyAmbient(scene,analysis.evidence,lut);analysis.ambient=analysis.env.rgb;matchMaps()
+   }
    analysis.samples=paintSamples(analysis.evidence,lut);
    knots=paintTransitions(anchors,analysis.evidence,lut,bands).map(p=>({...p,hex:hex(p.rgb)}));
    const mainStops=knots.filter(p=>p.main>=0);
@@ -1097,6 +1416,7 @@ function referenceStudio(a){
   for(let i=0;i<256;i++)dstHist[i]=paint.bands[i].length;
   if(mode===4)syncProbes();
   showPaint();
+  if(illustration){needPhoto=needHist=true;needScene=false;return}
   const colors=analysis.lightTones.map((orig,i)=>{
    if(i===1)return activeMap?hex(hdrTones[activeMap.id]):manualColors[1]||hex(analysis.ambient||[255,255,255]);
    const c=orig.map(k=>lut[k]),peak=Math.max(1,...c),norm=c.map(k=>k*255/peak);
@@ -1117,20 +1437,29 @@ const titles=['环境','主光','补光','勾边'];
  function matchMaps(){
   const ref=manualColors[1]?fromHex(manualColors[1]):analysis.ambient||[255,255,255];
   const tone=ref.map(v=>255*v/Math.max(1,...ref));
-  const dist=a=>hdrTones[a.id].reduce((s,n,k)=>s+(n-tone[k])**2,0);
+  const open=!manualColors[1]&&analysis.env.sample?.type==='sky';
+  const dusk=/落日|日落|夕阳|暮色|晚霞|黄昏/.test([a.title,...a.tags].join(' '));
+  function dist(h){
+   const d=hdrTones[h.id].reduce((s,n,k)=>s+(n-tone[k])**2,0);
+   if(!open)return d;
+   const text=h.tags.join(' ');
+   const outside=/蓝天|天空|晴天/.test(text);
+   const sunset=/黄昏|落日/.test(text);
+   return d+(outside?0:11000)+(sunset!==dusk?7400:0)
+  }
   const order=hdrNames.slice().sort((a,b)=>dist(a)-dist(b));
   guessId=order[0]?.id;
   const keep=menu.value;
-  menu.replaceChildren(new Option('暗面估色',''),...order.map((a,i)=>new Option((i<3?'推荐 '+(i+1)+' · ':'')+a.title,String(a.id))));
+  menu.replaceChildren(new Option('纯色环境',''),...order.map((a,i)=>new Option((i<3?'推荐 '+(i+1)+' · ':'')+a.title,String(a.id))));
   menu.value=keep||'';
   $('#rfMatch',rigBlock).disabled=guessId==null;
-  $('#rfMatch',rigBlock).title='按环境色匹配 HDR · '+(order[0]?.title||'暂不可用')
+  $('#rfMatch',rigBlock).title='按场景和色调匹配 HDR · '+(order[0]?.title||'暂不可用')
  }
  function skyStatus(){
   const current=stateMap(),name=current?.title;
-  hint.textContent=loadingId!==null?'正在载入 '+name+'…':activeMap?'HDR · '+name+'　'+rig.rotation+'°':manualColors[1]?'环境色已手动指定':analysis.evidence.paired?'同材质亮暗取样 · '+rig.colors[1]:analysis.evidence.shadow?'阴影取色 · '+rig.colors[1]:analysis.ambient?'暗面偏色估算 · '+rig.colors[1]:'缺少可靠明暗对，使用中性环境';
+  hint.textContent=loadingId!==null?'正在载入 '+name+'…':activeMap?'HDR · '+name+'　'+rig.rotation+'°':manualColors[1]?'手动环境 · '+rig.colors[1]:analysis.env.name+' · '+rig.colors[1];
   $('#rfSpinSky',rigBlock).hidden=!activeMap;
-  $('#rfPairReset',rigBlock).hidden=!samplePair;
+  $('#rfPairReset',rigBlock).hidden=!(samplePair||manualColors[1]||activeMap||loadingId!==null);
   lightSwatches[1].title=activeMap?'HDR 综合色 · 手动选色可切回纯色照明':'环境色 '+rig.colors[1];
   switches.forEach((button,i)=>{
    const on=!!(enabled&(1<<i));
@@ -1155,14 +1484,14 @@ const titles=['环境','主光','补光','勾边'];
    activeMap=map;loadingId=null;queue('t')
   }catch(err){
    if(seq!==request||!alive)return;
-   clearSky();notify('HDR 加载失败，已恢复暗面估色');queue('t')
+   clearSky();notify('HDR 加载失败，已恢复纯色环境');queue('t')
   }
  }
  menu.onchange=chooseSky;
  $('#rfMatch',rigBlock).onclick=()=>{if(guessId==null)return;menu.value=String(guessId);chooseSky()};
  switches.forEach((button,k)=>button.onclick=()=>{
   if(!ready)return;
-  enabled^=1<<k;
+  soloMask=null;enabled^=1<<k;
   rig.enabled=enabled;updateRig();queue('s')
  });
  const pairButton=$('#rfPairSample',rigBlock);
@@ -1179,7 +1508,7 @@ const titles=['环境','主光','补光','勾边'];
   toolsState();queue('p')
  };
  function resetPair(){
-  cancelPair();samplePair=null;delete manualColors[1];delete manualColors[3];clearSky();
+  cancelPair();samplePair=null;delete manualColors[1];clearSky();
   refreshEvidence();toolsState();queue('t')
  }
  $('#rfPairReset',rigBlock).onclick=resetPair;
@@ -1229,7 +1558,8 @@ const titles=['环境','主光','补光','勾边'];
   lightSwatches.forEach((input,i)=>{input.value=rig.colors[i];input.title=names[i]+' '+rig.colors[i]});
   rigSource.textContent=enabled!==15||Object.keys(manual).length||Object.keys(manualColors).length?'手动调整':region?'选区估算':'参考估算';
   legend.textContent=!enabled?'灯光全关':enabled&2?degrees():litNames()+' · 主光已关';
-  skyStatus()
+  rig.skyDome=!activeMap&&!manualColors[1]&&analysis.env.sample?.type==='sky';
+  skyStatus();illuminationPanel()
  }
  function queue(flags=''){
   if(!alive||!ready)return;
@@ -1247,7 +1577,7 @@ const titles=['环境','主光','补光','勾边'];
   else if(needPaint){needPaint=false;showPaint()}
   if(needPhoto){needPhoto=false;paintPhoto();photo.dataset.rendered='1';unveil()}
   if(needHist){needHist=false;histogram()}
-  if(needScene){needScene=false;renderer.draw(rig,moving)}
+  if(needScene){needScene=false;if(!illustration&&rig)renderer.draw(rig,moving)}
  }
  function fast(){
   moving=true;clearTimeout(qualityTimer);qualityTimer=setTimeout(()=>{moving=false;queue('s')},120)
@@ -1381,6 +1711,7 @@ function syncProbes(){
  function showPaint(){
   const delta=renderPaint(basePx,out.data,lut,mode,stops,clipping,paint);
   processed.getContext('2d').putImageData(out,0,0);
+  if(illustration&&paint.studyView>=3)reader.layer(processed);
   if(mode===3){
    q('#rfGrayLock').textContent=paint.check?'最大灰度差 '+delta:'明度已锁定';
    q('#rfCheck').textContent=paint.check?'返回映射':'黑白校验'
@@ -1389,13 +1720,157 @@ function syncProbes(){
  }
 
  const narrow=matchMedia('(max-width:920px)');
+ // Panel preference belongs to this picture only. It never retags the library.
+ const preference='studyPanel.'+(a.hash||a.id),stored=read(preference,'auto');
+ let choice=['light','art'].includes(stored)?stored:'auto',scene,illustration=false,soloMask=null;
+ const classRow=q('#rfClass'),study=q('.rfStudy'),tabs=q('.rfStudyTabs'),previews=qa('[data-preview]'),exitPreview=q('#rfPreviewExit');
+ sample.after(exitPreview);
+ const reader=Study.create({a,q,qa,repaint:queue,show:showStudy,press,threshold:(lo,hi)=>{
+  paint.lo=lo;paint.hi=hi;
+  if(!ready||!analysis?.design)return;
+  const stats=reader.bands(analysis.pixels,lut);if(!stats)return;
+  analysis.design.areas=stats.counts;
+  drawStudyThumb(previews[0].querySelector('canvas'),1);
+  if(paint.studyView===1||paint.studyView===8)queue('c')
+ }});
+ paint.lo=reader.lo;paint.hi=reader.hi;
+ function panelType(){
+  illustration=choice==='art'||choice==='auto'&&scene.kind==='art';
+  study.hidden=false;
+  classRow.innerHTML='<strong>'+scene.label+'</strong>'+scene.origin+(choice==='auto'?' · 自动':' · 手选面板');
+  q('#rfDefault').hidden=choice==='auto';
+  qa('[data-study]').forEach(b=>press(b,b.dataset.study===(illustration?'art':'light')));
+  q('#rfIllum').hidden=illustration;q('#rfDesign').hidden=!illustration;
+  slot.hidden=illustration;
+  q('#rfAim').hidden=illustration;
+  if(!illustration)paint.studyView=0;
+  dockStudy();previewState()
+ }
+ function switchPanel(next){
+  if(!ready||choice===next)return;
+  choice=next;store(preference,choice);
+  cancelPair();painting=-1;aiming=selecting=false;paint.locate=null;paint.studyView=0;
+  panelType();analysis.key=null;toolsState();queue('t')
+ }
+ qa('[data-study]').forEach(b=>b.onclick=()=>switchPanel(b.dataset.study));
+ q('#rfDefault').onclick=()=>switchPanel('auto');
+ function dockStudy(){
+  if(!scene)return;
+  if(narrow.matches){
+   q('.rfDesk').prepend(tabs);q('.rfLevels').before(q('#rfDesign'))
+  }
+  else{q('.rfClassify').after(tabs);q('#rfIllum').after(q('#rfDesign'))}
+ }
+ function previewState(){
+  const v=paint.studyView;
+  previews.forEach((b,i)=>press(b,v===i+1));
+  reader.display(v);
+  exitPreview.hidden=!v;exitPreview.querySelector('span').textContent=reader.name+' · 返回彩色';
+  q('.rfAccentRow').hidden=v!==2||!paint.accent;
+  press(q('#rfAccentFocus'),v===2);
+  q('#rfAccentFocus').textContent=v===2?'返回彩色':'只看强调色';
+ }
+ function showStudy(which){
+  if(!ready||!illustration||which===2&&!analysis.design.accent)return;
+  const next=paint.studyView===which?0:which;
+  if(gesture?.kind==='guide'){reader.end(null,true);gesture=null}
+  if(ready&&canMove()&&mode===0&&photo.width&&photo.height){
+   const c=document.createElement('canvas');c.width=photo.width;c.height=photo.height;
+   c.getContext('2d').drawImage(photo,0,0);holdFrame(c)
+  }
+  setMode(0);paint.studyView=next;paint.locate=null;syncRoles();previewState();queue('t');
+  if(narrow.matches&&next)photo.scrollIntoView({block:'center'})
+ }
+ previews.forEach((b,i)=>b.onclick=()=>showStudy(i+1));
+ q('#rfAccentFocus').onclick=()=>showStudy(2);
+ exitPreview.onclick=()=>showStudy(0);
+ q('#rfSolo').onclick=()=>{
+  if(!ready)return;
+  if(soloMask===null){soloMask=enabled;enabled=1}
+  else{enabled=soloMask;soloMask=null}
+  rig.enabled=enabled;updateRig();queue('s');
+  if(soloMask!==null)ball.scrollIntoView({block:'nearest',behavior:canMove()?'smooth':'instant'})
+ };
+ function tintChip(button,name,rgb,sample){
+  const label=hex(rgb);
+  button.style.setProperty('--tint',label);
+  button.querySelector('b').textContent=name;
+  button.querySelector('small').textContent=label;
+  button.title=name+' '+label+(sample?' · 点击定位并复制，再点取消':' · 点击复制');
+  const scan=button.querySelector('svg');if(scan)scan.style.display=sample?'':'none';
+  button.sample=sample;
+  button.onclick=()=>{
+   if(!ready)return;
+   if(paint.check){paint.check=false;press(q('#rfCheck'),false);queue('c')}
+   const show=sample&&paint.locate!==sample;
+   if(show&&mode!==0)setMode(0);
+   paint.locate=show?sample:null;syncRoles();queue('p');
+   if(!sample||show||painting>=0)useColor(rgb);
+   if(show&&narrow.matches)photo.scrollIntoView({block:'center'})
+  }
+ }
+ function illuminationPanel(){
+  const env=analysis.env,chip=q('#rfAmbientChip'),second=q('#rfShadowChip');
+  const explicit=activeMap||manualColors[1];
+  const display=explicit?fromHex(rig.colors[1]):env.rgb||[255,255,255];
+  tintChip(chip,activeMap?'HDR 综合色':manualColors[1]?'手动环境':env.name,display,explicit?null:env.sample);
+  let shade=analysis.samples.find(s=>s.type==='shade');
+  if(shade&&env.sample?.type==='sky'){
+   const different=c=>Math.hypot(...c.map((n,i)=>n-env.sample.p.rgb[i]))>48&&paintGray(...c)<env.sample.p.v-12;
+   if(!different(shade.sample.p.rgb)){
+    const other=analysis.evidence.groups.shade.find(o=>different(o.p.rgb));
+    shade=other?{sample:other,rgb:other.p.rgb.map(v=>lut[v])}:null
+   }
+  }
+  const alt=explicit&&env.sample?{name:env.name,sample:env.sample,rgb:env.rgb}:
+   shade&&shade.sample!==env.sample?{name:'局部暗面',...shade}:
+   env.sample?.lit?{name:'对应亮面',sample:{p:env.sample.lit},rgb:env.sample.lit.rgb.map(n=>lut[n])}:null;
+  second.hidden=!alt;
+  chip.style.gridColumn=alt?'':'1 / -1';
+  if(alt)tintChip(second,alt.name,alt.rgb,alt.sample);
+  q('#rfSceneHint').textContent=activeMap?'当前由 HDR 照明，色块显示环境贴图的综合色。':manualColors[1]?'已使用手选环境色。点「自动」恢复画面分析。':(region&&env.sample?.type==='sky'?'全图保留天光线索，选区用于判断局部明暗。':env.reason);
+  press(q('#rfSolo'),soloMask!==null);q('#rfSolo span').textContent=soloMask===null?'只看环境':'恢复组合';
+  syncRoles()
+ }
+ function drawStudyThumb(canvas,which){
+  const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d',{willReadFrequently:true}),box=region||{x:0,y:0,w:W,h:H};
+  const side=turn%180!==0,scale=Math.min(w/(side?box.h:box.w),h/(side?box.w:box.h));
+  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2,h/2);ctx.rotate(turn*Math.PI/180);
+  ctx.imageSmoothingQuality='high';ctx.drawImage(source,box.x,box.y,box.w,box.h,-box.w*scale/2,-box.h*scale/2,box.w*scale,box.h*scale);ctx.restore();
+  const im=ctx.getImageData(0,0,w,h),p=im.data;
+  renderPaint(p,p,lut,0,null,false,{studyView:which,lo:paint.lo,hi:paint.hi,accent:analysis.design.accent});
+  ctx.putImageData(im,0,0)
+ }
+ function designPanel(){
+  const {areas,accent}=analysis.design;
+  paint.accent=accent;
+  if(!accent&&paint.studyView===2)paint.studyView=0;
+  analysis.design.areas=reader.update(basePx,W,H,region,lut,analysis.pixels).counts;
+  q('#rfDesign').style.setProperty('--accent-hue',accent?hex(accent.rgb):'#70737e');
+  previews[1].disabled=!accent;
+  if(accent)tintChip(q('#rfAccentChip'),studyColorName(accent.hue)+' · '+studyPct(accent.area),accent.rgb,null);
+  q('#rfAccentInfo').textContent=accent?'点预览放大。强调色单独统计，已计入上方明度面积。':'没有找到独立的强调色。可框选局部，或切换到藏色分析。';
+  previews.forEach((b,i)=>drawStudyThumb(b.querySelector('canvas'),i+1));
+  previewState()
+ }
+ function designReport(){
+  const {areas,accent}=analysis.design;
+  return [a.title+' · 绘画分析',region?'选区 '+[region.x,region.y,region.w,region.h].join(', '):'整图采样',
+   reader.rangeText(), '暗部 '+studyPct(areas[0])+'    中间调 '+studyPct(areas[1])+'    亮部 '+studyPct(areas[2]),reader.report(),
+   accent?'强调色参考  '+studyColorName(accent.hue)+' '+hex(accent.rgb)+'    同色系约 '+studyPct(accent.area):'未检出独立强调色',
+   '画面配色  '+paletteHex.join('  '),stopText()].join('\n')
+ }
+ q('#rfDesignCopy').onclick=()=>{if(ready&&illustration)copy(designReport())};
+
  function dockColors(){
+  dockStudy();
   const area=q('#rfPigmentBox'),mapper=q('#rfMapBar');
   if(narrow.matches)q('.rfPhotoBar').after(area,mapper);
   else{q('#rfPal').after(area);q('.rfValues').after(mapper)}
  }
  dockColors();narrow.addEventListener('change',dockColors);
  function setMode(i){
+  paint.studyView=0;previewState();
   if(ready&&mode!==i&&canMove()){
    const c=document.createElement('canvas');c.width=photo.width;c.height=photo.height;
    c.getContext('2d').drawImage(photo,0,0);holdFrame(c);glideTo(qa('[data-mode]')[i])
@@ -1417,7 +1892,7 @@ function syncProbes(){
  div.onpointermove=ev=>{if(div.hasPointerCapture(ev.pointerId)){const r=photo.getBoundingClientRect();divide((ev.clientX-r.left)/r.width)}};
  div.onkeydown=ev=>{if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();ev.stopPropagation();divide(ratio+(ev.key==='ArrowLeft'?-.02:.02))}};
  function paintPhoto(){
-  const [w,h]=boxSize(photo),ctx=photo.getContext('2d'),s=w/photo.clientWidth;
+  const [w,h]=boxSize(photo),ctx=photo.getContext('2d',{willReadFrequently:true}),s=w/photo.clientWidth;
   const sideways=turn%180!==0,scale=Math.min(w/(sideways?H:W),h/(sideways?W:H))*z;
   tx=clamp(tx,-Math.max(0,((sideways?H:W)*scale-w)/2/s),Math.max(0,((sideways?H:W)*scale-w)/2/s));
   ty=clamp(ty,-Math.max(0,((sideways?W:H)*scale-h)/2/s),Math.max(0,((sideways?W:H)*scale-h)/2/s));
@@ -1432,7 +1907,7 @@ function syncProbes(){
    ctx.save();ctx.beginPath();ctx.rect(0,0,w*ratio,h);ctx.clip();layer(source);ctx.restore();
    div.style.left=ratio*100+'%';div.setAttribute('aria-valuenow',Math.round(ratio*100));
    ctx.font='500 '+12*s+'px "Microsoft YaHei",sans-serif';
-   for(const [x,str] of [[12,'原图'],[w/s-85,modes[mode]]]){
+   for(const [x,str] of [[12,'原图'],[w/s-85,paint.studyView?reader.name:modes[mode]]]){
     ctx.fillStyle='#0a0a0ead';ctx.fillRect(x*s,12*s,70*s,24*s);ctx.fillStyle='white';ctx.textAlign='center';ctx.fillText(str,(x+35)*s,29*s)
    }
   }
@@ -1455,6 +1930,7 @@ function syncProbes(){
    ctx.lineWidth=1.5*s/scale;ctx.strokeStyle='#ff985c';ctx.strokeRect(box.x,box.y,box.w,box.h);
    ctx.setLineDash([4*s/scale,5*s/scale]);ctx.strokeStyle='#fff';ctx.strokeRect(box.x,box.y,box.w,box.h);ctx.restore()
   }
+  if(!actual&&illustration&&reader.active)reader.draw(ctx,layout,split?w*ratio:0);
   q('#rfFit').textContent=Math.round(z*100)+'%';
  }
  function point(ev,force=false){
@@ -1525,16 +2001,22 @@ function syncProbes(){
   changeLight({az,el});queue('p')
  }
  photo.onpointerdown=ev=>{
-  const p=point(ev);if(!p||ev.button!==0||gesture||!ready||!rig)return;
-  gesture={kind:aiming?'aim':selecting?'region':painting>=0?'pick':'pan',p,x:ev.clientX,y:ev.clientY,tx,ty,moved:false,id:ev.pointerId};
+  const p=point(ev);if(!p||ev.button!==0||gesture||!ready||(!illustration&&!rig))return;
+  const idx=illustration&&reader.active&&!aiming&&!selecting&&!calibrating&&painting<0?reader.hit(p,layout):-1;
+  gesture={kind:idx>=0?'guide':aiming?'aim':selecting?'region':painting>=0?'pick':'pan',p,x:ev.clientX,y:ev.clientY,tx,ty,moved:false,id:ev.pointerId};
+  if(idx>=0)reader.start(idx,p);
   photo.setPointerCapture(ev.pointerId);if(aiming)aimAt(p)
  };
  photo.onpointermove=ev=>{
   const p=point(ev,!!gesture);if(!p)return;
-  if(!gesture){sampleColor(pixelAt(p));return}
+  if(!gesture){
+   if(reader.active&&!selecting)photo.style.cursor=reader.hit(p,layout)>=0?'grab':z>1?'grab':'crosshair';
+   sampleColor(pixelAt(p));return
+  }
   const g=gesture,dx=ev.clientX-g.x,dy=ev.clientY-g.y;
   if(g.id!==ev.pointerId)return;
   if(Math.hypot(dx,dy)>3)g.moved=true;
+  if(g.kind==='guide'){reader.move(p);return}
   if(g.kind==='aim'){g.p=p;aimAt(p);return}
   if(g.kind==='region'){g.box={x:Math.min(g.p.x,p.x),y:Math.min(g.p.y,p.y),w:Math.abs(p.x-g.p.x)+1,h:Math.abs(p.y-g.p.y)+1};queue('p')}
   else if(g.kind==='pan'&&g.moved){tx=g.tx+dx;ty=g.ty+dy;queue('p')}
@@ -1543,6 +2025,7 @@ function syncProbes(){
  photo.onpointerup=ev=>{
   if(!gesture||gesture.id!==ev.pointerId)return;
   const g=gesture;gesture=null;
+  if(g.kind==='guide'){reader.end(point(ev,true));return}
   if(g.kind==='aim'){aimAt(point(ev,true));aiming=false;toolsState();return}
   if(g.kind==='region'){
    if(g.box?.w>=6&&g.box.h>=6){region=g.box;reanalyze()}else notify('请拖出一个更大的选区');
@@ -1554,7 +2037,7 @@ function syncProbes(){
    else useColor(pixelAt(p))
   }
  };
- photo.onlostpointercapture=()=>{gesture=null;queue('p')};
+ photo.onlostpointercapture=()=>{if(gesture?.kind==='guide')reader.end(null,true);gesture=null;queue('p')};
  const zoom=n=>{z=clamp(z*n,.5,6);toolsState();queue('p')};
  q('#rfIn').onclick=()=>zoom(1.25);q('#rfOut').onclick=()=>zoom(.8);
  photo.onwheel=ev=>{ev.preventDefault();zoom(ev.deltaY>0?.9:1.11)};
@@ -1577,6 +2060,7 @@ function syncProbes(){
   q('#rfChannels').textContent='RGB '+p.rgb.join(' ');
  }
  function syncRoles(){
+  for(const btn of qa('.rfSamples button'))press(btn,!!btn.sample&&btn.sample===paint.locate);
   for(const b of q('#rfRoles').children)press(b,analysis.samples[+b.dataset.index]?.sample===paint.locate)
  }
  function refreshStops(){
@@ -1584,7 +2068,7 @@ function syncProbes(){
   roles.replaceChildren();paint.locate=null;
   analysis.samples.forEach(({sample,type,rgb},i)=>{
    const b=document.createElement('button'),value=hex(rgb);
-   const label=type==='shade'&&analysis.evidence.shadow?'环境色':colorNames[type];
+   const label=colorNames[type];
    b.dataset.index=i;b.textContent=label;b.style.setProperty('--tone',value);
    b.title=label+' '+value+' · 局部取样，点按定位并复制，再点取消';
    b.onclick=()=>{
@@ -1694,15 +2178,15 @@ function syncProbes(){
   else changeLight({el:clamp(rig.el+(ev.key==='ArrowUp'?d:-d),3,88)})
  };
  const restoreRig=$('#rfRelight',rigBlock),expand=$('#rfFull',rigBlock);
- restoreRig.onclick=()=>{manual={};manualColors={};painting=-1;aiming=false;enabled=15;resetPair()};
+ restoreRig.onclick=()=>{manual={};manualColors={};painting=-1;aiming=false;enabled=15;soloMask=null;resetPair()};
  expand.onclick=()=>{
   if(!ready)return;
   painting=-1;toolsState();pop(panelHead(e(a.title)+' · 试光'),'rfBigLight');panel.append(rigBlock);queue('s');
   panel.addEventListener('close',()=>{if(alive){slot.append(rigBlock);queue('s')}},{once:true})
  };
- const report=()=>[
+ const report=()=>illustration?designReport():[
   a.title+' · '+a.file,'白球试光参考估算 / 正交相机俯角 34° / 方位 0° 在正前方，正值向画面右侧',
-  '开启灯光  '+litNames()+'    环境  '+(stateMap()?.title||'纯色')+'    '+(samplePair?'同材质亮暗取样':'自动取样'),
+  '开启灯光  '+litNames()+'    环境  '+(stateMap()?.title||'纯色')+'    '+(activeMap?'HDR':manualColors[1]?'手动环境':analysis.env.name),
   ...controls.map(([k,n,min,max,step,unit])=>n+' '+rig[k]+unit),
   names.map((n,i)=>n+' '+rig.colors[i]).join('   ')+'  (sRGB 色调)',
   '色阶  '+[levelsState.black,levelsState.mid.toFixed(2),levelsState.white].join(' / '),
@@ -1727,10 +2211,60 @@ function syncProbes(){
  function oriented(src){
   const c=document.createElement('canvas'),side=turn%180!==0;
   c.width=side?H:W;c.height=side?W:H;
-  const g=c.getContext('2d');g.translate(c.width*.5,c.height*.5);g.rotate(turn*Math.PI/180);g.drawImage(src,-W*.5,-H*.5);return c
+  const g=c.getContext('2d');g.translate(c.width*.5,c.height*.5);g.rotate(turn*Math.PI/180);g.drawImage(src,-W*.5,-H*.5);
+  if(src===processed&&illustration&&reader.active){
+   g.setTransform(1,0,0,1,0,0);
+   reader.draw(g,{cx:c.width/2,cy:c.height/2,scale:1,s:Math.max(.8,Math.max(W,H)/820),theta:turn*Math.PI/180},0,true)
+  }
+  return c
  }
- const viewTitle=()=>mode===3?(paint.check?'映射黑白校验':'渐变映射 · 保留原色 '+paint.keep+'%'):mode===4?'藏色分析 · '+paint.gain.toFixed(1)+'×'+(paint.isolate?' · Y′ '+paint.probe+' ± 8':''):modes[mode];
+ const viewTitle=()=>paint.studyView?reader.name:mode===3?(paint.check?'映射黑白校验':'渐变映射 · 保留原色 '+paint.keep+'%'):mode===4?'藏色分析 · '+paint.gain.toFixed(1)+'×'+(paint.isolate?' · Y′ '+paint.probe+' ± 8':''):modes[mode];
+ function artBoard(){
+  const card=document.createElement('canvas');card.width=1920;card.height=1200;
+  const g=card.getContext('2d'),{areas,accent}=analysis.design;
+  function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
+  function txt(text,x,y,size=24,color='#f4f4f6',max=770,bold=false){
+   g.fillStyle=color;g.font=(bold?'600 ':'400 ')+size+'px "Microsoft YaHei",sans-serif';g.fillText(text,x,y,max)
+  }
+  rect(0,0,1920,1200,'#18191d');
+  const orange='#ff9d65',muted='#b9bcc5';
+  txt('TY    /    绘画分析',44,67,27,orange,330,true);txt(a.title,426,68,34,'#fff',602,true);
+  const image=oriented(processed),s=Math.min(1000/image.width,958/image.height);
+  rect(44,104,1000,958,'#0d0e10');g.drawImage(image,44+(1000-image.width*s)/2,104+(958-image.height*s)/2,image.width*s,image.height*s);
+  txt('黑白灰归纳',1096,67,26,orange);txt(accent?'强调色分布':'灰度参考',1498,67,26,orange);
+  previews.forEach((button,i)=>{
+   const x=1096+i*402;rect(x,104,378,256,'#101114');
+   g.drawImage(button.querySelector('canvas'),x,104,378,256)
+  });
+  txt('亮灰暗配色',1096,443,25,orange);txt(region?'选区取样':'全图取样',1675,443,22,muted,180);
+  let pos=1096;
+  areas.forEach((v,i)=>{
+   rect(pos,473,v*780,55,['#282828','#8a8a8a','#ececec'][i]);pos+=v*780;
+   txt(['暗部','中间调','亮部'][i]+'    '+studyPct(v),1096+i*270,579,25)
+  });
+  reader.colors.forEach((colors,i)=>{
+   const x=1096+i*270;
+   rect(x,610,240,70,'#222329');
+   colors.forEach((col,j)=>rect(x+j*240/colors.length,610,240/colors.length-3,70,col));
+   if(colors.length)txt(colors[0],x,720,20,muted,235)
+  });
+  if(accent){
+   rect(1096,758,36,26,hex(accent.rgb));
+   txt('强调色    '+hex(accent.rgb)+'    ·    同色系约 '+studyPct(accent.area),1150,781,23,muted,724)
+  }
+  txt('画面配色',1096,842,25,orange);
+  const cw=780/swatches.length;
+  paletteHex.forEach((col,i)=>{rect(1096+cw*i,867,cw-5,60,col);txt(col,1096+cw*i,967,21,'#dedee2',cw-5)});
+  g.drawImage(gradientCanvas(),1096,1003,780,59);
+  txt('明度渐变     /     暗部 → 高光',1096,1114,23,muted);
+  txt(viewTitle()+'    ·    输入色阶  '+levelsState.black+' / '+levelsState.mid.toFixed(2)+' / '+levelsState.white,44,1114,25,'#e2e2e5',980);
+  txt((region?'选区  '+[region.x,region.y,region.w,region.h].join(', '):'整图分析')+(reader.kind===3?'     ① 起点   ② 过渡   ③ 落点':reader.kind===4?'     ① 前景   ② 主体   ③ 远景':''),44,1157,19,muted);
+  txt(reader.rangeText(),1096,1157,19,muted);
+  return card
+ }
+
  function board(){
+  if(illustration)return artBoard();
   const c=document.createElement('canvas');c.width=1920;c.height=1200;
   const g=c.getContext('2d'),light=document.createElement('canvas');
   ATYLab.reference(light).draw(rig,false,[780,438]);
@@ -1751,7 +2285,7 @@ function syncProbes(){
   controls.slice(0,6).forEach(([k,n,min,max,step,unit],i)=>{
    const x=1096+(i%2)*399,y=698+Math.floor(i/2)*53;txt(n,x,y,23,'#a7aab3');txt(rig[k].toFixed(step===1?0:1)+unit,x+193,y,25,'#fafafa',175)
   });
-  txt('画面配色',1096,869,24,'#ff9c68');txt('补光 '+rig.bounce+'%  '+rig.bounceAz+'°     '+(stateMap()?.title||'纯色环境')+'  '+(activeMap?rig.rotation+'°':'')+'    开启 '+litNames(),1238,868,19,'#cacbd1',625);const cw=780/swatches.length;
+  txt('画面配色',1096,869,24,'#ff9c68');txt('补光 '+rig.bounce+'%  '+rig.bounceAz+'°     '+(stateMap()?.title||(manualColors[1]?'手动环境':analysis.env.name))+'  '+(activeMap?rig.rotation+'°':'')+'    开启 '+litNames(),1238,868,19,'#cacbd1',625);const cw=780/swatches.length;
   paletteHex.forEach((col,i)=>{rect(1096+cw*i,890,cw-5,53,col);txt(col,1096+cw*i,972,19,'#dedee2',cw-6)});
   g.drawImage(gradientCanvas(),1096,1003,780,59);
   txt('明度渐变     /     暗部 → 高光',1096,1105,22,'#bcbdc6');
@@ -1770,13 +2304,13 @@ function syncProbes(){
   if(!ready)return;
   flush();
   pop(panelHead('导出创作参考','ArrowUpRight')+`<div class="pbody rfExports">
-   <button data-out="card">${ic('LayoutGrid')}<span>灵感板 PNG<small>1920 × 1200 · 参考图、试光、配色与灯光参数</small></span></button>
+   <button data-out="card">${ic('LayoutGrid')}<span>灵感板 PNG<small>1920 × 1200 · ${illustration?'黑白灰、强调色分布与配色':'参考图、试光、配色与灯光参数'}</small></span></button>
    <button data-out="photo">${ic('Image')}<span>当前画面 PNG<small>${viewTitle()} · 完整预览尺寸，包含色阶和旋转</small></span></button>
    <button data-out="ramp">${ic('Palette')}<span>明度渐变 PNG<small>1024 × 32 · 从暗到亮的横向色带</small></span></button>
    <button data-out="grd">${ic('Download')}<span>Photoshop 渐变预设 GRD<small>${knots.length} 个色标 · 不含明度锁定与原色混合</small></span></button>
    <button data-out="csv">${ic('SlidersHorizontal')}<span>渐变参数 CSV<small>位置、HEX、RGB、中点、不透明度和色阶</small></span></button>
-   <button data-out="copy">${ic('Copy')}<span>复制灯光参数<small>光向、光比、色值、色阶与渐变色标</small></span></button>
-   <button data-action="download" data-id="${a.id}">${ic('Download')}<span>${a.webPreview?"下载参考图 WebP":"下载原文件"}<small>${e(a.file)}</small></span></button></div>`);
+   <button data-out="copy">${ic('Copy')}<span>${illustration?'复制绘画分析':'复制灯光参数'}<small>${illustration?'明度面积、强调色、配色与渐变色标':'光向、光比、色值、色阶与渐变色标'}</small></span></button>
+   <button data-action="download" data-id="${a.id}">${ic('Download')}<span>${a.webPreview?"下载预览图 WebP":"下载原文件"}<small>${e(a.file)}</small></span></button></div>`);
   $$('[data-out]',panel).forEach(b=>b.onclick=()=>{
    const id=b.dataset.out;
    if(id==='grd'||id==='csv'){saveStops(id);panel.close();return}
@@ -1785,7 +2319,7 @@ function syncProbes(){
    if(savedClip){clipping=false;tone()}
    try{
     const result=id==='card'?board():id==='ramp'?gradientCanvas():oriented(processed);
-    saveCanvas(result,a.title+'-'+(id==='card'?'灯光灵感板':id==='ramp'?'明度渐变':viewTitle()));panel.close()
+    saveCanvas(result,a.title+'-'+(id==='card'?(illustration?'绘画灵感板':'灯光灵感板'):id==='ramp'?'明度渐变':viewTitle()));panel.close()
    }finally{if(savedClip){clipping=true;queue('t')}}
   })
  };
@@ -1808,7 +2342,7 @@ function syncProbes(){
   q('.rfFrame').prepend(fallback);photo.hidden=true;
   for(const n of qa('.rfTools,.rfPhotoBar,.rfLevels,.rfColors,.rfRigSlot,#rfPin,#rfPigmentBox,#rfMapBar'))n.hidden=true;
   q('#rfExport').disabled=true;prompt.hidden=false;prompt.classList.add('rfWarning');
-  const text=location.protocol==='file:'&&!window.ATY_FILES&&!a.custom?'当前仅显示图片。请检查 offline 文件夹是否完整，或双击「启动工作台.cmd」。':'当前仅显示图片。请重试分析或下载原图。';
+  const text=location.protocol==='file:'&&!window.ATY_FILES&&!a.custom?'当前仅显示图片。请检查 offline 文件夹是否完整，或双击「启动工作台.cmd」。':'当前仅显示图片。请重试分析或下载图片。';
   prompt.textContent=text;
   const retry=document.createElement('button');retry.textContent='重新分析';retry.onclick=()=>openDetail(a.id);prompt.append(retry);
   console.warn('参考图 '+a.id+' 分析未完成',err)
@@ -1820,7 +2354,7 @@ function syncProbes(){
    W=source.width=processed.width=Math.max(1,Math.round(image.naturalWidth*s));H=source.height=processed.height=Math.max(1,Math.round(image.naturalHeight*s));
    const g=source.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0,W,H);
    basePx=g.getImageData(0,0,W,H).data;
-   out=processed.getContext('2d').createImageData(W,H);analyze();ready=true;toolsState();q('#rfExport').disabled=false;queue('t')
+   scene=studyScene(basePx,W,H,a);panelType();out=processed.getContext('2d').createImageData(W,H);analyze();ready=true;toolsState();q('#rfExport').disabled=false;queue('t')
   }catch(err){showPreviewFallback(err)}
  };
  image.onerror=()=>showPreviewFallback(Error('预览解码失败'));
@@ -1864,4 +2398,5 @@ function makeGradientPreset(name,points){
  desc('null',[['GrdL','VlLs',list([grad],write=>obj('Grdn',[['Grad','Objc',write]]))]]);
  return Uint8Array.from(bytes)
 }
+
 

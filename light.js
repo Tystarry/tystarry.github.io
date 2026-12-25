@@ -480,13 +480,15 @@ const ATYLab=(()=>{
      const spec=Math.max(0,reflection)**(power*.56)*.011*power;
      const diffuse=dot>width?dot:dot<-width?0:(dot+width)**2/(4*width);
      k=ks*(model.base*diffuse+spec);
-     b=fs*model.base*((.84+.16*y)*geo[p+4]+.06);
+     // An open upper hemisphere lights upward-facing surfaces most.
+     // A small neutral ground return keeps downward normals readable.
+     b=fs*model.base*(rig.skyDome?(.59+.41*y)*geo[p+4]:((.84+.16*y)*geo[p+4]+.06));
      r=rs*model.base*Math.max(0,rx*x+ry*y+rz*z)*(.7+.65*(1-v))
     }else{
      const gap=Math.acos(Math.min(1,Math.max(-1,dot)))-geo[p+3];
      const t=clip(.5+gap/(2*cone)),shadow=t*t*(3-2*t);
      k=ks*model.base*ly*shadow;
-     b=fs*model.base*geo[p+4];
+     b=fs*model.base*geo[p+4]*(rig.skyDome?.67:1);
      r=rs*.10*geo[p+4]
     }
     const add=bs*model.base*(geo[p+5]?Math.max(0,bx*x+.26*y+bz*z)*(.48+.52*clip(.5-dot)):geo[p+4]*.16);

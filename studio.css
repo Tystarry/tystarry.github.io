@@ -767,3 +767,79 @@ dialog.rfGuide .phead{flex:none}
  .refOps .rfGuideBtn{padding:6px}
 }
 
+
+/* Two reference workflows share the source, palette, levels and export tools. */
+.rfAside .rfStudy{padding-bottom:13px;border-bottom:1px solid #ffffff12;background:linear-gradient(#202126,#1c1d21)}
+.rfStudy button{font-size:13px}
+.rfClassify,.rfAreaTitle,.rfAreaNumbers,.rfAccentRow,.rfStudies span{display:flex;align-items:center;justify-content:space-between}
+.rfClassify,.rfAreaTitle small,.rfSamples small,.rfAccentRow small{font-size:12px;color:#b4b7c1;font-weight:400}
+.rfClassify{min-height:21px;margin-bottom:7px}
+.rfClassify span{display:flex;align-items:center;gap:8px}
+.rfClassify strong{font-size:13px;font-weight:600;color:#efeff1}
+.rfClassify button,.rfAccentRow #rfAccentFocus,.rfStudy #rfSolo{font-size:12px;gap:4px;color:var(--accent)}
+.rfStudyTabs,.rfSamples,.rfStudies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rfStudyTabs{background:#101114;border-radius:10px;padding:4px;gap:4px;margin:0 0 13px}
+.rfStudyTabs button{background:transparent;border-radius:7px;padding:7px;color:#bcbec7;gap:7px}
+.rfStudyTabs button.active{color:#ffad7d;background:#392921;box-shadow:inset 0 0 0 1px #ff91572c;font-weight:600}
+.rfStudy button:hover{color:#ffb48a}
+.rfSamples,.rfStudies{margin:7px 0 8px}
+.rfSamples button,#rfAccentChip{min-width:0;text-align:left;justify-content:flex-start;gap:10px}
+.rfSamples button,.rfStudies button{border-radius:9px;border:1px solid #ffffff13;background:#141519;overflow:hidden}
+.rfSamples button{padding:9px;gap:9px}
+.rfSamples button svg{margin-left:auto;color:#aaaeb8}
+.rfSamples button:hover,.rfStudies button:hover{border-color:#fff5}
+.rfSamples button.active,.rfStudies button.active{border-color:var(--accent);color:#ffb78e}
+.rfSamples button i,#rfAccentChip i{width:38px;height:38px;flex:none;border-radius:6px;box-shadow:inset 0 0 0 1px #ffffff24;background:var(--tint)}
+.rfSamples span,.rfAccentRow span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rfSamples b,.rfAccentRow b,.rfAreaTitle b{font-weight:550;font-size:13px;white-space:nowrap}
+.rfSamples small,.rfAccentRow small{font-family:Consolas,monospace;font-size:12px}
+.rfStudyNote{font-size:12px;line-height:1.65;color:#b5b8c3;text-wrap:pretty}
+.rfStudy #rfSolo.active,.rfAccentRow #rfAccentFocus.active{background:#ff915717}
+.rfStudies button{flex-direction:column;min-width:0;gap:0;background:#101114}
+.rfStudies canvas{display:block;width:100%;height:auto;aspect-ratio:1.48;pointer-events:none}
+.rfStudies span{background:#232429;width:100%;padding:7px 10px;font-size:12px}
+.rfStudies button.active span{background:#392921}
+.rfAreaTitle{margin-top:15px}
+.rfAreaBar{border-radius:6px;height:18px;display:flex;margin:9px 0 6px;overflow:hidden;outline:1px solid #ffffff21}
+.rfAreaBar i:nth-child(1){background:#282828}
+.rfAreaBar i:nth-child(2){background:#8a8a8a}
+.rfAreaBar i:nth-child(3){background:#ececec}
+.rfAreaNumbers{font-size:12px;color:#b7b9c3;font-variant-numeric:tabular-nums}
+.rfAreaNumbers b{color:#f2f2f4;font-weight:500;margin-left:2px}
+.rfAccentRow{margin:14px 0 7px;padding-top:12px;border-top:1px solid #ffffff10}
+.rfAccentRow #rfAccentFocus{padding:6px 8px;border-radius:7px;background:#ffffff09;white-space:nowrap}
+#rfPreviewExit{position:absolute;z-index:3;top:12px;left:50%;transform:translateX(-50%);background:#151518ee;color:#fff;padding:7px 12px;border-radius:9px;outline:1px solid #ffffff27;font-size:12px;white-space:nowrap}
+#rfPreviewExit svg{color:var(--accent)}
+@media(max-height:850px) and (min-width:921px){
+ .rfAside .rfStudy{padding-block:9px 10px}
+ .rfStudyTabs{margin-bottom:6px}
+ .rfStudyTabs button{padding:5px}
+ .rfSamples button{padding:6px 8px}
+ .rfSamples{margin:4px 0 5px}
+ .rfSamples button i{width:32px;height:32px}
+ .rfStudies canvas{max-height:133px;object-fit:contain}
+}
+@media(max-width:1180px){
+ .rfSamples button{gap:7px;padding:7px}
+ .rfSamples button svg{display:none}
+}
+@media(max-width:920px){
+ .rfStudies canvas{max-height:190px;object-fit:contain}
+ .rfStudyTabs button{min-height:38px}
+ .rfDesk .rfStudyTabs{margin:0;border-radius:0;padding:5px 10px}
+ .rfDesk .rfClassify{display:none}
+ .rfAside .rfStudy{padding-top:8px}
+}
+@media(max-width:390px){
+ .rfSamples button i{width:29px;height:33px}
+ .rfSamples b,.rfAreaNumbers{font-size:11px}
+ .rfStudyTabs button{font-size:12px}
+ .rfSamples button{padding:6px;gap:6px}
+ .rfStudies span{padding:7px 6px}
+}
+@media(min-width:921px) and (max-height:800px){
+ .rfAside .rfSphere{height:clamp(128px,18dvh,144px)}
+ .rfAside .rfColors,.rfAside .rfRig{padding-block:8px}
+ .rfAside .rfStudy{padding-block:7px}
+ .rfAside .rfClassify{margin-bottom:4px}
+}
