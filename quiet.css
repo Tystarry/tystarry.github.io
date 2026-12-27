@@ -1,0 +1,499 @@
+/* Neutral surfaces. Sage is interface chrome only. */
+:root{--bg:#141516;--panel:#1d1f20;--raise:#282a2b;--line:#323436;--text:#e7eae8;--muted:#a1a6a4;--accent:#98b69f;--radius:8px;accent-color:var(--accent)}
+[hidden]{display:none!important}
+body{font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+.shell{width:min(calc(100% - 2 * var(--page-edge)),1824px)}
+header{background:#171819fa;backdrop-filter:none;border-bottom:0;height:var(--header-height);box-shadow:inset 0 -1px #ffffff12}
+.bar{gap:var(--space-24)}
+nav{gap:var(--space-24)}
+nav a{font-size:16px;line-height:24px;font-weight:500}
+nav a[aria-current]:after{height:2px}
+.top-actions{gap:var(--space-12)}
+#find{width:clamp(196px,19vw,320px);border-radius:7px;color:var(--muted)}
+.bar .brand svg{color:var(--accent)}
+.tySmile,.brand.purr .tyEyes{display:none}
+.brand.purr .tySmile{display:block}
+@media(prefers-reduced-motion:no-preference){
+.brand.purr svg{animation:tyNod .62s ease-in-out}
+@keyframes tyNod{30%{transform:rotate(-7deg) translateY(-2px)}70%{transform:rotate(3deg)}}
+}
+.tyDragging nav [href="#desk"]{background:#28392c;color:var(--accent)}
+.tyHistory,.tyTop,.tyFoot,.tyOps,.tyName,.tyDock,.tySub,.tyDeskBar,.tyBoardTools,.tyBoardLine,.tyEnd,.tyChoice label,.tyBoards button,.tyPick>div,.tyForm{display:flex;align-items:center;gap:var(--space-4)}
+.tyHistory{gap:0}.tyHistory button,.tyDesk button,.tyViewer button,.tyBack{min-height:36px;min-width:32px;border-radius:6px;padding:var(--space-4) var(--space-8);font-size:12px;line-height:16px;color:#dde1de;gap:var(--space-4);white-space:nowrap}
+.tyHistory button:disabled{opacity:.28}
+.tyHistory button+button svg{transform:scaleX(-1)}
+.tyMainHist:not(:has(button:enabled)),.onDesk .tyMainHist{display:none}
+.btn.primary,.bar .import{color:#17251d;background:#96b29d;border-color:transparent;font-weight:600}
+.btn.primary:hover,.bar .import:hover{color:#0c1912;background:#aac4af}
+button.btn,.bar .import,.toggle,.bar #compareDesk,.axQuery,.axBar select,.axBar button,.axUnified .axBar .axQuery,.axUnified .axBar button,.axUnified .axBar select{border-radius:6px}
+.axPage{--ax:var(--accent);--axSoft:#a3aba5}
+.axUnified .axTabs button,.axUnified .axMeta .axTitle{font-weight:500}
+.axUnified .axMeta .axTitle{font-size:16px;line-height:24px;color:#e0e3e1}
+.axUnified .axMeta small,.axUnified .axMeta .axPerson{font-size:12px;line-height:16px;color:#9ca39f}
+.axUnified .axThumb .axHover,.axNote,.axRole,.axTip,.rfClassify,#lkLearn,#lkRoleTip,.lkRoles,#rfDesignCopy,#lkText,.rfStudyNote{display:none!important}
+.axUnified .axThumb:hover img{transform:rotate(var(--turn,0deg));filter:none}
+.axUnified .axThumb{transition:opacity .18s}
+.axUnified .axThumb:hover{opacity:.93}
+.axUnified #axGrid .axCard .axThumb,.frame,.fast,.asset,.tyRecents img,.axUnified .axHero{border-radius:6px}
+.axUnified .axCard{animation:none;position:relative}
+.axUnified .axGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--sheet,284px)),1fr));gap:var(--card-gap)}
+.axUnified #axGrid .axCard .axThumb img{object-position:center}
+.axUnified #axGrid[data-style="1"]{display:block;columns:var(--sheet);column-gap:var(--card-gap)}
+.axUnified #axGrid[data-style="1"] .axCard{break-inside:avoid;margin:0 0 var(--card-gap);display:inline-block;width:100%;vertical-align:top}
+.axUnified #axGrid[data-style="1"] .axThumb{aspect-ratio:auto!important}
+.axUnified #axGrid[data-style="1"] .axThumb img{position:static!important;height:auto;width:100%;object-fit:contain}
+.axUnified #axGrid[data-style="2"]{gap:var(--space-8)}
+.axUnified #axGrid[data-style="2"] .axCard .axThumb{border-radius:3px;aspect-ratio:1.46}
+.axUnified #axGrid[data-style="2"] .axMeta{display:none}
+.axUnified .axThumb .axQty{background:#101312bb;backdrop-filter:blur(8px);border-radius:4px}
+.axUnified .axCard .tyQuick{position:absolute;top:8px;right:8px;opacity:0;z-index:1;background:#181a1be8;color:#fff;width:28px;height:28px;border-radius:6px}
+.axCard:hover .tyQuick,.axCard .tyQuick:focus-visible{opacity:1}
+.axCard .tyQuick:hover{color:var(--accent)}
+.axUnified .axBar{gap:var(--space-8)}
+.axUnified .axBar .axQuery{max-width:520px;min-width:180px}
+.axUnified .axBar #axCount{margin-left:auto}
+.axUnified .axDock{box-shadow:none}
+.tyLayouts{position:relative;margin:0}
+.axUnified .tyModes{position:absolute;top:calc(100% + 8px);right:0;z-index:25;display:grid;padding:var(--space-8);border:1px solid #383b3c;border-radius:9px;background:#222425;box-shadow:0 12px 35px #0005;width:200px}
+.axUnified .axBar .tyModes button{background:none;border:none;justify-content:flex-start;font-size:12px;line-height:16px}
+.searchBox .queryStudio{padding:var(--space-16);gap:var(--space-16);margin-bottom:var(--space-8)}
+.queryStudio>svg{color:var(--accent)}
+.queryStudio em,.searchBox .queryOverview>span:first-child{display:flex;align-items:center;gap:var(--space-4);color:#bed4c2;font-size:16px;line-height:24px}
+.searchBox .queryOverview{display:grid;gap:var(--space-12);padding:var(--space-16)}
+.queryOverview>span:first-child{justify-content:space-between}
+.searchBox .queryOverview .queryFrames{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-8)}
+.queryFrames img{display:block;width:100%;aspect-ratio:1.45;object-fit:cover;border-radius:5px}
+.tyModes button svg:last-child{margin-left:auto}
+.tyModes [aria-pressed=false] svg:last-child{opacity:0}
+.tyModes [aria-pressed=true]{color:var(--accent)}
+.tyModes label{border-top:1px solid var(--line);margin:var(--space-4);padding:var(--space-12) var(--space-4) var(--space-4);display:grid;gap:var(--space-8);font-size:12px;line-height:16px;color:var(--muted)}
+.tyModes input{width:100%;padding:0}
+.tyRecents,.tyBoards{display:grid;gap:var(--card-gap);grid-template-columns:repeat(5,minmax(0,1fr))}
+.tyRecents button{display:block;min-width:0;text-align:left}
+.tyRecents img{aspect-ratio:1.68;height:auto}
+.tyRecents span,.tyBoards span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px;line-height:24px}
+.tyRecents span{margin-top:var(--inline-gap)}
+.tyBoards button{justify-content:flex-start;text-align:left;color:#d0d5d2;gap:var(--control-gap);padding:var(--group-gap);background:var(--panel);border-radius:7px;min-height:64px;min-width:0;font-size:16px;line-height:24px}
+.tyBoards button:hover,.tyDesk button:hover,.tyViewer button:hover,.tyHistory button:hover:not(:disabled),.tyBack:hover{background:#ffffff10;color:var(--accent)}
+.tyBoards svg,.tyDesk .tyBlank{color:var(--accent)}
+.tyBoards svg[viewBox="0 0 48 38"]{width:40px}
+.tyBoards img{width:56px;height:40px;border-radius:4px}
+.tyBoards small{display:block;color:var(--muted)}
+.tyWelcome+.shortcuts .toolsList{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--card-gap)}
+/* Viewing controls float outside the picture when idle. */
+#viewer.tyViewer{position:fixed;inset:0;width:100%;max-width:none;margin:0;border:0;height:100dvh;max-height:none;padding:0;overflow:hidden;background:#171717;border-radius:0;box-shadow:none;animation:none}
+.tyField,.tyPlane{position:relative;min-height:0;touch-action:none;user-select:none}
+.tyField{position:absolute;inset:0;cursor:grab}
+.tyField[data-tool=pick],.tyField[data-tool=draw]{cursor:crosshair}
+.tyField canvas,.tyPlane canvas{display:block;width:100%;height:100%;touch-action:none}
+.tyTop,.tySides,.tyFoot{position:absolute;z-index:3;transition:opacity .24s,visibility .24s}
+.tyTop{top:0;left:0;right:0;justify-content:space-between;padding:var(--space-12) var(--space-20) var(--space-32);background:linear-gradient(#0d0e0feb,transparent);pointer-events:none}
+.tyTop>*,.tySides button,.tyFoot>*{pointer-events:auto}
+.tyName{min-width:0;font-size:16px;line-height:24px;color:white;text-shadow:0 1px 4px #000a}
+.tyName>span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.tyName small{font-variant-numeric:tabular-nums;white-space:nowrap;color:#cbcfcf;margin-left:var(--space-12)}
+.tyOps,.tyDock,.tySub,.tySides button,.tyBoardTools,.tyBoardLine{background:#202223f7;border:1px solid #ffffff17;box-shadow:0 4px 18px #0003;border-radius:10px;padding:var(--space-4);gap:var(--space-4)}
+.tyOps .fav.on,.tyViewer button.selected,.tyViewer button[aria-pressed=true],.tyDesk [aria-pressed=true]{color:#b2cdb8;background:#34423a}
+.tyDock button[data-op=fit] span{min-width:36px;font-variant-numeric:tabular-nums}
+.tySides{left:20px;right:20px;top:49%;display:flex;justify-content:space-between;pointer-events:none}
+.tySides button{width:40px;height:44px;color:white}
+.tyFoot{bottom:20px;left:0;right:0;flex-direction:column;gap:var(--space-12);pointer-events:none}
+.tyDock,.tySub{max-width:calc(100% - 24px);justify-content:center;flex-wrap:wrap}
+.tySub{padding:var(--space-4) var(--space-8)}
+.tySub i{display:block;border:1px solid #ffffff42;width:24px;height:24px;border-radius:50%}
+.tySub textarea{background:none;border:none;resize:vertical;width:min(72vw,400px);max-height:55dvh;font-size:16px;line-height:24px;padding:var(--space-8);outline:none}
+.tySub input,.tyBoardTools input{width:28px;height:28px;border:none;background:none;padding:var(--space-4);cursor:pointer}
+.tyViewer.idle :is(.tyTop,.tyFoot,.tySides){opacity:0;visibility:hidden;pointer-events:none}
+.tyViewer.idle .tyField[data-tool=""]{cursor:none}
+.tyAbout{display:grid;max-width:min(580px,82vw);max-height:57dvh;overflow:auto;padding:var(--space-12);gap:var(--space-8);font-size:16px;line-height:24px}
+.tyAbout small,.tyScale{color:var(--muted)}
+.tyAbout .axSource{margin:0}
+.tyChoice,.tyHelp{display:grid;gap:var(--space-16)}
+.tyChoice{grid-template-columns:1fr 1fr}
+.tyHelp>div{display:flex;justify-content:space-between;font-size:16px;line-height:24px}
+.tyChoice label{cursor:pointer;font-size:16px;line-height:24px;gap:var(--control-gap);margin:0}
+.tyChoice input{width:16px;height:16px}
+.tyBack{color:var(--accent)}
+.refHead .tyHistory{display:flex}
+.tyForm input,.tyPick input,.tyDesk select{background:#1a1c1d;border:1px solid #363938;padding:var(--space-8) var(--space-12);border-radius:6px;min-width:0;color:var(--text);flex:1}
+.tyForm input{width:0}
+body.onDesk{padding-bottom:0;overflow:hidden}
+.onDesk #app{width:100%;height:calc(100dvh - var(--header-height) - var(--nav-height))}
+.tyDesk{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.tyDeskBar{padding:var(--space-8) var(--page-edge);font-size:12px;line-height:16px;gap:var(--space-8);border-bottom:1px solid #ffffff0d;flex-wrap:wrap;background:#1c1e1f}
+.tyDesk select{max-width:220px;font-size:16px;line-height:24px;font-weight:500}
+.tySep{height:20px;background:#ffffff1f;width:1px;margin:0 var(--space-4)}
+.tyEnd{margin-left:auto}
+.tyPlane{isolation:isolate;background:#181818}
+.tyPlane canvas{position:absolute;inset:0;background-image:radial-gradient(circle,#8585853b .7px,transparent .9px);background-size:20px 20px}
+.tyBlank,.tyBoardTools,.tyBoardLine{position:absolute;z-index:2}
+.tyBlank{width:max-content;top:47%;left:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;background:#1d2020;box-shadow:0 2px 5px #0002;padding:0 var(--space-44) var(--space-20);border-radius:10px;border:1px solid #373b39}
+.tyBlank h2{font-size:16px;line-height:24px;font-weight:500;color:var(--text);margin:var(--space-20) 0 var(--space-4)}
+.tyPeek{position:relative;width:96px;height:44px;margin-top:-44px;pointer-events:none}
+.tyPeek svg{width:72px;height:60px;position:absolute;left:12px;top:0;clip-path:inset(0 0 14px)}
+.tyPeek i{position:absolute;top:40px;left:16px;width:20px;height:12px;border:3px solid var(--accent);border-radius:10px;background:#1b1c1c}
+.tyPeek i+i{left:auto;right:16px}
+@media(prefers-reduced-motion:no-preference){
+ .tyPeek svg{animation:peek .62s ease-out both;transform-origin:bottom center}
+ .tyPeek .tyEyes{animation:tyBlink .66s 1.1s ease;transform-origin:center;transform-box:fill-box}
+ @keyframes peek{0%{transform:translateY(18px);clip-path:inset(0 0 33px)}68%{transform:translateY(-3px) rotate(-4deg);clip-path:inset(0 0 12px)}100%{transform:none}}
+}
+.tyBoardTools{bottom:20px;left:50%;transform:translateX(-50%);max-width:96%;flex-wrap:wrap;justify-content:center}
+.tyBoardLine{bottom:20px;right:20px;padding-left:var(--space-12);font-size:12px;line-height:16px;color:#bdc4bf}
+.tyBoardTools button{min-width:36px}
+#panel.tySelector{width:min(92vw,880px);max-width:none}
+.tyPick{padding:0 var(--space-24) var(--space-20)}
+.tyPick>div{padding:var(--space-16) 0}
+.tyPick section{max-height:58dvh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(136px,45%),1fr));gap:var(--space-8)}
+.tyPick section button{min-width:0;display:block;font-size:12px;line-height:16px;overflow:hidden;padding:var(--space-4);border-radius:5px}
+.tyPick section button[aria-pressed=true]{background:#384e3e;box-shadow:inset 0 0 0 2px var(--accent)}
+.tyPick span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.tyPick img{width:100%;height:auto;aspect-ratio:1.6;border-radius:4px;margin-bottom:var(--space-4)}
+.tyLocal{height:auto;max-height:75dvh;object-fit:contain}
+@media(max-width:1200px){
+ .bar{gap:var(--space-16)}.top-actions{gap:var(--space-8)}nav{gap:var(--space-16)}.bar #find{width:144px}#find kbd{display:none}
+ .axUnified #axGrid{--sheet:224px}
+}
+@media(max-width:1040px){
+ .bar #find{width:32px}.bar #find span,.bar .import span,.bar #compareDesk span{display:none}
+ .tyMainHist{display:none}
+}
+@media(max-width:850px){
+ .tyBoardLine{bottom:auto;right:12px;top:12px}
+ .tyRecents,.tyBoards{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--card-gap)}
+ .tyWelcome+.shortcuts .toolsList{grid-template-columns:repeat(2,1fr);gap:var(--card-gap)}
+ .tyRecents button:nth-child(n+4){display:none}
+ .tyOps button span,.tyName small{display:none}
+}
+@media(max-width:760px){
+ .bar{height:60px;gap:var(--space-8)}
+ nav{display:flex;gap:0;justify-content:space-around;padding-inline:var(--space-4)}
+ nav a{font-size:12px;line-height:16px;flex:1;min-width:0}
+ .bar .top-actions{gap:var(--space-8)}
+ .bar #find{min-width:32px}
+ .axUnified .axGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc((var(--sheet) - 12px)*.59)),1fr));gap:var(--card-gap)}
+ .axUnified #axGrid[data-style="1"]{columns:calc(var(--sheet)*.57);column-gap:var(--card-gap)}
+ .axUnified .axBar{gap:var(--space-8)}
+ .axUnified .axBar #axCount{display:none}
+ .tyLayouts{order:6}
+ .tyWelcome+.shortcuts .toolsList,.tyRecents,.tyBoards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tyRecents button:nth-child(n+3){display:none}
+ .tyTop{padding:var(--space-8) var(--space-8) var(--space-32);gap:0}
+ .tyName{font-size:12px;line-height:16px;max-width:38vw}
+ .tyOps,.tyDock{gap:var(--space-4);padding:var(--space-4)}
+ .tyViewer .tyDock button{flex-direction:column;font-size:12px;line-height:16px;gap:var(--space-4);padding:var(--space-4);min-width:36px}
+ .tyViewer .tyDock [data-op=fit]{display:none}
+ .tyViewer .tyOps button,.tyViewer .tyName button{padding:var(--space-4);min-width:28px}
+ .tyDock{max-width:99%;bottom:8px}
+ .tySides{left:8px;right:8px}
+ .tySub{gap:var(--space-4)}
+ .tyViewer .tySub button{padding:var(--space-4);min-width:24px}
+
+ .tyDeskBar{padding:var(--space-8) var(--space-12);gap:var(--space-4)}
+ .tyDeskBar select{max-width:148px;flex:auto}
+ .tyDeskBar button{min-width:28px;padding:var(--space-4);font-size:12px;line-height:16px}
+ .tyBoardTools{width:max-content;max-width:97%;gap:var(--space-4);padding:var(--space-4)}
+ .tyBoardTools button{min-width:28px;padding:var(--space-4)}
+ .tySep{display:none}
+ .tyMainHist{display:none!important}
+}
+@media(hover:none){.axUnified .axCard .tyQuick{opacity:1}}
+@media(prefers-reduced-motion:reduce){.tyPeek svg,.tyPeek .tyEyes,.brand .tyEyes,.brand svg{animation:none!important}}
+
+.onDesk #app{padding-top:0}
+.tyWelcome+.shortcuts{padding:0;border:none;background:none}
+.tyWelcome+.shortcuts .toolsList{grid-template-rows:auto;gap:var(--card-gap)}
+.tyWelcome+.shortcuts .fast{padding:var(--group-gap);background:var(--panel);border:0}
+.line>.section-title h2,.tyWelcome h2,.shortcuts h2{font-weight:600}
+.toast,#viewer .toast{font-size:12px;line-height:16px;background:#252a27;color:#d8e6dc;border:1px solid #414b44;border-radius:7px;pointer-events:none;bottom:92px;padding:var(--space-8) var(--space-16)}
+@media(max-width:760px){
+ .tyLayouts{order:6}
+ .axUnified .axBar .tyLayouts #tyLayout{padding:0 var(--space-8)!important;gap:0;min-width:32px}
+ .tyLayouts #tyLayout svg:last-child{display:none}
+ .axUnified[data-category=游戏] .axBar #axStudio,.axUnified[data-category=游戏] .axBar #axGenre{max-width:22%}
+ .axUnified .axBar .axQuick{gap:var(--space-4)}
+ .axUnified .axBar{column-gap:var(--space-4)}
+ .axUnified .axBar .tyModes{z-index:44}
+ .axUnified .axGameRow,.axSpot,.axReels{max-width:100%}
+ .axUnified .axGameRow{overflow:hidden}
+ .tyWelcome+.shortcuts .fast{padding:var(--group-gap)}
+ .tyViewer .tySides{top:auto;bottom:112px}
+ .tyViewer:has(.tySub:not([hidden])) .tySides{display:none}
+ .tyViewer .tySub textarea{width:min(72vw,392px)}
+}
+@media(max-width:371px){.axUnified .axBar .axQuick button{font-size:0;gap:0}.axUnified .axBar .axQuick button svg{display:block}}
+
+
+.tyNap{color:var(--accent);display:flex;justify-content:center;margin-bottom:var(--space-4)}
+.tyNap svg{width:144px;height:auto;color:inherit}
+@media(prefers-reduced-motion:no-preference){
+ .tyTail{transform-origin:90% 57%;animation:tyRest 8s ease-in-out infinite}
+ @keyframes tyRest{0%,75%,100%{transform:none}82%{transform:rotate(3deg)}89%{transform:rotate(-.7deg)}}
+}
+
+@media(max-width:760px){.axUnified[data-category=游戏] .axBar #axGenre{max-width:18%}.axUnified[data-category=游戏] .axBar #axStudio{max-width:26%}.axUnified .axBar .axQuick button:first-child:not([data-ax=gray]) svg{width:16px}.tyLayouts #tyLayout svg:first-child{transform:rotate(45deg)}}
+
+
+.tyField[data-tool=vanish],.tyField[data-tool=ruler]{cursor:crosshair}
+.tySub>span{font-size:12px;line-height:16px;padding:0 var(--space-8)}
+.tySub{max-width:min(94vw,852px)}
+@media(max-width:760px){
+
+ .axUnified .axGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--sheet)*.49 * (100vw / 392px))),1fr));gap:var(--card-gap)}
+ .axUnified #axGrid[data-style="1"]{columns:calc(var(--sheet)*.48);column-gap:var(--card-gap)}
+ .tyViewer .tySub{font-size:12px;line-height:16px}
+ .tyViewer .tySub button{font-size:12px;line-height:16px}
+}
+@media(max-width:359px){
+ .tyViewer .tyDock button{min-width:28px;padding-block:var(--space-4)}
+ .axUnified[data-category=游戏] .axQuery{min-width:120px}
+ .axUnified .axBar .axQuick button{padding:0 var(--space-4)!important}
+ .axUnified .axBar .axQuick{gap:var(--space-4)}
+}
+
+
+.tyBoardCard{display:flex;background:var(--panel);align-items:center;border-radius:7px;min-width:0}
+.tyBoardCard [data-startboard]{flex:1;overflow:hidden;padding-right:var(--space-4);background:transparent}
+.tyBoardCard button.tyRemoveBoard{padding:0;width:32px;height:32px;min-height:0;margin-right:var(--space-8);flex:none;justify-content:center;background:none}
+.tyBoardCard .tyRemoveBoard svg{color:#89948d}
+.tyBoardCard .tyRemoveBoard:hover,.tyDesk [data-btool=removeBoard]:hover{background:#462e304f}
+.tyBoardCard .tyRemoveBoard:hover svg,.tyDesk [data-btool=removeBoard]:hover{color:#efb6ad}
+.tyRemove p{overflow-wrap:anywhere}
+.tyRemove strong{font-weight:550;color:var(--text)}
+.tyRemove p+p{font-size:12px;line-height:16px;margin-top:var(--space-8)}
+.tyRemove .bottom{justify-content:flex-end}
+.tyNap,.tyNap:hover{padding:0;margin:0;overflow:visible;color:#a7c4af;background:transparent}
+.tyNap .napBody{transform-origin:96px 82px}
+.tyNap .tyTail{transform-origin:133px 62px}
+.tyNap .napFace{transform-origin:46px 80px}
+.napOpen,.napHeart,.tyNap.stir .napClosed,.tyNap.stir .napDream{display:none}
+.tyNap.stir .napOpen,.tyNap.stir .napHeart{display:block}
+@media(prefers-reduced-motion:no-preference){
+ .napBody{animation:napBreathe 3.7s ease-in-out infinite}
+ .tyNap .tyTail{animation:napTail 5.1s ease-in-out infinite}
+ .tyNap .napFace{animation:napNod 3.7s ease-in-out infinite}
+ .napDream path{animation:napZ 3.7s ease-out infinite}
+ .napDream path+path{animation-delay:.5s;opacity:0}
+ .tyNap.stir .napFace{animation:napWake 1.7s ease-in-out}
+ .tyNap.stir .tyTail{animation:napTail 1.4s ease-in-out}
+ .tyNap.stir .napHeart{animation:napLove 1.65s ease-out both}
+ @keyframes napBreathe{0%,100%{transform:scaleY(.98)}48%{transform:scaleY(1.075)}}
+ @keyframes napTail{0%,55%,100%{transform:none}69%{transform:rotate(7deg)}83%{transform:rotate(-1deg)}90%{transform:rotate(2deg)}}
+ @keyframes napNod{0%,100%{transform:none}50%{transform:translateY(-1.8px) rotate(-1deg)}}
+ @keyframes napZ{0%,68%,100%{transform:translate(-3px,5px);opacity:0}22%,39%{opacity:.85}67%{transform:translate(4px,-4px);opacity:0}}
+ @keyframes napWake{0%,100%{transform:none}18%,70%{transform:translateY(-6px) rotate(-6deg)}48%{transform:translateY(-7px) rotate(3deg)}}
+ @keyframes napLove{0%{opacity:0;transform:translateY(7px)}22%,64%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+}
+@media(max-width:850px){.tyBoardCard [data-startboard]{gap:var(--space-8);padding:var(--space-8)}.tyBoardCard img{width:36px;height:36px}.tyBoardCard .tyRemoveBoard{margin-right:var(--space-4)!important}.tyBoardCard [data-startboard] span{font-size:12px;line-height:16px}.tyBoardCard [data-startboard] svg{width:28px!important}}
+
+
+/* The header, card feeds and dialogs share the same content edges.
+   Headings and captions already have 4px of leading above and below. */
+:where(small,sub,sup){font-size:12px;line-height:16px}
+small,.tyName small,.tyBoards small{font-size:12px;line-height:16px}
+:where(ol,ul,figure,blockquote,pre,fieldset){margin:0}
+input:is([type=checkbox],[type=radio]){margin:0;flex-shrink:0;width:16px;height:16px}
+body>header .bar{height:var(--header-height);gap:var(--section-space)}
+.bar nav{gap:var(--block-space)}
+.bar .brand{gap:var(--control-gap)}
+.bar .top-actions{gap:var(--control-gap)}
+.bar #find,.bar #compareDesk,.bar .import{height:40px;min-height:40px;padding-block:0}
+.bar #find{padding-inline:var(--group-gap);gap:var(--control-gap)}
+.bar #compareDesk,.bar .import{padding-inline:var(--group-gap);gap:var(--inline-gap)}
+.bar #compareDesk{font-size:16px;line-height:24px}
+.bar .tfLaunch,.bar .tyHistory{gap:var(--inline-gap)}
+.bar .tySwitch,.bar #prefs,.bar .tyHistory button{height:36px;min-height:0;width:36px;min-width:0;padding:0}
+.bar #find kbd{line-height:20px}
+#app:not(:has(.axPage,.tyDesk)){padding-top:calc(var(--section-space) - var(--space-4))}
+#app:has(>.tyWelcome),.tyWelcome,.tyWelcome>section,.tyWelcome+.shortcuts,.line{display:grid;min-width:0;grid-template-columns:minmax(0,1fr)}
+#app:has(>.tyWelcome),.tyWelcome{row-gap:calc(var(--section-space) - var(--space-4))}
+.tyWelcome>section,.tyWelcome+.shortcuts,.line{row-gap:calc(var(--card-gap) - var(--space-4))}
+.tyWelcome>section:has(.tyRecents){margin-bottom:calc(-1 * var(--space-4))}
+.tyWelcome .section-title,.tyWelcome+.shortcuts .toolsList,.line>.section-title,#app>.line{margin:0}
+.section-title h2{font-size:20px;line-height:28px;gap:var(--control-gap)}
+.section-title .more{gap:var(--inline-gap);font-size:12px;line-height:16px}
+h1 em,h2 em{font-size:12px;line-height:16px}
+.tyWelcome+.shortcuts .toolsList{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tyWelcome+.shortcuts .fast,.tyWelcome+.shortcuts .fastMain{min-width:0;gap:var(--control-gap)}
+.tyWelcome+.shortcuts .fastMain .glyph{width:40px;height:40px}
+.fastMain span,.tyBoards button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fastMain span small{font-size:12px;line-height:16px;margin:0;text-overflow:ellipsis;overflow:hidden}
+.tyBoards img{width:56px;height:40px}
+.tyBoards button{min-height:64px}
+.grid{gap:var(--card-gap)}
+.libraryHead{gap:var(--card-gap);margin:0 0 calc(var(--card-gap) - var(--space-4))}
+.libraryHead h1{font-size:24px;line-height:32px;gap:var(--control-gap)}
+.libraryHead .toggle,.filters .chips,.actions{gap:var(--control-gap)}
+.libraryHead .toggle{gap:var(--inline-gap)}
+.filters{margin-bottom:var(--block-space);gap:var(--card-gap)}
+.filters .chips button,.toggle button{padding:0 var(--group-gap);min-height:36px}
+.filters .sort select{height:36px;line-height:24px;padding-block:0}
+.filters .sort svg:first-child{left:0}
+.filters .sort svg:last-child{right:0}
+.grid .asset .cap{padding:var(--control-gap) var(--space-48) var(--group-gap) var(--group-gap)}
+.cap h3{font-size:16px;line-height:24px}
+.cap .sub{margin-top:0;font-size:12px;line-height:16px}
+.asset .floating{top:var(--group-gap);right:var(--group-gap);height:32px;width:32px}
+.asset .boardPin{right:var(--space-52)}
+.asset .quickdl{bottom:var(--group-gap);right:var(--control-gap)}
+.grid .toolcard{display:flex;flex-direction:column}
+.toolcard .openTool{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;padding:var(--block-space) var(--block-space) calc(var(--card-gap) - var(--space-4));flex:1}
+.toolcard .openTool .glyph{margin-bottom:calc(var(--card-gap) - var(--space-4));width:48px;height:48px}
+.toolcard .openTool h3{font-size:20px;line-height:28px}
+.toolcard .openTool p{font-size:16px;line-height:24px;margin:0;min-height:0}
+.toolcard .toolfoot{margin:0 var(--block-space);padding:var(--group-gap) 0;gap:var(--control-gap);border-top:0;box-shadow:inset 0 1px var(--line)}
+.toolcard .toolfoot .actions{gap:var(--control-gap)}
+.toolcard .toolfoot,.toolcard .toolfoot button{font-size:12px;line-height:16px}
+.toolcard>.fav{top:calc(var(--block-space) - var(--control-gap));right:calc(var(--block-space) - var(--control-gap))}
+@media(max-width:1200px){
+ body>header .bar{gap:var(--card-gap)}
+ .bar nav{gap:var(--card-gap)}
+ .tyWelcome+.shortcuts .toolsList{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1030px){
+ body>header .bar{gap:var(--group-gap)}
+ .bar .brand svg{height:32px}
+ .bar .top-actions{gap:var(--inline-gap)}
+ .bar nav{gap:var(--group-gap)}
+ .bar .tySwitch,.bar #prefs{width:32px}
+}
+@media(max-width:960px){
+ .bar nav a{font-size:12px;line-height:16px}
+ .grid .toolcard .openTool{padding:var(--space-16)}
+}
+@media(max-width:760px){
+ .bar nav{height:var(--nav-height);padding:0 0 env(safe-area-inset-bottom);gap:0}
+ .bar nav a{gap:var(--inline-gap);padding:0}
+ body>header .bar,.bar .brand,.bar .tfLaunch,.bar .top-actions{gap:var(--inline-gap)}
+ .bar #find,.bar #compareDesk,.bar .import,.bar #prefs,.bar .tySwitch{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;gap:0}
+ .bar .brand svg{width:32px;height:28px}
+ .bar .tyMainHist{display:none}
+ .tyWelcome+.shortcuts .fastMain{white-space:normal;font-size:12px;line-height:16px;text-align:center}
+ .tyWelcome+.shortcuts .fastMain span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .tyWelcome+.shortcuts .fast{padding:var(--control-gap)}
+ .section-title h2,.tyRecents span,.cap h3{font-size:16px;line-height:24px}
+ .libraryHead{gap:var(--control-gap);margin-bottom:var(--group-gap)}
+ .libraryHead h1{font-size:20px;line-height:28px}
+ .filters .chips button,.toggle button{min-height:32px;font-size:12px;line-height:16px;padding:0 var(--control-gap)}
+ .filters .sort select{height:32px}
+ .filters{gap:var(--control-gap)}
+ .libraryHead .toggle{max-width:100%;overflow:auto}
+ .grid .asset .cap{padding:var(--inline-gap) var(--space-36) var(--control-gap) var(--control-gap)}
+ .asset .floating{top:var(--control-gap);right:var(--control-gap);width:28px;height:28px}
+ .asset .boardPin{right:var(--space-40)}
+ .asset .quickdl{bottom:var(--control-gap);right:var(--inline-gap)}
+ .tyBoards button{min-height:56px}
+}
+@media(max-width:384px){
+ .bar #find,.bar #compareDesk,.bar .import,.bar #prefs,.bar .tySwitch{width:28px;min-width:28px}
+ .bar .brand{font-size:16px;line-height:24px}
+ .bar .brand svg{width:24px}
+}
+@media(max-width:344px){.bar .brand{font-size:0;gap:0}}
+
+
+/* Source credits wrap together, while navigation stays available. */
+
+.tyAbout{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.tyAbout .axSource>div:first-child{flex-wrap:wrap;justify-content:flex-start;gap:var(--space-4) var(--space-8)}
+.tyAbout .axSource :is(button,a){text-align:left;white-space:normal;min-height:24px;max-width:100%;padding:0}
+.tyAbout .axSource a{white-space:nowrap}
+@media(max-width:375px){
+.tyViewer .tyDock button{min-width:28px;padding-inline:0}
+}
+.refIdentity>button,.refIdentity>em{flex:none}
+@media(min-width:761px) and (max-width:1100px){
+.refHead .refIdentity>em,.refHead .rfGuideBtn span{display:none}
+.refHead .refOps .btn{padding-inline:var(--space-8);margin-inline:0}
+}
+
+/* Reserve space for the ink rather than counting the leading twice. */
+@media(min-width:761px){
+ .section-title h2,.toolcard .openTool h3{translate:0 -1px}
+ .libraryHead h1{translate:0 -2px}
+}
+.tyRecents span{translate:0 -1px}
+
+.bar #find,.bar .import{box-sizing:border-box}
+.bar .import{height:40px;min-height:40px;gap:var(--control-gap);padding-inline:calc(var(--card-gap) - 1px)}
+.bar #find{padding-inline:calc(var(--group-gap) - 1px)}
+#app>.filters{align-items:flex-start}
+.filters .chips{flex-wrap:wrap;overflow:visible}
+#app>.filters .chips button{max-width:100%;text-overflow:ellipsis;overflow:hidden}
+#app .cap .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toolcard .openTool p{text-wrap:pretty;translate:0 -1px}
+#app .empty .btn,.pbody .btn,.phead .btn,.searchchip{padding-block:0;min-height:40px;gap:var(--control-gap)}
+#app .empty .btn,.pbody .btn,.searchchip{padding-inline:calc(var(--card-gap) - 1px)}
+#panel{--panel-pad:var(--block-space)}
+#panel>.phead{padding:var(--control-gap) calc(var(--panel-pad) - 1px);border-bottom:1px solid var(--line);min-height:60px}
+#panel>.pbody{padding:var(--panel-pad) calc(var(--panel-pad) - 1px) calc(var(--panel-pad) - 1px)}
+#panel>.pbody>.hint{font-size:12px;line-height:20px}
+#panel>.pbody>.actions{gap:var(--control-gap)}
+#panel>.pbody :is(.status p,.status+.hint){font-size:12px;line-height:20px}
+#panel>.pbody:has(#folder) .status+.hint{margin-top:var(--control-gap)}
+#panel>.pbody:has(#folder) .bottom+.hint{margin-top:var(--group-gap)}
+#panel>.pbody:has(#folder) .bottom:last-child{margin-top:var(--control-gap);gap:var(--card-gap)}
+#panel>.pbody:has(#folder) .bottom:last-child :is(a,button){font-size:12px;line-height:20px}
+#panel>.pbody:has(#folder) .status .btn{flex:none}
+#panel>.pbody :is(#folder,#inTags){height:44px;padding:0 calc(var(--group-gap) - 1px)}
+#panel>.pbody>label:not(.sort){gap:var(--control-gap);margin:var(--card-gap) 0 var(--inline-gap)}
+#panel>.pbody>.bottom{margin-top:var(--block-space)}
+#panel .toggle{gap:var(--inline-gap);overflow:auto}
+#panel .pbody .drop{padding:calc(var(--block-space) - 1px) var(--group-gap);gap:var(--control-gap)}
+#panel .tyReviewNotice{margin:var(--group-gap) 0}
+#panel :is(#selection,#progress):empty{display:none}
+.searchBox>.searchbar{padding:var(--group-gap) calc(var(--panel-pad) - 1px)}
+.searchBox .searchbar #query{padding-inline:0}
+.searchBox #hits{padding:var(--card-gap) calc(var(--card-gap) - 1px) calc(var(--card-gap) - 1px)}
+.searchBox #hits .queryOverview,.searchBox #hits .queryStudio{padding:var(--group-gap);gap:var(--control-gap)}
+.searchBox #hits .queryStudio{margin-bottom:var(--control-gap)}
+.searchBox .queryStudio>span{gap:0}
+.searchBox .queryFrames img{height:auto}
+@media(max-width:1199px){
+ .bar #find,.bar .import{padding:0;width:36px;height:36px;min-height:36px;gap:0}
+ .bar #compareDesk{width:36px;min-height:36px;height:36px;padding:0;gap:0}
+}
+@media(max-width:760px){
+ .bar #find,.bar .import,.bar #compareDesk{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;gap:0}
+ #app>.filters .sort{height:32px}
+ .libraryHead h1{translate:0 -1px}
+ .filters .chips button{padding-inline:var(--control-gap)}
+ .grid .toolcard .openTool h3{font-size:16px;line-height:24px}
+ .grid .toolcard .openTool{padding-bottom:var(--group-gap)}
+ .grid .toolcard .toolfoot{padding-block:var(--control-gap)}
+ #panel>.pbody .btn{min-height:36px;padding-inline:calc(var(--group-gap) - 1px);font-size:12px;line-height:16px}
+ #panel .toggle button{flex:0 0 auto;min-height:32px}
+ #panel .pbody .drop{padding-block:var(--card-gap)}
+}
+@media(max-width:384px){
+ .bar #find,.bar .import,.bar #compareDesk{width:28px;min-width:28px;height:28px;min-height:28px}
+}
+
+
+/* At 16/24 and 12/16, leading contributes part of the image-to-caption space. */
+.axUnified .axMeta{padding-top:var(--inline-gap)}
+.axUnified .axMeta :is(.axPerson,small){margin-top:0;translate:0 -2px}
+.axUnified #axGrid:not([data-style="2"]){row-gap:calc(var(--card-gap) - var(--space-4))}
+.axUnified #axGrid[data-style="1"] .axCard{margin-bottom:calc(var(--card-gap) - var(--space-4))}
+@media(max-width:760px){body>header .bar .top-actions :is(#find,#compareDesk,.import,#prefs,.tySwitch){width:32px;min-width:32px;height:32px;min-height:32px;padding:0;gap:0}}
+@media(max-width:384px){body>header .bar .top-actions :is(#find,#compareDesk,.import,#prefs,.tySwitch){width:28px;min-width:28px;height:28px;min-height:28px}}
+@media(max-width:355px){.tyBoards{grid-template-columns:minmax(0,1fr)}.tyBoards button{min-height:52px}}
+
+/* Align the two hit areas immediately when crossing a breakpoint, before ResizeObserver runs. */
+header .tg-home{--cat-width:60px;--cat-height:48px}
+header .bar .tg-home>.tg-cat,header .bar .tg-home>.brand>svg{width:var(--cat-width);height:var(--cat-height)}
+@media(max-width:1030px){header .tg-home{--cat-width:32px;--cat-height:32px}}
+@media(max-width:760px){header .tg-home{--cat-height:28px}}
+@media(max-width:385px){header .tg-home{--cat-width:28px}}
+@media(max-width:359px){header .tg-home{--cat-width:24px}}
+@media(min-width:1031px){
+ header .bar .tg-home>.brand{gap:var(--space-8)}
+ /* Adding the first card reveals undo and redo. Let the search prompt give them space. */
+ header .bar .top-actions{min-width:0}
+ header .bar .top-actions>:not(#find){flex-shrink:0}
+}
+@media(min-width:1200px) and (max-width:1330px){
+ body>header .bar:has(.tyMainHist button:enabled){gap:var(--card-gap)}
+}
+/* Keep the menu above floating tools even after repeated changes in their stacking order. */
+body>#tg-tray.tg-panel{z-index:2147483600}

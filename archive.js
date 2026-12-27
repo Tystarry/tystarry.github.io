@@ -1,6 +1,7 @@
 'use strict';
 const Atlas=(()=>{
 const cats=['全部','电影','动画电影','游戏','油画','插画','摄影','习作'];
+const inLatest=a=>!!a.archive?.cinemaBatch;
 const roles=['灯光','原画','概念设计','镜头叙事'];
 const prompts=['比较面部受光与背景的明度差，再看暗部有没有冷色反光。','对照剪影、五官附近的细节密度和材质边缘。','先看大色块与地平线，再看道具如何暗示世界观与尺度。','遮住画面边缘，观察人物视线、动作方向与留白如何改变下一拍的预期。'];
 const pairs=[['恋与制作人','代号：神不言'],['光与夜之恋','恋与制作人'],['闪耀暖暖','以闪亮之名']];
@@ -335,6 +336,20 @@ const games={
   "search": "Assassin's Creed Unity",
   "official": "https://www.ubisoft.com/en-us/game/assassins-creed/unity",
   "entry": "游戏官网"
+ },
+ "刺客信条：英灵殿": {
+  "category": "动作冒险",
+  "studio": "Ubisoft",
+  "alias": "Assassin’s Creed Valhalla",
+  "series": "刺客信条",
+  "search": "Assassin's Creed Valhalla 末日曙光 Dawn of Ragnarök"
+ },
+ "刺客信条：幻景": {
+  "category": "动作冒险",
+  "studio": "Ubisoft",
+  "alias": "Assassin’s Creed Mirage",
+  "series": "刺客信条",
+  "search": "Assassin's Creed Mirage"
  },
  "刺客信条：影": {
   "category": "动作冒险",
@@ -1474,7 +1489,7 @@ const games={
  },
  "花亦山心之月": {
   "category": "女性向",
-  "studio": "网易游戏",
+  "studio": "朝夕光年",
   "tags": [
    "国风 · 仙侠"
   ],
@@ -2837,7 +2852,7 @@ function metadata(a,edit){
   d.genre=edit?.genre||g.category||({'乙女恋爱':'女性向','换装时尚':'女性向','策略塔防':'二游','独立叙事':'独立佳作','空间解谜':'独立佳作','平台动作':'独立佳作','互动叙事':'互动叙事'}[d.genre])||d.genre||'';
   d.series=g.series||'';d.classes=[...new Set([d.genre,...(g.tags||[]),g.classic?'美术经典':''].filter(Boolean))];
   d.studio=edit?.studio||g.studio||d.studio||'';
-  d.alias=[d.alias,g.alias,g.search].filter(Boolean).join(' ');
+  d.alias=[d.alias,g.search,g.display].filter(Boolean).join(' ');
   d.classic=g.classic||'';d.study=g.study||'';
   d.medium=d.medium||(d.key?.startsWith('st')?'游戏截图':'');
   d.origin=d.origin||(d.via?.includes('Steam')?'Steam':'');
@@ -2847,7 +2862,7 @@ function metadata(a,edit){
  return d
 }
 const meta=a=>metadata(a,patches()[a.id]);
-const idOf=a=>String(a.id),img=(a,s=true)=>`<img src="${e(assetUrl(a,s))}" alt="${e(a.title)}" decoding="async" loading="lazy" style="--turn:${Number(a.turn)||0}deg">`;
+const idOf=a=>String(a.id),img=(a,s=true)=>`<img src="${e(assetUrl(a,s))}" width="${a.dim?.[0]||640}" height="${a.dim?.[1]||420}" alt="${e(a.title)}" decoding="async" loading="lazy" style="--turn:${Number(a.turn)||0}deg">`;
 const year=d=>+d.sort||+(String(d.year||'').match(/\d{4}/)?.[0]||9999);
 const safe=r=>{try{let u=new URL(r);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
 const srcLink=d=>safe(d.ref)?`<a class="axLink" href="${e(safe(d.ref))}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${['来源页','已核来源'].includes(d.status)?'查看出处':'出处线索'} ${ic('ArrowUpRight',14)}</a>`:'';
@@ -2855,8 +2870,9 @@ const opt=(vals,selected)=>vals.map(x=>`<option value="${e(x)}" ${x===selected?'
 const uniq=list=>[...new Set(list.filter(Boolean))];
 const act=(a,v,label,cl='')=>`<button type="button" class="${cl}" data-ax="${a}" data-v="${e(v)}">${label}</button>`;
 const stamp=d=>[d.dateType,d.date].filter(Boolean).map(e).join(' ');
-const cgFilters=['游戏官网','PlayStation','任天堂','主视觉','插画','玩家截图','玩家二创','角色立绘','同人插画','平面设计','界面 UI','实机界面','角色设计','场景设计','视觉开发','动画画面','概念设计','界面档案','Steam 社区','B站官方','商店宣传','卡面与灵犀','角色 CG','服装展示','道具特写','场景海报','联动海报','Steam','App Store','官方发布','游戏截图','宣传图','服装与道具','卡面','原画'];
-const cgPass=(d,f)=>!f||d.origin===f||d.medium===f||d.format===f||f==='卡面与灵犀'&&/卡面|灵犀/.test(d.medium)||d.channel===f;
+const cgFilters=['宣传与原画','CG 成片','制作方','个人二创','剧情插画','活动海报','游戏官网','PlayStation','任天堂','主视觉','插画','玩家截图','玩家二创','角色立绘','同人插画','平面设计','界面 UI','实机界面','角色设计','场景设计','视觉开发','动画画面','概念设计','界面档案','Steam 社区','B站官方','商店宣传','卡面与灵犀','角色 CG','服装展示','道具特写','场景海报','联动海报','Steam','App Store','官方发布','游戏截图','宣传图','服装与道具','卡面','原画'];
+const isPromo=d=>d.cat==='游戏'&&!!d.medium&&!/截图|实机|商店|界面|UI/.test([d.medium,d.format,d.origin].join(' '));
+const cgPass=(d,f)=>f==='宣传与原画'?isPromo(d):!f||d.source_role===f||d.origin===f||d.medium===f||d.format===f||f==='卡面与灵犀'&&/卡面|灵犀/.test(d.medium)||d.channel===f;
 function moreLinks(a){
  const name=a?.d?.group;
  if(!name||a.d.cat!=='游戏'||!Object.hasOwn(games,name)||!games[name].official)return '';
@@ -2880,10 +2896,11 @@ function moreLinks(a){
 function fitSearch(box){
  if(!box?.open)return;
  const pane=box.querySelector('.axDestinations'),r=box.querySelector('summary').getBoundingClientRect();
- const x=Math.max(10,Math.min(innerWidth-pane.offsetWidth-10,r.left));
+ const inset=12; // Same two 12 px gutters as the popover's CSS max-width.
+ const x=Math.max(inset,Math.min(innerWidth-pane.offsetWidth-inset,r.left));
  pane.style.left=Math.round(x-r.left)+'px';
  const above=r.top-(document.querySelector('header')?.getBoundingClientRect().bottom||0);
- box.classList.toggle('axUp',above>pane.offsetHeight+14&&innerHeight-r.bottom<pane.offsetHeight+18)
+ box.classList.toggle('axUp',above>pane.offsetHeight+16&&innerHeight-r.bottom<pane.offsetHeight+16)
 }
 function closeSearch(focus=false){
  const box=main.querySelector('.axFurther[open]');if(!box)return;
@@ -2894,17 +2911,18 @@ document.addEventListener('pointerdown',ev=>{if(!ev.target.closest('.axFurther')
 document.addEventListener('focusin',ev=>{if(!ev.target.closest('.axFurther'))closeSearch()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&main.querySelector('.axFurther[open]')){ev.preventDefault();ev.stopImmediatePropagation();closeSearch(true)}},true);
 window.addEventListener('resize',()=>fitSearch(main.querySelector('.axFurther[open]')));
-function gameSwitch(){
- return `<div class="axPicks" role="group" aria-label="游戏图片范围">${['精选','全部收录'].map((l,i)=>`<button type="button" data-ax="pick" data-v="${i}" aria-pressed="${Number(expanded)===i}">${l}</button>`).join('')}</div>`
+function collectionSwitch(){
+ return `<div class="axPicks" role="group" aria-label="参考图范围">${['精选','全部收录'].map((l,i)=>`<button type="button" data-ax="pick" data-v="${i}" aria-pressed="${Number(expanded)===i}">${l}${albumCount?' '+albumCount[i]:''}</button>`).join('')}</div>`
 }
 function reserveResults(words){
  if(expanded||!words.length||!['全部','游戏'].includes(tab)||how==='metadata'||scope||person||labels.length)return '';
- const missing=uniq(reserve.filter(a=>(!title||title===a.d.group)&&matchGenre(a.d,genre)&&(!maker||maker===a.d.studio)&&words.every(w=>a.corpus.includes(w))).map(a=>a.d.group));
+ const missing=uniq(reserve.filter(a=>a.d.cat==='游戏'&&(!title||title===a.d.group)&&matchGenre(a.d,genre)&&(!maker||maker===a.d.studio)&&words.every(w=>TY.match(a,w))).map(a=>a.d.group));
  if(!missing.length)return '';
- return `<div class="axMissing">暂未收录精选图。点击游戏名可站外找图，或查看全部收录。<div>${missing.slice(0,18).map(k=>act('group',k,e(k)+' '+ic('ChevronRight',14))).join('')}</div></div>`
+ return `<div class="axMissing">以下游戏暂时没有精选图。点击游戏名查看来源或切换至全部收录。<div>${missing.slice(0,18).map(k=>act('group',k,e(k)+' '+ic('ChevronRight',14))).join('')}</div></div>`
 }
 
 function credit(d){
+ if(d.via==='Studio Ghibli'&&d.rights)return d.rights.split(' ©')[0];
  const author=d.author&&d.channel!=='官方发布'?d.author:'';
  return [author?('发布者 '+author):'', d.origin==='Steam 社区'&&Number(d.votes)>0?('收录时 '+Number(d.votes).toLocaleString('zh-CN')+' 个赞'):'',d.medium||'',d.via&&d.via!==d.medium&&d.status==='来源页'?d.via:''].filter(Boolean).join(' · ')
 }
@@ -2914,9 +2932,13 @@ const animationRank=['寻梦环游记','恶童','荒野机器人','蜘蛛侠：�
 
 const source=a=>{
  const d=meta(a);
- return `<div class="axSource"><div>${d.group?act('group',d.group,ic('Layers',14)+' '+e(d.group)):''}${d.creator?act('person',d.creator,e(d.creator)+' ↗'):''}${d.pair?act('pair',d.pair,'对照版本'):''}${srcLink(d)}</div>${credit(d)?`<small class="axCredit">${e(credit(d))}</small>`:''}<div>${act('edit',a.id,ic('Pencil',14)+' 作品资料')}</div></div>${d.mono&&d.study?`<p class="axMonoRead">${ic("Eye",14)} ${e(d.study)}</p>`:''}`
+ if(a.archive?.cinemaBatch){
+  const orig=a.archive;
+  return '<div class="axSource"><div>'+act('group',orig.group,ic('Layers',14)+' '+e(orig.group))+act('person',orig.creator,e(orig.creator))+srcLink(orig)+act('edit',a.id,ic('Pencil',14)+' 作品资料')+'</div><small class="axCredit tyRights">'+e(orig.credit)+'</small></div>'
+ }
+ return `<div class="axSource"><div>${d.group?act('group',d.group,ic('Layers',14)+' '+e(d.group)):''}${d.creator?act('person',d.creator,e(d.creator)+' ↗'):''}${d.pair?act('pair',d.pair,'对照版本'):''}${srcLink(d)}</div>${d.studyNote?`<p class="axStudyNote">${e(d.studyNote)}</p>`:''}${credit(d)?`<small class="axCredit">${e(credit(d))}</small>`:''}<div>${act('edit',a.id,ic('Pencil',14)+' 作品资料')}</div></div>`
 };
-let reserve=[],expanded=false,rows=[],pool=[],groups=[],qstr='',tab='全部',scope='',person='',title='',genre='',sortBy='',how='',loaded=0,school='',maker='',method='',labels=[],gray=false,filters=false;
+let albumCount='',reserve=[],expanded=false,rows=[],pool=[],groups=[],qstr='',tab='全部',scope='',person='',title='',genre='',sortBy='',how='',loaded=0,school='',maker='',method='',labels=[],gray=false,filters=false;
 const byId=x=>rows.find(a=>idOf(a)===String(x))||(String(x)==='223'&&item(223));
 const genres=()=>uniq(rows.filter(a=>a.d.cat==='游戏'&&a.d.group).map(a=>a.d.genre));
 const matchGenre=(d,g)=>!g||d.genre===g||d.classes?.includes(g);
@@ -2924,21 +2946,31 @@ function init(){
  const edits=patches();rows=all(false,true).filter(a=>a.type==='ref'&&!a.archive?.pairedOnly).map(a=>{
   const d=metadata(a,edits[a.id]);
   const tags=uniq([...(a.tags||[]).map(canon),d.cat,d.genre,d.school,d.format,d.method,a.custom?'本机导入':'']);
-  const corpus=normal([a.id,a.title,...tags,d.group,d.alias,d.caption,d.note,d.originalName,d.work,d.creator,d.dp,d.design,d.author,d.studio,d.year,d.medium,d.method,d.format,d.channel,d.study,d.via,d.series,...(d.classes||[])].join(' '));
+  const corpus=normal([a.id,a.title,...tags,d.group,d.alias,d.caption,d.studyNote,d.work_title,d.source_role,d.scene,d.originalName,d.work,d.creator,d.dp,d.design,d.author,d.studio,d.year,d.medium,d.method,d.format,d.channel,d.via,d.series,...(d.classes||[])].join(' '));
   return {...a,d,tags,corpus}
  });
  rows.sort((a,b)=>Number(!!b.custom)-Number(!!a.custom)||Number(b.d.status==='来源页')-Number(a.d.status==='来源页'));
  const p=cfg();qstr=p.get('q')||'';tab=canon(p.get('tab')||'全部');person=p.get('author')||'';title=p.get('title')||'';
  genre=p.get('genre')||'';sortBy=p.get('sort')||'';how=p.get('view')||'';scope=p.get('scope')||'';maker=p.get('maker')||'';school=p.get('school')||'';method=p.get('method')||'';
  if(how==='review')how='metadata';
- expanded=p.get('collection')==='all';
- const showAll=expanded||how==='metadata'||scope==='已收藏'||scope==='用户确认'||scope==='原库'||scope==='待考'||scope==='线索';
- const reserved=a=>a.d.cat==='游戏'&&!!a.archive?.reserve&&!a.custom&&String(coverMap[a.d.group])!==String(a.id)&&!edits[a.id];
+ expanded=p.get('collection')==='all'||p.get('new')==='1';
+ // Archived versions remain addressable from saved work, never as ordinary duplicates.
+ if(scope!=='已收藏')rows=rows.filter(a=>!a.archive?.duplicateOf);
+ if(p.get('new')==='1')scope='本次新增';
+ const showAll=expanded||how==='metadata'||scope==='已收藏';
+ const reserved=a=>!!a.archive?.reserve&&!a.custom;
  const bookmarked=how==='duo'?[p.get('img0'),p.get('img1'),read('duoBookmark',{})?.img0,read('duoBookmark',{})?.img1].map(String):[];
+ // Count the whole title once, before hiding reserve frames or applying the search query.
+ albumCount='';
+ if(title&&scope!=='已收藏'){
+  const album=rows.filter(a=>a.d.group===title&&a.d.cat.includes('电影'));
+  if(album.length)albumCount=[album.filter(a=>!reserved(a)).length,album.length];
+ }
  reserve=rows.filter(reserved);
  if(!showAll)rows=rows.filter(a=>!reserved(a)||bookmarked.includes(String(a.id)));
- const available=new Set(rows.filter(a=>a.d.cat==='游戏').map(a=>a.d.group));
- reserve=reserve.filter(a=>a.d.group&&!available.has(a.d.group));
+ const available=new Set(rows.map(a=>a.d.group));
+ const missingPerson=person&&!rows.some(x=>people(x).includes(person));
+ reserve=reserve.filter(a=>a.d.group&&!available.has(a.d.group)||missingPerson&&people(a).includes(person));
  // Preserve the chosen order in both the album and the flat game view.
  const byGame=new Map();
  for(const a of rows)if(a.d.cat==='游戏'&&a.d.group&&!a.custom){
@@ -2950,7 +2982,6 @@ function init(){
  
  if(genre==='换装时尚'||genre==='乙女恋爱')genre='女性向';
  if(tab==='游戏'&&p.get('tab')==='游戏 CG'&&!scope&&p.get('origin'))scope=p.get('origin');
- if(p.get('new')==='1')scope='本次新增';
  labels=uniq((p.get('tags')||'').split('|'));gray=p.get('gray')==='1';filters=!!Trail.desired()?.filters
 }
 function routeSet(extra){return {collection:expanded?'all':'',tab:tab==='全部'?'':tab,q:qstr,title,author:person,genre,sort:sortBy,scope,view:how,maker,school,method,tags:labels.join('|'),gray:gray?'1':'',...extra}}
@@ -2958,21 +2989,112 @@ function people(a){return uniq([a.d.creator,a.d.studio,a.d.dp])}
 let coverMap={};
 function getCover(as){const list=as||[];if(!list.length)return;const name=list[0].d.group;return list.find(a=>idOf(a)===String(coverMap[name]))||list.find(a=>a.d.cover)||list[0]}
 const classKey=a=>a.d.cat==='油画'?'oil':a.d.cat==='游戏'?'game':a.d.cat.includes('电影')?'movie':'pic';
-const rankGames=['塞尔达传说 旷野之息','恋与深空','明日方舟','Stray','黑神话：悟空','无限暖暖','艾尔登法环','绝区零','世界之外','对马岛之魂','原神','鸣潮','赛博朋克 2077','永劫无间','英雄联盟','光与夜之恋','最终幻想 7 重生','崩坏：星穹铁道','师父','DOTA 2','光与影：33 号远征队','明日方舟：终末地','战双帕弥什','王者荣耀','塞尔达传说 王国之泪','恋与制作人','重返未来：1999','GRIS','闪耀暖暖','以闪亮之名','代号：神不言'];
+const rankGames=["王者荣耀","明日方舟","永劫无间","无期迷途","刺客信条：大革命","英雄联盟","金铲铲之战","黑神话：悟空","对马岛之魂","恋与深空","刺客信条：影","刺客信条：英灵殿","刺客信条：幻景","明日方舟：终末地","光与影：33 号远征队","战双帕弥什","源初之结","刺客信条：奥德赛","塞尔达传说 旷野之息","Stray","无限暖暖","艾尔登法环","绝区零","世界之外","原神","鸣潮","赛博朋克 2077","光与夜之恋","最终幻想 7 重生","崩坏：星穹铁道","师父","DOTA 2","塞尔达传说 王国之泪","恋与制作人","重返未来：1999","GRIS","闪耀暖暖","以闪亮之名","代号：神不言"];
 const rankArtists=['梵高','伦勃朗','毕加索','莫兰迪','莫奈','维米尔','霍普','马蒂斯','达利','卡拉瓦乔','塞尚','克里姆特','透纳','常玉','康定斯基','萨金特','高更','蒙克','提香','德拉克洛瓦','拉斐尔','弗里德里希','列宾'];
 const displayName=d=>games[d.group]?.display||d.group;
 const gameStaff=['米哈游','鹰角网络','库洛游戏','叠纸游戏','腾讯游戏','网易游戏','任天堂','史克威尔艾尼克斯'];
 const zh=(a,b)=>a.localeCompare(b,'zh-CN');
+// Only a complete studio name shared by every hit is a safe search shortcut.
+function studioMatch(q,hits){
+ const query=normal(q);
+ if(!query||/^(未知|待考|其他|未确认|佚名|unknown)$/.test(query)||!hits.length)return '';
+ const edits=patches();
+ let studio='';
+ for(const a of hits){
+  if(a.type!=='ref')return '';
+  const name=metadata(a,edits[a.id]).studio;
+  if(!name||normal(name)!==query||/[／/、&＆]/.test(name)||studio&&studio!==name)return '';
+  studio=name
+ }
+ return studio
+}
+// Direct links stay separate from the single-image button. Modified clicks
+// keep their normal browser behavior and plain clicks use Trail for Back.
+function atlasLink(params,label,cls,hint){
+ return `<a class="${cls}" data-atlas-link href="${e(url(params))}" title="${e(hint)}" aria-label="${e(hint)}">${label}</a>`
+}
+const studioPath=author=>({author,view:'all'});
+const knownStudio=d=>d.studio&&!/^(未知|待考|其他|未确认|佚名|unknown)$/.test(normal(d.studio))?d.studio:'';
+const studioLink=studio=>atlasLink(studioPath(studio),e(studio),'studioLink','查看'+studio+'作品年表');
+function searchShortcut(q,hits){
+ const query=normal(q);if(!query)return '';
+ const studio=studioMatch(q,hits),arrow=ic('ArrowUpRight',16);
+ if(studio)return atlasLink(studioPath(studio),'作品年表'+arrow,'searchAtlas','查看'+studio+'作品年表');
+ const edits=patches();
+ let exact;
+ for(const a of hits){
+  if(a.type!=='ref')continue;
+  const d=metadata(a,edits[a.id]);
+  if(!d.group||normal(d.group)!==query&&normal(displayName(d))!==query)continue;
+  if(exact&&exact.group!==d.group)return '';
+  exact=d
+ }
+ return exact?atlasLink({title:exact.group},'作品图集'+arrow,'searchAtlas','查看'+displayName(exact)+'图集'):''
+}
+function atlasScene(a,d){
+ const text=String(a.title||'').trim();
+ const prefix=[displayName(d),d.group].find(t=>t&&(text===t||text.startsWith(t+' ·')||text.startsWith(t+'·')));
+ const rest=prefix?text.slice(prefix.length).replace(/^\s*·\s*/,''):text;
+ return !a.custom&&/^(?:镜头\s*)?\d+$/.test(rest)&&prefix?'':rest
+}
+function viewerTitle(a,d=meta(a)){
+ const text=tyDisplayTitle(a),group=d.group;
+ if(!group)return e(text);
+ const prefix=[group,displayName(d)].find(n=>n&&(text===n||text.startsWith(n+' ·')||text.startsWith(n+'·')));
+ const name=prefix||displayName(d);
+ const suffix=prefix?text.slice(prefix.length):text?' · '+text:'';
+ const allFrames=a.archive?.reserve||page==='atlas'&&expanded;
+ const target={title:group,collection:allFrames?'all':''};
+ return atlasLink(target,e(name),'tyAlbumLink','打开《'+name+'》合集')+e(suffix)
+}
+function linkedTitle(a,d,inside=false){
+ const name=displayName(d);
+ const work=d.group?atlasLink({title:d.group,collection:inside&&expanded?'all':''},e(name),'workLink','查看'+name+'图集'):'';
+ const prefix=[name,d.group].find(t=>t&&a.title.startsWith(t));
+ const rest=inside&&!atlasScene(a,d)?'':prefix?a.title.slice(prefix.length):work?' · '+a.title:a.title;
+ const shotAction=inside?'data-ax="open" data-v':'data-action="open" data-id';
+ return work+(rest?`<button type="button" class="shotTitle" ${shotAction}="${e(a.id)}" aria-label="查看${e(a.title)}" title="${e(a.title)}">${e(rest)}</button>`:'')
+}
+function searchCaption(a){
+ const d=meta(a),studio=knownStudio(d);
+ if(!d.group&&!studio)return '';
+ const tags=a.tags.slice(0,2).filter(t=>t&&t!==studio);
+ const info=tags.map((t,i)=>`<span class="${i?'extraTag':'mainTag'}">${i?'<b>·</b>':''}${e(t)}</span>`).join('');
+ const author=studio?(tags.length?'<b>·</b>':'')+studioLink(studio):'';
+ return `<div class="cap"><h3>${linkedTitle(a,d)}</h3><div class="sub">${info||(!studio?e(a.ext):'')}${author}</div></div>`
+}
+// Searching expands matches. Group them again only on an explicit request.
+const stacked=()=>!title&&how!=='all'&&how!=='metadata'&&(!qstr.trim()||how==='grouped');
+const viewLabel=()=>stacked()?ic('LayoutGrid',16)+'逐图看':ic('Layers',15)+'按作品';
+function albumStill(a,d,i){
+ const caption=atlasScene(a,d),label=caption||('第 '+(loaded+i+1)+' 张');
+ const key=e(a.id),active=getCover(pool)?.id===a.id;
+ return '<article class="axCard movie axStill" data-art="'+key+'" data-anchor="item:'+key+'" style="--i:'+Math.min(i,11)+'">'+
+  '<button type="button" class="axThumb" data-ax="open" data-v="'+key+'" aria-label="'+e(label)+'">'+img({...a,title:label})+
+  (caption?'<span class="axScene">'+e(caption)+'</span>':'')+'</button>'+
+  TY.quick({...a,title:label})+
+  '<button type="button" class="'+(active?'axChosen':'axStar')+'" data-ax="cover" data-v="'+key+'" title="设为封面" aria-label="设为封面 · '+e(label)+'" aria-pressed="'+active+'">'+ic('Star',17)+'</button></article>'
+}
 function card(as,i){
- const a=getCover(as),d=a.d,stack=!!d.group&&!title&&!['all','metadata'].includes(how),names=people(a),name=stack?displayName(d):(d.cat==='游戏'&&d.caption?d.caption:d.work||a.title);
+ const a=getCover(as),d=a.d,stack=!!d.group&&stacked(),names=stack&&d.cat==='游戏'?[d.studio]:people(a),name=stack?displayName(d):(d.cat==='游戏'&&d.caption?d.caption:d.work||a.title);
  const art=d.cat==='油画',film=d.cat.includes('电影'),play=d.cat==='游戏';
- const sub=d.mono?('黑白 · '+(a.tags.at(-1)||'光影')+(d.creator?' · '+d.creator:'')):uniq(stack?play?[d.genre,d.studio]:[d.year,names[0]||d.cat]:play?[!title?displayName(d):'',d.medium||d.format,d.author||((d.origin&&d.origin!==d.medium)?d.origin:'')]:film&&title?[d.medium,d.via==='FilmGrab'?'FilmGrab':d.studio]:person?[d.year,d.group||d.school]:[names[0],d.year||(!names.length&&d.cat)]).join('  ·  ');
+ if(title&&film&&how!=='metadata')return albumStill(a,d,i);
+ const sub=d.mono?('黑白 · '+(a.tags.at(-1)||'光影')+(d.creator?' · '+d.creator:'')):uniq(stack?play?[d.genre,d.studio]:[d.year,names[0]||d.cat]:play?[!title?displayName(d):'',d.source_role||d.medium||d.format,(d.source_role&&d.creator)||d.author||((d.origin&&d.origin!==d.medium)?d.origin:'')]:film&&title?[d.medium,d.via==='FilmGrab'?'FilmGrab':d.studio]:person?[d.year,d.group||d.school]:[names[0],d.year||(!names.length&&d.cat)]).join('  ·  ');
  const cmd=stack?'group':'open',val=stack?d.group:a.id;
- return `<article class="axCard ${stack?'axStack':''} ${classKey(a)}" data-anchor="${e((stack?'group:':'item:')+val)}" style="--i:${Math.min(i,11)}">
+ const heading=film&&d.group&&!title&&!stack?`<span class="axTitle axLinkedTitle">${linkedTitle(a,d,true)}</span>`:act(cmd,val,e(name),'axTitle');
+ let subtitle=names.length&&!person&&!(film&&title)&&(!play||stack)?act('person',names[0],e(sub),'axPerson'):`<small>${e(sub||d.cat)}</small>`;
+ // In a film album the displayed studio and the director can be different.
+ if(film&&title&&knownStudio(d)&&sub.endsWith(d.studio)){
+  subtitle='<small>'+e(sub.slice(0,-d.studio.length))+studioLink(d.studio)+'</small>'
+ }else if(film&&person&&!stack&&d.group&&!d.mono){
+  const metaLine=[e(d.year),knownStudio(d)&&person!==d.studio?studioLink(d.studio):e(d.medium||d.cat)];
+  subtitle='<small>'+metaLine.filter(Boolean).join(' · ')+'</small>'
+ }
+ return `<article class="axCard ${stack?'axStack':''} ${classKey(a)}" data-art="${e(a.id)}" data-anchor="${e((stack?'group:':'item:')+val)}" style="--i:${Math.min(i,11)}">
   <button type="button" class="axThumb" data-ax="${cmd}" data-v="${e(val)}" aria-label="${e(name)}">${img(a)}
-   ${stack?`<span class="axQty">${ic('Layers',13)} ${as.length}</span>`:''}<span class="axHover">${stack?'打开图集':'打开分析'} ${ic('ArrowUpRight',15)}</span>
+   ${stack?`<span class="axQty">${ic('Layers',13)} ${as.length}</span>`:''}<span class="axHover">${stack?'打开图集':'查看大图'} ${ic('ArrowUpRight',15)}</span>
   </button>
-  <div class="axMeta"><div>${act(cmd,val,e(name),'axTitle')}${names.length&&!person&&(!play||stack)?act('person',names[0],e(sub),'axPerson'):`<small>${e(sub||d.cat)}</small>`}</div>
+  ${TY.quick(a)}<div class="axMeta"><div>${heading}${subtitle}</div>
   ${title?act('cover',a.id,ic('Star',17)+'<span class="axSr">设为封面</span>',getCover(pool)?.id===a.id?'axChosen':'axStar'):fav(a)}</div>
   ${how==='metadata'?`<div class="axReview"><span>#${e(a.id)}</span>${act('edit',a.id,ic('Pencil',14)+' 补充资料')}</div>`:''}</article>`
 }
@@ -3002,9 +3124,11 @@ function results(reset=true,restore=false){
   const d=a.d;
   if(title&&d.group!==title||person&&!people(a).includes(person)||tab!=='全部'&&tab!==d.cat||!matchGenre(d,genre)||method&&d.method!==method||maker&&d.studio!==maker||school&&d.school!==school)return false;
   if(how==='metadata'&&d.status!=='待考')return false;
-  if(cgFilters.includes(scope)&&!cgPass(d,scope)||scope==='本次新增'&&!d.key&&!a.tags.includes('新收录')||scope==='原库'&&(d.key||a.custom)||scope==='待考'&&d.status!=='待考'||scope==='线索'&&d.status!=='线索'||scope==='用户确认'&&d.status!=='用户确认'||scope==='本机导入'&&!a.custom||scope==='已收藏'&&!liked.has(a.id)||scope==='仅本机'&&d.status!=='私有')return false;
+  if(scope==='本次新增'&&!inLatest(a))return false;
+  if(scope==='影视新增'&&!d.cinemaBatch)return false;
+  if(cgFilters.includes(scope)&&!cgPass(d,scope)||scope==='原库'&&(d.key||a.custom)||scope==='待考'&&d.status!=='待考'||scope==='线索'&&d.status!=='线索'||scope==='用户确认'&&d.status!=='用户确认'||scope==='本机导入'&&!a.custom||scope==='已收藏'&&!liked.has(a.id)||scope==='仅本机'&&d.status!=='私有')return false;
   if(!labels.every(t=>a.tags.includes(t)))return false;
-  return words.every(w=>a.corpus.includes(w))
+  return words.every(w=>TY.match(a,w))
  });
  const direction=sortBy==='新到旧'?-1:1;
  pool=base.sort((a,b)=>{
@@ -3016,23 +3140,27 @@ function results(reset=true,restore=false){
   return 0
  });
  let map=new Map();
- for(const a of pool){let k=(!title&&!['all','metadata'].includes(how)&&a.d.group)||'#'+a.id;if(!map.has(k))map.set(k,[]);map.get(k).push(a)}
+ for(const a of pool){let k=(stacked()&&a.d.group)||'#'+a.id;if(!map.has(k))map.set(k,[]);map.get(k).push(a)}
  groups=arrange([...map.values()]);pool=groups.flat();current=pool;
  const container=$('#axGrid');if(!container)return;
- const count=$('#axCount');count.textContent=tab==='游戏'&&!title&&how!=='all'&&groups.some(g=>g[0].d.group)?groups.filter(g=>g[0].d.group).length+' 款 · '+pool.length+' 幅':groups.length===pool.length?pool.length+' 幅':groups.length+' 项 · '+pool.length+' 幅';
+ const count=$('#axCount');count.textContent=albumCount&&pool.length===albumCount[Number(expanded)]?'':tab==='游戏'&&stacked()&&groups.some(g=>g[0].d.group)?groups.filter(g=>g[0].d.group).length+' 款 · '+pool.length+' 幅':groups.length===pool.length?pool.length+' 幅':groups.length+' 项 · '+pool.length+' 幅';
+ const smallTotal=$('.axNarrowTotal',main);if(smallTotal)smallTotal.textContent=' · '+count.textContent;
  if(reset){loaded=0;container.innerHTML=''}
  const missing=reserveResults(words);
  if(!pool.length&&!expanded&&title&&!reserve.some(a=>a.d.group===title)&&scope&&all(false,true).some(a=>a.archive?.reserve&&a.archive.group===title&&cgPass(metadata(a),scope))){
   container.innerHTML='<div class="axEmpty">精选中没有这类画面。'+act('include','1','在全部收录中查看','axHot')+'</div>'
  }
  else if(!pool.length&&missing&&!title)container.innerHTML=missing;
- else if(!pool.length&&title&&reserve.some(a=>a.d.group===title)){
-  container.innerHTML='<div class="axEmpty">这个游戏暂时没有精选图。'+act('pick','1','查看全部收录','axHot')+'</div>'
+ else if(!pool.length&&!expanded&&(title||person)&&reserve.some(a=>title?a.d.group===title:people(a).includes(person))){
+  container.innerHTML='<div class="axEmpty">这组作品暂时没有精选图。'+act('pick','1','查看全部收录','axHot')+'</div>'
+ }
+ else if(!pool.length&&!expanded&&how!=='metadata'&&scope!=='已收藏'){
+  container.innerHTML='<div class="axEmpty">精选中没有匹配的作品。'+act('include','1','在全部收录中查找','axHot')+act('reset','','清除筛选')+'</div>'
  }
  else if(!pool.length){container.innerHTML=`<div class="axEmpty">${how==='metadata'?'没有需要补充出处的图片。':'没找到符合条件的图片。'}${act('reset','',how==='metadata'?'返回图库':'清除筛选','axHot')}</div>`}
  else{const n=restore?Math.max(48,Math.min(groups.length,Trail.desired()?.n||0)):48;
   const more=groups.slice(loaded,loaded+n);container.insertAdjacentHTML('beforeend',more.map((g,i)=>card(g,i)).join(''));loaded+=more.length}
- if(pool.length&&reset&&missing)container.insertAdjacentHTML('afterbegin',missing);
+ if(pool.length&&reset&&missing)container.insertAdjacentHTML('beforeend',missing);
  $('#axMore').hidden=groups.length<=loaded;
  $('#axClear').hidden=!qstr;
  if($('#axSpeakers'))$('#axSpeakers').hidden=!!qstr||!!scope||!!labels.length||!!sortBy;
@@ -3051,7 +3179,7 @@ function chosenArtist(artists,list){
 }
 function extraTags(list){
  const common=['人像','夜景','逆光','暖调','冷调','高调','低调','高反差','低反差','场景','角色设计','窗光','竖幅','横幅','方图'];
- const excluded=['本次精选',...cats,'待分类','本机导入','新收录'];
+ const excluded=['本次精选','本次新增','第二轮新增','影视新增','电影画面','动画画面',...cats,'待分类','本机导入','新收录'];
  const freq=new Map();
  for(const a of list)for(const t of a.tags)if(!excluded.includes(t))freq.set(t,(freq.get(t)||0)+1);
  const sorted=[...freq.keys()].sort((a,b)=>freq.get(b)-freq.get(a)||zh(a,b));
@@ -3065,7 +3193,7 @@ function render(){
  const review=how==='metadata',sub=title||person;
  const inside=rows.filter(a=>(!title||a.d.group===title)&&(!person||people(a).includes(person))&&(tab==='全部'||sub||a.d.cat===tab));
  const scoped=title&&cgFilters.includes(scope)?inside.filter(a=>cgPass(a.d,scope)):[];
- const unpicked=title&&!inside.length&&reserve.find(x=>x.d.group===title);
+ const unpicked=sub&&!inside.length&&reserve.find(x=>title?x.d.group===title:people(x).includes(person));
  const cover=unpicked|| (title?getCover(scoped.length?scoped:inside):inside.find(x=>x.d.cover)||inside[0]);
  if(sub&&!inside.length&&!unpicked){main.innerHTML='<section class="axEmpty">没有这组作品。<a class="btn" href="#atlas">返回参考图库</a></section>';return}
  const d=cover?.d||{},film=d.cat?.includes('电影'),game=!sub&&tab==='游戏',oil=!sub&&tab==='油画',gameDetail=title&&d.cat==='游戏';
@@ -3075,8 +3203,8 @@ function render(){
  const tabs=cats.concat(rows.some(a=>a.d.cat==='待分类')?['待分类']:[]);
  const lead=review?'补充图片出处':title?displayName(d):person;
  const intro=title?uniq([d.cat==='游戏'?'':d.year,d.creator,d.studio,d.method,d.genre,d.dp&&'摄影 / '+d.dp]).join('   ·   '):person?uniq([d.school,inside.find(a=>a.d.originalName)?.d.originalName,'按年份浏览']).join('  ·  '):'';
- const summary=unpicked?'':title?(d.study||d.note||''):person&&d.study?d.study:'';
- const references=gameDetail?moreLinks(cover,inside):'';
+ const summary='';
+ const references=gameDetail?moreLinks(cover,inside):title==='英雄'?'<a class="axLink" href="https://www.themoviedb.org/movie/79/images/backdrops?language=zh-CN" target="_blank" rel="noopener noreferrer">TMDB 剧照</a><a class="axLink" href="https://www.imdb.com/title/tt0299977/mediaviewer/rm3964639488/" target="_blank" rel="noopener noreferrer">IMDb 剧照</a>':'';
  const catsRow=`<div class="axTabs" aria-label="参考分类">${tabs.map(t=>act('tab',t,t,t===tab?'sel':'')).join('')}</div>`;
  const returnTab=tab!=='全部'?tab:d.cat||'全部';
  const quick=['女性向','二游','国风 · 仙侠','MOBA','美术经典'];
@@ -3084,33 +3212,37 @@ function render(){
  const studios=uniq(inside.filter(a=>matchGenre(a.d,genre)&&(!method||a.d.method===method)).map(a=>a.d.studio));
  const preferred=gameStaff.filter(n=>studios.includes(n));
  const director=!sub&&!review&&['电影','动画电影','摄影','插画','油画'].includes(tab);
- const facets=uniq(['已收藏','本机导入','本次新增','原库',...((gameDetail||game||tab==='全部')?['官方发布','游戏官网','主视觉','玩家截图','玩家二创','界面 UI','平面设计','B站官方','Steam','PlayStation','任天堂','App Store'].filter(f=>inside.some(a=>cgPass(a.d,f))):[]),scope]);
+ const facets=uniq(['已收藏','本机导入',inside.some(inLatest)?'本次新增':'','原库',...((gameDetail||game||tab==='全部')?['宣传与原画','CG 成片','官方发布','制作方','个人二创','游戏官网','主视觉','玩家截图','玩家二创','界面 UI','平面设计','B站官方','Steam','PlayStation','任天堂','App Store'].filter(f=>inside.some(a=>cgPass(a.d,f))):[]),scope]);
  const facetsN=[scope,sortBy,...labels].filter(Boolean).length;
- const modes=title||review||['油画','插画','摄影','习作'].includes(tab)&&!how?'':act('toggle','',ic(how==='all'?'Layers':'LayoutGrid',16)+(how==='all'?'按作品':'逐图看'),how==='all'?'on':'');
- const back=`<div class="axRail">${act('back',review?'全部':returnTab,ic('ChevronLeft',17)+' '+(review||returnTab==='全部'?'参考图库':e(returnTab)))}</div>`;
+ const modes=title||review||['油画','插画','摄影','习作'].includes(tab)&&!how?'':act('toggle','',viewLabel(),stacked()?'':'on');
+ const from=history.state?.from||'',prior=new URLSearchParams(from.split('?')[1]);
+ const backLabel=from.startsWith('#search')?'返回搜索结果':prior.has('author')?'返回年表':prior.has('title')?'返回图集':
+  from.startsWith('#home')?'返回首页':from.startsWith('#saved')?'返回我的空间':'返回图库';
+ const back=act('back',review?'全部':returnTab,ic('ChevronLeft',16)+backLabel,'axAlbumBack');
  const series=gameDetail?d.series:'';
  const gamesInSeries=series&&uniq([...rows,...reserve].filter(x=>x.d.series===series).map(x=>x.d.group));
- const subTabs=gameDetail?uniq(inside.map(a=>a.d.format).filter(x=>cgFilters.includes(x))):animDetail?uniq(inside.map(a=>a.d.medium)):[];
+ const subTabs=gameDetail?uniq([...(inside.some(a=>isPromo(a.d))?['宣传与原画']:[]),...inside.map(a=>a.d.format).filter(x=>cgFilters.includes(x))]):animDetail?uniq(inside.map(a=>a.d.medium)):[];
  main.innerHTML=`<div class="axPage axUnified ${Trail.desired()?.n?'axReturning':''} ${gray?'axGray':''} ${sub?'axInside':''}" data-category="${e(tab)}">
- ${review?`${back}<div class="axManage"><div><h1>补充图片出处</h1><p>这里只列出作者或原始页面尚未确认的图片，供整理分类时使用。</p></div>${act('manifest','',ic('Download',14)+' 导出列表','axPill')}</div>`:sub?`${back}
+ ${review?`<div class="axRail">${back}</div><div class="axManage"><div><h1>补充图片出处</h1><p>这里只列出作者或原始页面尚未确认的图片，供整理分类时使用。</p></div>${act('manifest','',ic('Download',14)+' 导出列表','axPill')}</div>`:sub?`
  <div class="axHero ${film?'axCinema':''}"><div class="axBackdrop ${cover.dim?.[0]<cover.dim?.[1]?'axTall':''}">${unpicked?'':img(cover,false)}</div>
-  <div class="axHeroBody"><label>${e(person?'作品年表':d.cat)}　/　${gameDetail?(expanded?'全部收录 ':'精选 '):''}${inside.length} 幅</label>
+  <div class="axHeroBody">${albumCount?'':'<label>'+e(person?'作品年表':d.cat)+'<span class="axNarrowTotal"></span></label>'}
    <h1>${e(lead)}</h1>${intro?`<p>${e(intro)}</p>`:''}
    <div class="axActions">${title?`${d.creator?act('person',d.creator,film?'导演作品':'作者作品'):''}${d.studio?act('person',d.studio,gameDetail?'同厂作品':'同一工作室'):''}${gameDetail?(unpicked?'':act('customDuo',title,ic('PanelsTopLeft',15)+' 游戏对比','axHot')):srcLink(d)}${references}`:''}</div>
   </div></div>${summary?`<div class="axNote">${ic('Eye',16)} ${e(summary)}</div>`:''}`:''}
  <div class="axDock">
  ${sub||review?'':catsRow}
  <div class="axBar">
-  <div class="axQuery">${ic('Search',17)}<input id="axQuery" type="text" autocomplete="off" placeholder="${sub?'在这组图中搜索':game?'搜游戏、系列或厂商':oil?'搜画家、作品或流派':'搜作品、作者、游戏或标签'}" aria-label="搜索参考图库" value="${e(qstr)}"><button data-ax="clear" aria-label="清空搜索" id="axClear">${ic('X',16)}</button></div>
+  ${sub&&!review?back:''}
+  <div class="axQuery">${ic('Search',17)}<input id="axQuery" type="text" autocomplete="off" placeholder="${sub?'在这组图中搜索':game?'搜游戏、厂商或画面类型':oil?'搜画家、作品或流派':'搜作品、作者、游戏或标签'}" aria-label="搜索参考图库" value="${e(qstr)}"><button data-ax="clear" aria-label="清空搜索" id="axClear">${ic('X',16)}</button></div>
   ${game?select('axGenre','类型',other,genre)+select('axStudio','全部厂商',uniq([maker,...preferred,...studios.sort(zh)]),maker):''}
   ${anime?select('axMethod','动画形式',uniq(inside.map(a=>a.d.method)).sort(zh),method)+select('axStudio','全部工作室',uniq([maker,...studios.sort(zh)]),maker):''}
   ${oil?select('axSchool','全部流派',uniq(inside.map(a=>a.d.school)).sort(zh),school):''}
   ${director?select('axWho',tab.includes('电影')?'全部导演':oil?'全部画家':'全部作者',authors,''):''}
   ${gamesInSeries?.length>1?select('axSeries',series+'系列',gamesInSeries,title):''}
-  ${gameDetail?gameSwitch():''}
+  ${!game&&!review&&scope!=='已收藏'?collectionSwitch():''}
   ${subTabs.length>1?select('axFormat','所有画面',subTabs,scope):''}
-  <div class="axQuick">${modes}<button type="button" data-ax="gray" aria-pressed="${gray}" title="切换黑白预览" aria-label="黑白预览" class="${gray?'on':''}">${ic('Blend',17)}<span>黑白</span></button>
-   <button type="button" data-ax="filter" aria-expanded="${filters}" aria-controls="axFacets">${ic('SlidersHorizontal',15)} 筛选${facetsN?' '+facetsN:''}</button></div>
+  <div class="axViewControls"><div class="axQuick">${modes}<button type="button" data-ax="gray" aria-pressed="${gray}" title="切换黑白预览" aria-label="黑白预览" class="${gray?'on':''}">${ic('Blend',17)}<span>黑白</span></button>
+   <button type="button" data-ax="filter" aria-expanded="${filters}" aria-controls="axFacets">${ic('SlidersHorizontal',15)} 筛选${facetsN?' '+facetsN:''}</button></div>${TY.layoutButtons()}</div>
   ${game?act('duo',0,ic('PanelsTopLeft',16)+' 游戏对比','axHot axPlayDuo'):''}
   <span id="axCount" aria-live="polite"></span>
  </div>
@@ -3122,21 +3254,32 @@ function render(){
    ${extraTags(inside)}
  </div>
  </div>
- ${game?`<div class="axGameRow">${gameSwitch()}<div class="axSpot axReels" aria-label="游戏分类">${['',...quick].filter(g=>!g||inside.some(a=>matchGenre(a.d,g))).map(g=>act('genre',g,g||'全部类型',genre===g?'on':'')).join('')}${other.includes(genre)?act('genre','',e(genre)+ic('X',13),'on'):''}</div></div>`:''}
+ ${game?`<div class="axGameRow">${scope==='已收藏'?'':collectionSwitch()}<div class="axSpot axReels" aria-label="游戏分类">${act('channel',scope==='宣传与原画'?'':'宣传与原画','宣传与原画',scope==='宣传与原画'?'on':'')}${['',...quick].filter(g=>!g||inside.some(a=>matchGenre(a.d,g))).map(g=>act('genre',g,g||'全部类型',genre===g?'on':'')).join('')}${other.includes(genre)?act('genre','',e(genre)+ic('X',13),'on'):''}</div></div>`:''}
  ${!filters&&facetsN?`<div class="axChips axChosenFilters">${[scope,sortBy,...labels].filter(Boolean).map(t=>act(t===scope?'unscope':t===sortBy?'unsort':'label',t,e(t)+' '+ic('X',12),'axHot')).join('')}</div>`:''}
  ${oil?chosenArtist(authors,context):''}
  <div id="axGrid" class="axGrid"></div><button id="axMore" data-ax="more" class="btn">继续浏览 ${ic('ChevronDown',16)}</button></div>`;
- const field=$('#axQuery');field.oninput=ev=>{if(ev.isComposing)return;qstr=field.value;history.replaceState({from:history.state?.from},'',url(routeSet({})));results()};
- field.oncompositionend=()=>field.oninput({});
+ TY.layout();const field=$('#axQuery');
+ function applyQuery(){
+  if(!field.isConnected||qstr===field.value)return;
+  qstr=field.value;
+  if(how==='grouped')how='';
+  const toggle=$('[data-ax=toggle]',main);
+  if(toggle){toggle.innerHTML=viewLabel();toggle.classList.toggle('on',!stacked())}
+  history.replaceState({from:history.state?.from},'',url(routeSet({})));
+  results()
+ }
+ // An IME may commit via compositionend without a final non-composing input.
+ field.oninput=ev=>{if(!ev.isComposing)applyQuery()};
+ field.addEventListener('compositionend',applyQuery);
  const change=(id,fn)=>{const el=$('#'+id);if(el)el.onchange=ev=>fn(ev.target.value)};
  change('axScope',v=>swap({scope:v},true));
  change('axSort',v=>swap({sort:v},true));
- change('axWho',v=>{if(v)go({author:v},true)});
+ change('axWho',v=>{if(v)go({author:v,collection:expanded?'all':''},true)});
  change('axStudio',v=>swap({maker:v}));change('axMethod',v=>swap({method:v,maker:''}));
  change('axGenre',v=>swap({genre:v,maker:''}));change('axSchool',v=>swap({school:v}));
  change('axFormat',v=>swap({scope:v}));change('axSeries',v=>{if(v)swap({title:v,scope:'',q:''})});
  results(true,true);
- const selected=$('.axTabs .sel',main);if(selected&&!Trail.desired()){const bar=selected.parentElement;if(selected.getBoundingClientRect().right>bar.getBoundingClientRect().right-8)bar.scrollLeft=Math.max(0,selected.offsetLeft-bar.offsetLeft-45)}
+ const selected=$('.axTabs .sel',main);if(selected&&!Trail.desired()){const bar=selected.parentElement;if(selected.getBoundingClientRect().right>bar.getBoundingClientRect().right-8)bar.scrollLeft=Math.max(0,selected.offsetLeft-bar.offsetLeft-48)}
 }
 function swap(extra,keep=false){
  const options=routeSet(extra);
@@ -3202,7 +3345,7 @@ function duo(){
  const only=available&&(preset>=0||p.get('official')==='1'),both=[left,right];
  const sets=both.map(groupOf).map(v=>only?v.filter(a=>a.d.origin==='B站官方'):v).map(v=>{const cover=getCover(v);return [cover,...v.filter(a=>a!==cover)]});
  const sceneNo=pairs.findIndex(pair=>pair[0]===left&&pair[1]===right),scene=scenes[sceneNo];
- const canStudy=scene&&sets.every((list,i)=>list.some(a=>a.id===scene.ids[i]));
+ const canStudy=false&&scene&&sets.every((list,i)=>list.some(a=>a.id===scene.ids[i]));
  const pos=sets.map((list,i)=>Math.max(0,list.findIndex(a=>idOf(a)===(canStudy&&preset>=0?String(scene.ids[i]):p.get('img'+i)))));
  const boxes=sets.map((list,i)=>canStudy&&preset>=0?scene.rects[i]:idOf(list[pos[i]])===p.get('img'+i)?checkedRect(p.get('box'+i)):null);
  const modes=['原图','冷暖','饱和度','黑白灰','边缘','视觉重心','构图'];
@@ -3216,7 +3359,7 @@ function duo(){
  main.innerHTML=`<div class="axPage axDuo">
   <div class="axRail">${act('back','游戏',ic('ChevronLeft',16)+' 游戏图集')}<div><button id="axLoadDuo" ${hasSaved?'':'hidden'}>上次保存</button>${act('keepDuo','',ic('Bookmark',15)+' 保存对比')}</div></div>
   <div class="axDuoHead"><h1>游戏美术对比</h1><div class="axPairs">${pairs.map((x,j)=>act('duo',j,e(x.join(' × ')),sceneNo===j?'axHot':'')).join('')}</div></div>
-  <div class="axRole">${roles.map((x,j)=>act('role',j,x,j===role?'axHot':'')).join('')}<span id="axPrompt">${prompts[role]}</span></div>
+
   <div class="axCompareModes"><small>同步显示</small>${modes.map((n,i)=>act('duoMode',i,n,i===compareMode?'axHot':'')).join('')}</div>
   <div class="axChannels">${available?act('official',only?'0':'1',only?'✓ 仅看 B 站官方原帖':'只比较 B 站官方发布',only?'axHot':''):''}
   ${canStudy?act('lesson',sceneNo,ic('Scan',15)+' '+scene.name):''}<button id="axUnbox" hidden>两侧恢复整图</button>
@@ -3226,13 +3369,13 @@ function duo(){
   const host=$('#axSides');if(!host)return;const round=++version,study=match(),any=boxes.some(Boolean);
   if(canStudy)$('[data-ax=lesson]',main).classList.toggle('axHot',study);
   $('#axUnbox').hidden=!any;
-  $('#axDuoHint').textContent=study?scene.hint:any?'选区与整图分别计算。点“框选”重新取景。':'左右可分别框选，避开宣传文案与卡框。';
+  $('#axDuoHint').textContent=any?'':'';
   host.innerHTML=sets.map((list,i)=>{const a=list[pos[i]],d=a.d,side=i?'右':'左';
    return `<article class="axSide"><div class="axFrameHead"><select aria-label="${side}侧游戏" data-game="${i}">${opt(i?uniq([...same,...games.filter(v=>v!==left)]):games,d.group)}</select><small>${pos[i]+1} / ${list.length}</small>
    <button class="${boxes[i]?'axHot':'axPill'}" data-ax="frame" data-v="${i}" aria-label="框选${side}侧画面">${ic('Scan',14)} ${boxes[i]?'重选':'框选'}</button></div>
    <div class="axCompare"><button data-ax="open" data-v="${a.id}" aria-label="查看${side}侧完整原图">${img(a,false)}</button><canvas height="32" width="160" hidden></canvas>
    ${boxes[i]?`<button class="axClearBox" aria-label="${side}侧恢复整图" data-ax="clearFrame" data-v="${i}">局部　${ic('X',14)}</button>`:''}</div>
-   <div class="axFrameTools"><button type="button" class="axPill" aria-label="${side}侧上一幅" data-ax="move" data-v="${i}-prev">${ic('ChevronLeft',16)}</button>${act('open',a.id,'打开分析','axHot')}${act('group',d.group,'全图集')}<button type="button" class="axPill" aria-label="${side}侧下一幅" data-ax="move" data-v="${i}-next">${ic('ChevronRight',16)}</button></div>
+   <div class="axFrameTools"><button type="button" class="axPill" aria-label="${side}侧上一幅" data-ax="move" data-v="${i}-prev">${ic('ChevronLeft',16)}</button>${act('open',a.id,'查看大图','axHot')}${act('group',d.group,'全图集')}<button type="button" class="axPill" aria-label="${side}侧下一幅" data-ax="move" data-v="${i}-next">${ic('ChevronRight',16)}</button></div>
    <div class="axCredit"><span>${e(a.title)} · ${e(d.origin||d.via)} ${stamp(d)}</span>${srcLink(d)}</div>
    <div class="axStats">正在计算画面分布…</div>
    <div class="axFilmstrip">${list.map((m,j)=>act('swap',i+'-'+j,img(m),j===pos[i]?'sel':'')).join('')}</div></article>`}).join('');
@@ -3240,10 +3383,11 @@ function duo(){
    const a=sets[i][pos[i]],sel=$('select',el),film=$('.axFilmstrip',el),thumb=$('.sel',film);
    film.scrollLeft=thumb.getBoundingClientRect().left-film.getBoundingClientRect().left-(film.clientWidth-thumb.clientWidth)/2;
    sel.onchange=()=>go({...args(),left:i?left:sel.value,right:i?sel.value:sel.value===right?'':right});
+   if(!compareMode&&!boxes[i]){$('.axStats',el).hidden=true;return null}
    return Study.sample(a,$('.axStats',el),compareMode,$('.axCompare canvas',el),boxes[i])
   });
   Promise.all(jobs).then(stats=>{
-   if(version!==round||!host.isConnected||!stats.every(Boolean))return;
+   if(!compareMode||version!==round||!host.isConnected||!stats.every(Boolean))return;
    const [l,r]=stats;
    const k=compareMode===2?'s':compareMode===4?'edges':compareMode===1?'cold':'light';
    const delta=(k==='light'?l.counts[2]-r.counts[2]:l[k]-r[k])*100;
@@ -3264,14 +3408,14 @@ function duo(){
   if(action==='frame')chooseRegion(pair()[i],boxes[i],r=>{boxes[i]=r;show()});
   if(action==='clearFrame'){boxes[i]=null;show()}
   if(action==='duoMode'){compareMode=+v;$$('.axCompareModes button').forEach((b,k)=>b.classList.toggle('axHot',k===compareMode));show()}
-  if(action==='role'){role=+v;keep();$$('.axRole button').forEach((b,k)=>b.classList.toggle('axHot',k===role));$('#axPrompt').textContent=prompts[role]}
+
   if(['move','swap'].includes(action)){const len=sets[i].length;const next=action==='swap'?+j:(pos[i]+(j==='next'?1:len-1))%len;if(next!==pos[i]){pos[i]=next;boxes[i]=null;show()}}
   if(action==='open'){ev.stopPropagation();openDetail(v,sets.find(l=>l.some(a=>idOf(a)===v)))}
  };show()
 }
 function editor(a){
  const d=meta(a),input=(k,label)=>`<label>${label}<input name="${k}" value="${e(d[k])}" autocomplete="off" maxlength="200"></label>`;
- pop(panelHead('作品与出处','Link')+`<form class="axEditor"><div class="axFile">${img(a)}<div><b>${e(d.work||a.title)}</b><small>#${a.id}　${e(d.via)} · ${d.date?stamp(d):e(d.status)}</small><small>${e(d.medium||d.note||'')} ${e(d.rights||'')}</small>${srcLink(d)}</div></div>
+ pop(panelHead('作品与出处','Link')+`<form class="axEditor"><div class="axFile">${img(a)}<div><b>${e(d.work||a.title)}</b><small>#${a.id}　${e(d.via)} · ${d.date?stamp(d):e(d.status)}</small><small>${e(d.medium||'')} ${e(d.rights||'')}</small>${srcLink(d)}</div></div>
  <label>分类<select name="cat">${opt([...cats.slice(1),'待分类'],d.cat)}</select></label>${input('group','影片 / 游戏名称') }${input('creator','导演 / 作者') }${input('year','创作年份') }${input('genre','游戏类型') }${input('studio','工作室') }${input('dp','摄影指导') }${input('work','作品原名') }<label class="axWide">来源页<input name="ref" type="url" placeholder="https://" value="${e(d.ref)}" maxlength="1000"></label><label class="axWide">整理状态<select name="status">${opt(uniq([d.status,'待考','线索','用户确认','已核来源','私有']),d.status)}</select></label>
  <p class="axWide">修改保存在本机浏览器。来源公开与允许再发布需要分别确认。工作台不会上传素材。</p><div class="axWide axActions"><button class="btn primary">保存资料</button><button type="button" id="axUndo">恢复原始资料</button></div></form>`,'axEditDialog');
  let f=$('form',panel);
@@ -3284,6 +3428,16 @@ function editor(a){
 }
 function exportFile(obj,name){const u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));startDownload(u,name);setTimeout(()=>URL.revokeObjectURL(u),2000)}
 function routeAction(ev){
+ const link=ev.target.closest('a[data-atlas-link]');
+ if(link){
+  if(!ev.defaultPrevented&&ev.button===0&&!ev.altKey&&!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey){
+   ev.preventDefault();
+   const dest=link.getAttribute('href');
+   if(view.open&&link.classList.contains('tyAlbumLink')&&history.state?.home===dest)view.close();
+   else Trail.go(dest,true)
+  }
+  return
+ }
  const b=ev.target.closest('[data-ax]');if(!b)return;
  const v=b.dataset.v,act=b.dataset.ax,a=item(v);
  switch(act){
@@ -3291,11 +3445,11 @@ function routeAction(ev){
  case 'person':if(v)go({author:v,collection:expanded?'all':''},true);break;
  case 'include':swap({collection:'all'});break;
  case 'copyTerm':copy(v);break;
- case 'pick':if(expanded!==(v==='1'))swap({collection:v==='1'?'all':'',scope:'',tags:'',q:title?'':qstr,sort:'',maker:!title&&v==='0'?'':maker});break;
- case 'group':go({title:v,collection:expanded||['已收藏','待考','线索','原库','用户确认'].includes(scope)?'all':'',scope:page==='atlas'&&how!=='duo'&&[...cgFilters,'本次新增','用户确认','原库'].includes(scope)?scope:how==='duo'&&cfg().get('official')==='1'?'B站官方':''},true);break;
+ case 'pick':if(expanded!==(v==='1'))swap({collection:v==='1'?'all':''});break;
+ case 'group':go({title:v,collection:expanded||scope==='已收藏'?'all':'',scope:page==='atlas'&&how!=='duo'&&[...cgFilters,'本次新增','影视新增','用户确认','原库'].includes(scope)?scope:how==='duo'&&cfg().get('official')==='1'?'B站官方':''},true);break;
  case 'channel':swap({scope:v});break;
- case 'tab':go({tab:v==='全部'?'':v,view:how==='all'?how:'',gray:gray?'1':''});break;
- case 'duo':go({view:'duo',left:pairs[v][0],right:pairs[v][1],role:how==='duo'?cfg().get('role'):null,mode:how==='duo'?cfg().get('mode'):null,official:scope==='B站官方'||cfg().get('official')==='1'?'1':'',case:v},true);break;
+ case 'tab':go({collection:expanded?'all':'',tab:v==='全部'?'':v,view:how==='all'?how:'',gray:gray?'1':''});break;
+ case 'duo':go({view:'duo',collection:expanded?'all':'',left:pairs[v][0],right:pairs[v][1],role:how==='duo'?cfg().get('role'):null,mode:how==='duo'?cfg().get('mode'):null,official:scope==='B站官方'||cfg().get('official')==='1'?'1':'',case:v},true);break;
  case 'customDuo':go({view:'duo',collection:expanded?'all':'',left:v,official:scope==='B站官方'?'1':''},true);break;
  case 'review':go({view:'metadata'},true);break;
  case 'back':Trail.back(url(v&&v!=='全部'?{tab:v}:{}));break;
@@ -3307,9 +3461,9 @@ function routeAction(ev){
  case 'gray':gray=!gray;$('.axPage').classList.toggle('axGray',gray);b.setAttribute('aria-pressed',String(gray));b.classList.toggle('on',gray);history.replaceState({from:history.state?.from},'',url(routeSet({})));break;
  case 'reset':if(how==='metadata')go({});else swap({q:'',tags:'',scope:'',sort:'',school:'',maker:'',genre:'',method:''});break;
  case 'more':results(false);break;
- case 'toggle':swap({view:how==='all'?'':'all'});break;
+ case 'toggle':swap({view:stacked()?'all':qstr.trim()?'grouped':''});break;
  case 'clear':$('#axQuery').value='';$('#axQuery').oninput({});$('#axQuery').focus();break;
- case 'cover':if(!a)break;coverMap[title]=a.id;store('covers',coverMap);$$('[data-ax="cover"]',main).forEach(b=>{b.className=b.dataset.v===v?'axChosen':'axStar'});if($('.axBackdrop'))$('.axBackdrop').innerHTML=img(a,false);notify('已设为图集封面');break;
+ case 'cover':if(!a)break;coverMap[title]=a.id;store('covers',coverMap);$$('[data-ax="cover"]',main).forEach(b=>{b.className=b.dataset.v===v?'axChosen':'axStar';if(b.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',String(b.dataset.v===v))});if($('.axBackdrop'))$('.axBackdrop').innerHTML=img(a,false);notify('已设为图集封面');break;
  case 'edit':if(a)editor(a);break;
  case 'pair':if(a&&detail)openDetail(a.id,[item(222),item(223)],detail.id);break;
  case 'manifest':exportFile({localOnly:true,items:pool.map(a=>({id:a.id,title:a.title,category:a.d.cat,group:a.d.group,status:a.d.status,source:a.d.ref,author:a.d.creator}))},'TY_待补充出处.json');break
@@ -3324,5 +3478,5 @@ document.addEventListener('keydown',ev=>{
   toggleFilters(false);$('.axBar [data-ax=filter]',main)?.focus({preventScroll:true})
  }
 });
-return {render,meta,source,exportFile,sourceLink:srcLink,prompts,roles}
+return {render,meta,source,viewerTitle,studioMatch,searchShortcut,searchCaption,exportFile,sourceLink:srcLink,prompts,roles}
 })();

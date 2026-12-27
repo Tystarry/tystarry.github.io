@@ -1,8 +1,124 @@
+/* Home and Observation share the same pixel analysis, manual overrides and HDR cache. */
+const TYLighting=(()=>{
+ const hdrTones=[[255,255,255],[255,244,234],[212,231,255],[224,220,255],[225,220,255],[255,234,227],[240,241,255],[255,243,230],[255,199,216],[244,246,255],[255,247,239],[245,255,254],[249,244,255],[225,235,255],[251,251,255],[166,208,255],[207,230,255],[200,223,255],[255,254,249],[189,227,255],[255,250,246],[253,253,255],[252,255,253],[232,241,255],[255,244,234],[252,254,255],[255,198,114],[203,222,255],[224,214,255],[224,214,255],[190,203,255],[255,225,185],[226,234,255],[255,255,255],[255,255,255],[255,251,250],[241,246,255],[226,240,255],[206,229,255],[245,219,255],[191,210,255],[198,234,255]];
+ const controls=[
+  ['az','方位',-180,180,1,'°'],['el','高度',3,88,1,'°'],
+  ['soft','光源半角',1,55,1,'°'],['ratio','主光 / 环境',-1,6,.1,' EV'],
+  ['rim','勾边光',0,150,1,'%'],['ev','曝光',-3,3,.1,' EV'],
+  ['bounce','补光强度',0,100,1,'%'],['bounceAz','补光方位',-180,180,1,'°'],['rotation','HDR 旋转',0,360,1,'°']
+ ];
+
+ const clamp=(n,min=0,max=1)=>Math.min(max,Math.max(min,n));
+ const lum=c=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+ const mix=(a,b,t)=>a.map((n,i)=>n+(b[i]-n)*t);
+ const hex=c=>'#'+Array.from(c).slice(0,3).map(x=>Math.round(clamp(x,0,255)).toString(16).padStart(2,'0')).join('').toUpperCase();
+ function analyze(basePx,W,H,turn,region=null,srcHist=new Float64Array(256)){
+  const bounds=region||{x:0,y:0,w:W,h:H},pixels=[],step=Math.max(1,Math.floor(Math.sqrt(bounds.w*bounds.h/32000)));
+  srcHist.fill(0);
+  for(let y=bounds.y;y<bounds.y+bounds.h;y+=step)for(let x=bounds.x;x<bounds.x+bounds.w;x+=step){
+   const i=(y*W+x)*4;
+   if(basePx[i+3]<40)continue;
+   const c=[basePx[i],basePx[i+1],basePx[i+2]],v=Math.round(lum(c));
+   pixels.push([v,c,(x-bounds.x)/bounds.w,(y-bounds.y)/bounds.h]);srcHist[v]++
+  }
+  if(!pixels.length)pixels.push([0,[0,0,0],.5,.5]);
+  pixels.sort((a,b)=>a[0]-b[0]);
+  const N=pixels.length,at=p=>pixels[Math.min(N-1,Math.floor(N*p))][0];
+  function average(from,to){
+   const c=[0,0,0],start=Math.floor(from*N),end=Math.min(N,Math.max(start+1,Math.ceil(to*N)));
+   for(let i=start;i<end;i++)for(let k=0;k<3;k++)c[k]+=pixels[i][1][k];
+   return c.map(x=>Math.round(x/Math.max(1,end-start)))
+  }
+  const x0=at(.7),bright=pixels.slice(Math.floor(.8*N));
+  let x=0,y=0,sum=0;
+  for(const [v,c,u,t] of bright){
+   const k=(v-x0+1)**2;
+   x+=u*k;y+=t*k;sum+=k
+  }
+  // Separate local highlights, so two differently coloured lamps do not average to gray.
+  // Wider, diffuse light keeps the global luminance centroid.
+  const gridW=20,gridH=14,energy=new Float64Array(gridW*gridH);
+  const gain=(v,u,t)=>((v-x0+1)/255)**3*(t>.9||u<.018||u>.982 ? .22 : 1);
+  for(const [v,c,u,t] of bright)energy[Math.floor(t*gridH)*gridW+Math.floor(u*gridW)]+=gain(v,u,t);
+  let peak=0,total=0,hotU=.5,hotV=.5;
+  for(let j=0;j<gridH;j++)for(let i=0;i<gridW;i++){
+   total+=energy[j*gridW+i];let w=0;
+   for(let b=Math.max(0,j-1);b<=Math.min(gridH-1,j+1);b++)
+    for(let h=Math.max(0,i-1);h<=Math.min(gridW-1,i+1);h++)w+=energy[b*gridW+h]*(i===h&&j===b?1:.66);
+   if(w>peak){peak=w;hotU=(i+.5)/gridW;hotV=(j+.5)/gridH}
+  }
+  const focus=clamp((peak/Math.max(1e-9,total)-.055)*5.8)*clamp((at(.998)-at(.7))/92);
+  let cx=0,cy=0,mass=0;
+  for(const [v,c,u,t] of bright){
+   const d=(u-hotU)**2+(t-hotV)**2,k=gain(v,u,t)*Math.exp(-d/.019);
+   cx+=u*k;cy+=t*k;mass+=k
+  }
+  const u=mass?cx/mass:hotU,t=mass?cy/mass:hotV;
+  const contrast=(at(.98)-at(.08))/255,turnRad=turn*Math.PI/180;
+  const X=(1-focus)*x/sum+focus*u-.5,Y=(1-focus)*y/sum+focus*t-.5,px=X*Math.cos(turnRad)-Y*Math.sin(turnRad),py=X*Math.sin(turnRad)+Y*Math.cos(turnRad);
+  const localTone=(opposite=false)=>{
+   let rgb=[0,0,0],weight=0;
+   for(const [v,c,i,j] of bright){
+    const d=(i-u)**2+(j-t)**2;
+    if(opposite&&((i-.5)*(u-.5)>0||d<.035||j>.91))continue;
+    const chroma=(Math.max(...c)-Math.min(...c))/255;
+    const k=(opposite?1:Math.exp(-d/.016))*(v/255)**2*(.09+chroma*chroma*8);
+    for(let h=0;h<3;h++)rgb[h]+=c[h]*k;
+    weight+=k
+   }
+   return (weight?rgb.map(n=>n/weight):average(.9,.99)).map(Math.round)
+  };
+  const sourceHue=mix(average(.89,.986),localTone(),focus).map(Math.round);
+  const otherHue=mix(average(.985,1),localTone(true),focus).map(Math.round);
+  const auto=[Math.round(clamp(px*245,-122,122)),Math.round(clamp(38-py*96,8,82)),Math.round(clamp((48-contrast*41)*(1-.50*focus),3,50)),+(1+3.4*contrast).toFixed(1),Math.round(contrast*36+focus*31),+clamp((at(.55)-125)/115,-1.1,.55).toFixed(1)];
+  const params=Object.fromEntries(controls.slice(0,6).map(([k,,,,step],i)=>[k,step===1?Math.round(auto[i]):Math.round(10*auto[i])/10]));
+  return {pixels,at,params,lightTones:[sourceHue,null,otherHue]};
+  
+ }
+
+
+  function estimate(ref,env,samples,lut){
+   const colors=ref.lightTones.map((orig,i)=>{
+    if(i===1)return hex(env.rgb||[255,255,255]);
+    const c=orig.map(k=>lut[k]),peak=Math.max(1,...c);
+    return hex(mix([255,255,255],c.map(k=>k*255/peak),.94))
+   });
+   const hidden=samples.find(p=>p.type==='hidden')?.rgb;
+   colors[3]=hidden?hex(hidden):'#FFFFFF';
+   return {...ref.params,rotation:0,bounce:hidden?12:6,bounceAz:ref.params.az>=0?-62:62,colors,enabled:15,skyDome:env.sample?.type==='sky'}
+  }
+
+ function compose(base,{manual={},manualColors={},enabled=15}={},activeMap=null){
+  const colors=base.colors.map((c,i)=>i===1&&activeMap?hex(hdrTones[activeMap.id]):manualColors[i]||c);
+  return {...base,...manual,colors,enabled,hdr:activeMap,skyDome:!!(base.skyDome&&!activeMap&&!manualColors[1])}
+ }
+ const draft=id=>read('rig.draft.'+id,null);
+ function save(id,data,previous){
+  const k='rig.draft.'+id;
+  if(data.sky||data.enabled!==15||data.samplePair||Object.keys(data.manual).length||Object.keys(data.manualColors).length)store(k,data);
+  else if(previous)localStorage.removeItem(key+k)
+ }
+ function home(img,a,pair){
+  const canvas=document.createElement('canvas'),s=Math.min(1,2048/Math.max(img.naturalWidth,img.naturalHeight));
+  const W=canvas.width=Math.max(1,Math.round(img.naturalWidth*s)),H=canvas.height=Math.max(1,Math.round(img.naturalHeight*s));
+  const g=canvas.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,W,H);
+  const px=g.getImageData(0,0,W,H).data,lut=Uint8Array.from({length:256},(_,i)=>i);
+  const scene=studyScene(px,W,H,a),ref=analyze(px,W,H,Number(a.turn||0));
+  const evidence=paintEvidence(px,W,H,{x:0,y:0,w:W,h:H},pair);
+  const env=studyAmbient(scene,evidence,lut),base=estimate(ref,env,paintSamples(evidence,lut),lut);
+  const {anchors}=paintPalette(ref.pixels,lut);
+  const colors=anchors.length===5?anchors.map(p=>hex(p.rgb)):palette(img);
+  return {base,colors}
+ }
+ return {controls,hdrTones,analyze,estimate,compose,home,draft,save}
+})();
 function searchPanel(){
  pop(`<div class="searchbar">${ic('Search',23)}<input type="search" id="query" placeholder="搜工具、素材，或粘贴 Maya 报错" autocomplete="off" maxlength="180" aria-label="搜索" value="${e(phrase)}"><button data-action="close"><kbd>Esc</kbd></button></div><div id="hits"></div>`,'searchBox');
- const box=$('#query');box.focus();box.select();box.oninput=hits;hits();
+ const box=$('#query');box.focus();box.select();
+ box.oninput=ev=>{if(!ev.isComposing)hits()};
+ box.oncompositionend=hits;hits();
  box.onkeydown=ev=>{
-  if(ev.isComposing)return;
+  if(ev.isComposing||ev.keyCode===229)return;
   const opts=$$('.quickrow',panel);
   if(['ArrowDown','ArrowUp'].includes(ev.key)&&opts.length){
    ev.preventDefault();selectedQuery=(selectedQuery+(ev.key==='ArrowDown'?1:-1)+opts.length)%opts.length;
@@ -13,6 +129,24 @@ function searchPanel(){
 }
 function hits(){
  const q=$('#query').value.trim(),rs=q?search(q):ids([...new Set([...recent,...pins])]);selectedQuery=0;
+ if(q&&rs.some(a=>a.type!=='tool')){
+  // A preview represents the query, never a default choice of a single image.
+  const assets=rs.filter(a=>a.type!=='tool'),studio=Atlas.studioMatch(q,rs);
+  const preview=[],seen=new Set();
+  for(const a of assets){
+   const group=a.archive?.group||a.id;if(seen.has(group))continue;
+   seen.add(group);preview.push(a);if(preview.length===5)break
+  }
+  for(const a of assets){if(preview.length>=5)break;if(!preview.includes(a))preview.push(a)}
+  const tools=rs.filter(a=>a.type==='tool').slice(0,5);
+  $('#hits').innerHTML=(studio?`<button class="quickrow queryStudio focused" data-action="studioHome" data-id="${e(studio)}">${ic('Layers',21)}<span><strong>${e(studio)}</strong><small>工作室主页</small></span><em>查看作品 ${ic('ChevronRight',16)}</em></button>`:'')+
+   `<button class="quickrow queryOverview ${studio?'':'focused'}" data-action="results">
+     <span>查看全部结果 · ${rs.length} ${ic('ChevronRight',16)}</span>
+     <span class="queryFrames" aria-hidden="true">${preview.map(cover).join('')}</span>
+    </button>`+
+   tools.map(a=>`<button class="quickrow" data-action="hit" data-id="${e(a.id)}">${glyph(a)}<span><strong>${e(a.title)}</strong><small>${e(a.desc)}</small></span><em>${typeText(a)}</em></button>`).join('');
+  return
+ }
  $('#hits').innerHTML=(!q?`<div class="chips">${['灯光重名','AOV 报错','暖调人像','日落 HDRI'].map(t=>`<button data-action="ask" data-id="${t}">${t}</button>`).join('')}</div>`:'')+
  `<p>${q?'匹配 '+rs.length+' 项':recent.length?'最近查看与常用工具':'常用工具'}</p>`+
  rs.slice(0,7).map((a,i)=>`<button class="quickrow ${i?'':'focused'}" data-action="hit" data-id="${a.id}">${a.type==='tool'?glyph(a):`<span class="tiny">${cover(a)}</span>`}<span><strong>${e(a.title)}</strong><small>${e(a.desc||a.tags.join(' · '))}</small></span><em>${typeText(a)}</em></button>`).join('')+
@@ -38,19 +172,64 @@ async function copy(text){
  try{await navigator.clipboard.writeText(text);notify('已复制到剪贴板')}
  catch{const area=document.createElement('textarea');area.value=text;(panel.open?panel:view.open?view:document.body).append(area);area.select();if(document.execCommand('copy')){area.remove();notify('已复制')}else notify('请手动复制所选内容')}
 }
-function openDetail(id,from,compareId){
+// References fill the work area only. Keep the real header available and the underlying list inert.
+const refExit=document.createElement('button');
+refExit.id='refExit';refExit.className='btn primary';refExit.type='button';
+refExit.innerHTML=ic('ChevronLeft',18)+'<span>返回图库</span>';
+refExit.onclick=()=>view.close();
+$('.top-actions').append(refExit);
+function showDetailLayer(a){
+ const ref=a.type==='ref';
+ // A gallery opened from the assistant may contain both references and HDRIs.
+ if(view.open&&view.matches(':modal')===ref)view.close();
+ main.inert=ref;
+ if(ref){
+  const q=new URLSearchParams(location.hash.split('?')[1]);
+  const dest=page==='atlas'?(q.has('title')?'图集':q.has('author')?'年表':'图库'):
+   ({home:'首页',search:'搜索',saved:'我的空间',desk:'参考板',hdri:'素材库',tools:'工具箱'})[page]||'上一页';
+  $('span',refExit).textContent='返回'+dest;
+  refExit.title='退出看图，返回'+(dest==='搜索'?'搜索结果':dest)+'（Esc）';
+  refExit.setAttribute('aria-label',refExit.title);
+  if(!view.open)view.show();
+ }else if(!view.open)view.showModal();
+ view.scrollTop=0;FloatTY.sync()
+}
+function leaveImageFor(target){
+ if(target===location.hash||target===history.state?.home){view.close();return}
+ Trail.go(target)
+}
+document.querySelector('body>header').addEventListener('click',ev=>{
+ const link=ev.target.closest('a[href^="#"]');
+ if(!link||!view.open||detail?.type!=='ref'||ev.defaultPrevented||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey||ev.button!==0)return;
+ ev.preventDefault();leaveImageFor(link.hash)
+});
+window.addEventListener('keydown',ev=>{
+ if(ev.key!=='Escape'||ev.defaultPrevented||ev.isComposing||!view.open||view.matches(':modal')||panel.open||companionInFront())return;
+ ev.preventDefault();
+ // Keep the same cancel sequence as a modal dialog: leave the active tool before closing.
+ if(view.requestClose)view.requestClose();
+ else if(view.dispatchEvent(new Event('cancel',{cancelable:true})))view.close()
+});
+function openDetail(id,from,compareId,continuation=null){
  const a=item(id);if(!a||isDeleted(a))return;
  if(from){sequence=from.filter(x=>x.type!=='tool').map(x=>x.id);if(!sequence.includes(a.id))sequence=[a.id]}
  if(panel.open)panel.close();
  cleanupViewer();cleanupViewer=()=>{};detail=a;detail.rev=state.rev;detail.compareId=compareId;mark(a);
  view.className=a.type==='tool'?'toolview':'assetview';
- if(a.type==='tool')showTool(a);else showAsset(a);
- if(!view.open)view.showModal();view.scrollTop=0;
+ if(a.type==='tool')showTool(a);else if(a.type==='ref'&&continuation)cleanupViewer=referenceStudio(a,continuation.pane,continuation);else showAsset(a);
+ showDetailLayer(a);
 }
-function step(n){if(sequence.length>1)openDetail(sequence[(sequence.indexOf(detail.id)+n+sequence.length)%sequence.length])}
+function step(n){
+ if(sequence.length<2||!detail)return;
+ const next=sequence[(sequence.indexOf(detail.id)+n+sequence.length)%sequence.length];
+ const keep=view.classList.contains('refStudio')?view.studyView?.():null;
+ openDetail(next,undefined,undefined,keep)
+}
 view.addEventListener('close',()=>{
  // A hash change can reopen this dialog before its queued close event runs.
  if(view.open)return;
+ main.inert=false;
+ if(page==='home'&&detail?.type==='ref'&&main.querySelector('.tyFocus .fxThumb[data-id="'+CSS.escape(String(detail.id))+'"]'))focusStudy.id=detail.id;
  cleanupViewer();cleanupViewer=()=>{};detail=null;
  if(location.hash.startsWith('#hdri?light='))history.replaceState(null,'','#hdri');
  Trail.exit();
@@ -58,7 +237,7 @@ view.addEventListener('close',()=>{
 });
 function showTool(a){
  const pin=pins.includes(a.id);
- view.innerHTML=`<div class="phead"><div class="actions">${glyph(a)}<h2>${a.title}</h2></div><div class="actions">${button('Pin','pin',pin?'移出常用':'添加至常用',a.id,'plain pin '+(pin?'on':''))}${fav(a)}${closeBtn()}</div></div>
+ view.innerHTML=`<div class="phead"><div class="actions">${glyph(a)}<h2>${a.title}</h2></div><div class="actions">${FloatTY.switches(true)}${button('Pin','pin',pin?'移出常用':'添加至常用',a.id,'plain pin '+(pin?'on':''))}${fav(a)}${closeBtn()}</div></div>
  <div class="pbody"><p>${a.desc}</p>
  ${a.warn?`<div class="warn">${ic('CircleAlert',18)}${a.warn}</div>`:''}
  <ol>${a.steps.map(t=>`<li>${t}</li>`).join('')}</ol>
@@ -499,7 +678,7 @@ function renderPaint(src,rgb,lut,mode,stops,clipping,paint){
   const r=lut[src[p]],g=lut[src[p+1]],b=lut[src[p+2]],v=paintGray(r,g,b);
   rgb[p+3]=src[p+3];
   if(clipping&&(v===0||v===255)){rgb[p]=v===0?40:255;rgb[p+1]=v===0?109:48;rgb[p+2]=v===0?255:64;continue}
-  if(mode===0&&paint.studyView&&paint.studyView<=2){
+  if(mode===0&&(paint.studyView===1||paint.studyView===2&&paint.accent)){
    const accent=paint.studyView===2&&studyAccent(r,g,b,paint.accent);
    const gray=paint.studyView===1?studyValue(v,paint.lo,paint.hi):v;
    rgb[p]=accent?r:gray;rgb[p+1]=accent?g:gray;rgb[p+2]=accent?b:gray;continue
@@ -643,7 +822,9 @@ function studyAccent(r,g,b,accent){
  const hi=Math.max(r,g,b),ch=hi-Math.min(r,g,b);
  if(ch<accent.minChroma)return false;
  const d=Math.abs(studyHue(r,g,b,hi,ch)-accent.hue);
- return d<22||d>338
+ const range=accent.range??22;
+ if(accent.sat!=null&&ch*100<hi*accent.sat)return false;
+ return d<range||d>360-range
 }
 function studyDesign(pixels,lut){
  const bins=new Float64Array(36),count=new Uint32Array(36),peak=new Uint32Array(36);
@@ -684,12 +865,12 @@ function studyColorName(hue){
 }
 
 function showAsset(a){
- if(a.type==='ref'){cleanupViewer=referenceStudio(a);return}
+ if(a.type==='ref'){cleanupViewer=TY.viewer(a);return}
  const src=assetUrl(a),pano=a.type==='hdri';
  const lab=pano&&(!a.custom||a.hasLight);
  const related=all().filter(b=>b.type===a.type&&b.id!==a.id).map(b=>[b,b.tags.filter(t=>a.tags.includes(t)).length]).sort((a,b)=>b[1]-a[1]).slice(0,3);
  view.innerHTML=`<div class="phead"><div class="actions">${ic(pano?'Globe':'Images',18)}<span>${typeText(a)}</span>${sequence.length>1?`<em>${sequence.indexOf(a.id)+1} / ${sequence.length}</em>`:''}</div>
- <div class="actions">${lab?button('PanelsTopLeft','pinLight','将白球试光加入对照台'):''}${lab&&sequence.length>1?button('ChevronLeft','prev','前一个环境光')+button('ChevronRight','next','后一个环境光'):''}${fav(a)}${button('Pencil','edit','编辑信息')}${button('Trash2','remove','移至回收站')}${closeBtn()}</div></div>
+ <div class="actions">${FloatTY.switches(true)}${lab?button('PanelsTopLeft','pinLight','将白球试光加入对照台'):''}${lab&&sequence.length>1?button('ChevronLeft','prev','前一个环境光')+button('ChevronRight','next','后一个环境光'):''}${fav(a)}${button('Pencil','edit','编辑信息')}${button('Trash2','remove','移至回收站')}${closeBtn()}</div></div>
  <div class="viewergrid"><div class="visual"><div class="stage" ${lab?"hidden":""}><div class="viewport"><img id="big" alt="${e(a.title)}" style="transform:rotate(${a.turn||0}deg)">${pano?'<canvas hidden aria-label="拖动旋转全景"></canvas>':''}
  ${sequence.length>1?button('ChevronLeft','prev','上一项','','plain back')+button('ChevronRight','next','下一项','','plain forward'):''}</div>
  <div class="stageControls actions">${pano?`<button class="btn" id="mode">${ic('Globe',16)}360° 预览</button><label class="actions adjust">曝光 <input id="expose" type="range" min="-2" max="2" value="0" step=".1"><output id="ev">0.0</output></label><button id="resetPano" class="plain" aria-label="重置视角" title="重置视角">${ic('RotateCcw',16)}</button>`:`${button('ZoomOut','zoom','缩小','-1')}<span id="scale">100%</span>${button('ZoomIn','zoom','放大','1')}${button('RotateCw','rotate','旋转预览')}${button('Save','saveTurn','保存旋转')}&nbsp;${button('Maximize','fit','适应窗口')}`}</div></div>
@@ -755,24 +936,30 @@ async function refresh(initial=false){
  try{
   let data;
   if(!online){db=db||await openDb();data=await transact()}
-  if(initial||state.rev<data.rev){state=data;const prior=Trail.desired();render();if(prior)Trail.restore(prior);if(!initial)notify('资料库已更新')}
+  if(initial||state.rev<data.rev){state=data;FloatTY.library();const prior=Trail.desired();render();if(prior)Trail.restore(prior);if(!initial)notify('资料库已更新')}
  }catch(err){notify(err.message||'无法访问本地存储。')}
 }
-async function service(){throw Error('网页版仅使用浏览器存储。')}
+async function service(){throw Error('网页版使用浏览器存储。')}
 const emit=()=>channel?.postMessage(state.rev);
-async function editData(change){
+async function editData(change,record=true){
+ const was=item(change.id);
  const rev=detail?.id===change.id?detail.rev:state.rev;
  state=online?await service('edit',JSON.stringify({...change,rev})):await transact(s=>{
   if(s.rev!==rev)throw Error('已有新内容，请重新打开条目后编辑。');
   const {id,...data}=change;s.changes[id]={...s.changes[id],...data};
  });
- if(detail?.id===change.id)detail.rev=state.rev;emit();
+ if(detail?.id===change.id)detail.rev=state.rev;if(was?.type==='hdri')FloatTY.library();emit();
+ if(record&&was){
+  const prev={id:change.id};for(const k of Object.keys(change))if(k!=='id')prev[k]=was[k]??(k==='turn'?0:k==='removed'?false:k==='tags'?[]:'');
+  const restore=async v=>{await editData(v,false);if(view.open&&detail?.id===v.id){if(v.removed)view.close();else openDetail(v.id)}render();if(panel.open)panel.close()};
+  HistoryTY.push('资料更改',()=>restore(prev),()=>restore(change),'shelf')
+ }
 }
 function settings(){
- const bin=all(true).filter(isDeleted);
+ const bin=[...all(true).filter(isDeleted),...Boards.trash()];
  pop(panelHead('工作台设置','Settings')+`<div class="pbody">
  <div class="status"><div><strong>${online?'本机资料库':'浏览器资料库'}</strong><p>${state.imports.filter(a=>!isDeleted(a)).length} 个导入文件 · ${bin.length} 个已移除条目</p></div><button class="btn" data-action="refresh">${ic('RefreshCw',16)}刷新</button></div>
- <p class="hint">导入、收藏与编辑仅保存在当前浏览器。清除网站数据会移除这些内容。参考图版权归原作者所有，使用前请核对授权。</p>
+ <p class="hint">导入、收藏、参考板和笔记仅保存在当前浏览器。清除网站数据前请导出需要保留的内容。图片版权归原权利人所有。</p>
  <label>脚本解压目录<input id="folder" maxlength="220" value="${e(prefs.folder)}"></label>
  <p class="hint">用于生成 Maya 脚本运行命令，请填写脚本所在的实际文件夹。</p>
  <label class="check"><input type="checkbox" id="compact" ${prefs.compact?'checked':''}>紧凑布局</label>
@@ -781,8 +968,8 @@ function settings(){
  <div class="actions bottom"><a class="textbtn" target="_blank" rel="noopener" href="/">打开首页 ${ic('ExternalLink',14)}</a><button class="more" data-action="clearRecent">清空最近查看</button></div></div>`)
 }
 function bin(){
- const removed=all(true).filter(isDeleted);pop(panelHead('回收站','Trash2')+'<div class="pbody"><p>移除仅隐藏条目，恢复后会重新显示。</p>'+
- (removed.map(a=>`<div class="cmd"><span>${e(a.title)}</span><button class="textbtn" data-action="restore" data-id="${a.id}">${ic('Undo2',16)}恢复</button></div>`).join('')||'<div class="empty">回收站为空</div>')+'<button class="btn bottom" data-action="settings">返回设置</button></div>')
+ const removed=all(true).filter(isDeleted),desks=Boards.trash();pop(panelHead('回收站','Trash2')+'<div class="pbody"><p>移除仅隐藏条目，恢复后会重新显示。</p>'+
+ (desks.map(d=>`<div class="cmd"><span>参考板 · ${e(d.name)}（${d.nodes.length} 项）</span><button class="textbtn" data-action="restoreDesk" data-id="${d.id}">${ic('Undo2',16)}恢复</button></div>`).join('')+removed.map(a=>`<div class="cmd"><span>${e(a.title)}</span><button class="textbtn" data-action="restore" data-id="${a.id}">${ic('Undo2',16)}恢复</button></div>`).join('')||'<div class="empty">回收站为空</div>')+'<button class="btn bottom" data-action="settings">返回设置</button></div>')
 }
 function editPanel(){
  pop(panelHead('编辑资料','Pencil')+`<div class="pbody"><label>名称<input id="editTitle" maxlength="80" value="${e(detail.title)}"></label><label>标签<input id="editTags" value="${e(detail.tags.join('，'))}"></label><p class="hint">多个标签用逗号或空格分开。</p><div class="actions bottom"><button class="btn primary" data-action="editSave">保存更改</button></div></div>`)
@@ -891,7 +1078,7 @@ function uploader(){
  <label class="drop" id="drop">${ic('ImagePlus',32)}<strong>点击选择或拖放文件</strong><span>JPG、PNG、WebP${online?'、EXR、HDR':''} · 每个文件最大 100 MB</span><input type="file" multiple id="uploads" accept="image/png,image/jpeg,image/webp${online?',.hdr,.exr':''}"></label>
  <div class="tyReviewNotice">${ic('Eye',16)}<span>选图时只在本机检查文件名、已撤下文件指纹和重复分隔线。请留意甲方批注、内部截图及未发布素材。</span></div>
  <div id="tyRisk" role="alert" hidden></div><div id="selection" aria-live="polite"></div><div id="tyContact" hidden></div><label>标签<input id="inTags" placeholder="留空可自动标记色调、明暗与画幅"></label>
- <p class="hint">${online?'保存在本机资料库。HDR、EXR 会自动归入环境光。':'保存在本浏览器。导入 HDR 或 EXR 请打开本机服务版。'}相同文件会自动跳过。</p>
+ <p class="hint">${online?'保存在本机资料库。HDR、EXR 会自动归入环境光。':'保存在本浏览器。'}相同文件会自动跳过。</p>
  <div class="actions bottom"><button id="submitImport" class="btn primary" disabled>${ic('Plus',16)}确认导入</button><button class="btn" data-action="close">取消</button></div><div id="progress" role="status"></div></div>`,'tyImport');
  let picked=[];
  const drop=$('#drop'),submit=$('#submitImport'),progress=$('#progress'),sel=$('#selection');
@@ -917,10 +1104,7 @@ function uploader(){
     if(!hdr){const img=await createImageBitmap(file);dim=[img.width,img.height];
      if(!fileTags.length||fileTags.length===1&&type==='file')fileTags.push(...autoTags(img));
      img.close();fileTags.push('本机待核')}
-    if(online){
-     const params=new URLSearchParams({title,file:file.name,dim:dim.join('x'),type});for(const t of fileTags)params.append('tag',t);
-     state=await service('import?'+params.toString(),file);
-    }else{
+    {
      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join(''),id='l'+hash.slice(0,24);
      if(await tyBlockedFingerprint(hash))throw Error('命中已撤下的项目文件，拒绝导入。');
      state=await transact((s,st)=>{
@@ -931,7 +1115,7 @@ function uploader(){
     done++;last=type;emit();
    }catch(err){fail.push(file.name+' · '+err.message)}
   }
-  render();
+  if(done)FloatTY.library();render();
   if(done){const link=last==='ref'?'atlas?scope=本机导入':'hdri';if(page===link){pickedTags.clear();sort='最新导入';group='全部';render()}if(!fail.length){if(panel.open&&panel.contains(submit)){panel.close();location.hash='#'+link}notify('已导入 '+done+' 个文件，仅保存在本机。');return}}
   progress.textContent='成功 '+done+' 个，跳过 '+fail.length+' 个\n'+fail.join('\n');if(panel.contains(submit))lock(false);
  }
@@ -954,7 +1138,13 @@ document.addEventListener('click',async event=>{
   break
  }
  case 'open':openDetail(id,b.closest('.hero')?deck:current.filter(x=>x.type===item(id)?.type));break;
- case 'hit':openDetail(id,$('#query').value?search($('#query').value):ids(recent));break;
+ case 'studioHome':Trail.go('#atlas?'+new URLSearchParams({author:id,view:'all'}),true);break;
+ case 'hit':{
+  const q=$('#query').value.trim();
+  if(q&&item(id)?.type!=='tool')runQuery();
+  else openDetail(id,q?search(q):ids(recent));
+  break
+ }
  case 'related':openDetail(id,all().filter(x=>x.type===detail.type));break;
  case 'pinLight':{const surface=$('#study:not([hidden]) .canvases>div>canvas',view);if(surface)ATYBoard.snapshot(detail.title+' · '+$('#rot',view).value+'°',surface);else ATYBoard.add(detail.id);break}
  case 'like':like(id);break;
@@ -997,28 +1187,46 @@ document.addEventListener('click',async event=>{
  const id=detail.id;await editData({id,title,tags:tagsOf($('#editTags').value)});panel.close();render();openDetail(id);notify('名称和标签已保存');break}
  case 'remove':pop(panelHead('移至回收站','Trash2')+`<div class="pbody"><p>移除「${e(detail.title)}」后可在设置中恢复。仅从当前浏览器移除，其他访客不受影响。</p><div class="bottom actions"><button class="btn" data-action="close">取消</button><button class="btn danger" data-action="confirmRemove">移至回收站</button></div></div>`);break;
  case 'confirmRemove':await editData({id:detail.id,removed:true});panel.close();view.close();render();notify('已移至回收站');break;
+ case 'restoreDesk':Boards.recover(id);bin();break;
  case 'restore':await editData({id:item(id).id,removed:false});bin();render();notify('已恢复');break;
  }
  }catch(err){notify(err.message||'操作没有完成，请重试')}
 });
 document.addEventListener('change',ev=>{if(ev.target.id==='sort'){sort=ev.target.value;library()}});
 document.addEventListener('keydown',ev=>{
- if(ev.defaultPrevented||ev.isComposing||ev.target.closest('.compareBoard'))return;
- if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k'){ev.preventDefault();if(!panel.open&&!view.open)searchPanel();return}
+ if(ev.defaultPrevented||ev.isComposing||companionInFront()||ev.target.closest('.compareBoard,.tyFloat')||ev.ctrlKey&&ev.key.toLowerCase()==='z')return;
+ if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k'){ev.preventDefault();if(!panel.open&&(!view.open||detail?.type==='ref'))searchPanel();return}
  if(ev.target.matches('input,textarea,select')||panel.open)return;
- if(view.open&&detail?.type!=='tool'){if(ev.key==='ArrowLeft')step(-1);if(ev.key==='ArrowRight')step(1)}
+ if(view.open&&detail?.type!=='tool'){if(['ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();step(ev.key==='ArrowLeft'?-1:1)}}
  else if(ev.key==='/'&&!view.open){ev.preventDefault();searchPanel()}
 });
 for(const d of [panel,view]){
  d.addEventListener('click',ev=>{if(ev.target===d){const box=d.getBoundingClientRect();if(ev.clientX<box.left||ev.clientX>box.right||ev.clientY<box.top||ev.clientY>box.bottom)d.close()}});
  d.addEventListener('close',()=>{d.querySelector('.toast')?.remove()})
 }
+// Keep edit shortcuts and clipboard files out of the board behind the assistant.
+// The last bounce is pointer-transparent. Resume editing at handover, not removal.
+function companionInFront(){
+ return document.documentElement.classList.contains('tyDrawing')||document.getElementById('tg-tray')?.hidden===false
+}
+window.addEventListener('keydown',ev=>{
+ if(!companionInFront()||ev.isComposing)return;
+ const edit=(ev.metaKey||ev.ctrlKey)&&['a','z','y','v','x'].includes(ev.key.toLowerCase());
+ if(edit||ev.key==='Delete'||ev.key==='Backspace'){
+  ev.preventDefault();ev.stopImmediatePropagation()
+ }
+},true);
+window.addEventListener('paste',ev=>{
+ if(companionInFront()&&ev.clipboardData?.files.length){ev.preventDefault();ev.stopImmediatePropagation()}
+},true);
 window.addEventListener('hashchange',route);
 window.addEventListener('focus',()=>refresh());
-window.addEventListener('storage',ev=>{if(ev.key?.startsWith(key)&&!ev.key.startsWith(key+'study.notes.')&&ev.key!==key+'history'){Trail.save();liked=new Set(read('likes',[]));recent=read('history',[]);pins=read('pins',pins);prefs=read('options',prefs);render();Trail.restore(null===Trail.desired()?undefined:Trail.desired(),false)}});
+window.addEventListener('storage',ev=>{if(ev.key?.startsWith(key)&&['options','pins','likes'].includes(ev.key.slice(key.length))){Trail.save();liked=new Set(read('likes',[]));syncFavorites(view);recent=read('history',[]);pins=read('pins',pins);prefs=read('options',prefs);render();Trail.restore(null===Trail.desired()?undefined:Trail.desired(),false)}});
 if(channel)channel.onmessage=()=>refresh();
 function deepLink(){
  const q=new URLSearchParams(location.hash.split('?')[1]);
+ // The library can resolve a direct link just after the introduction starts.
+ if((page==='atlas'&&(q.get('help')==='1'||q.has('study')))||(page==='hdri'&&q.has('light')))window.TYYarn?.skip();
  if(page==='atlas'&&q.get('help')==='1'){
   openReferenceHelp();
   panel.addEventListener('close',()=>{if(location.hash==='#ref?help=1')history.replaceState(null,'','#ref')},{once:true});
@@ -1035,7 +1243,7 @@ function deepLink(){
  openDetail(a.id,all().filter(x=>x.type==='hdri').sort((a,b)=>rank(a)-rank(b)),q.get('compare'));
 }
 window.addEventListener('hashchange',deepLink);
-ATYBoard.init();route();refresh(true).then(deepLink);
+TY.init();ATYBoard.init();FloatTY.init();route();refresh(true).then(deepLink);
 
 // Reference workspace. All processing uses an untouched local pixel buffer.
 function glideTo(button){
@@ -1060,141 +1268,101 @@ function glideTo(button){
  ],{duration:380});
  anim.onfinish=()=>pad.remove()
 }
-function openReferenceHelp(first='start'){
- const chapters=[
-  ['start','快速上手','用一张图看懂光和色',[
-   ['找参考图','先看作品类别。图库按已有分类推荐面板，导入图按标签和纹理推测。可手选「光照分析」或「绘画分析」，只在当前浏览器记住单图选择。'],
-   ['看视觉引导','在「绘画分析」点「视觉引导」。编号和箭头给出一种读图顺序。拖动圆点，或先选一个标签再点图。部分作品有独立示例，其余由反差和局部色彩推测。热图只作视觉提示。'],
-   ['看空间关系','点「空间关系」，把三个点分别放到前景、主体与远景。色块按颜色与边缘近似推算，不能代替深度测量。点标签单看一层，再点一次恢复。全图标记在当前浏览器保存。'],
-   ['看绘画构成','点「黑白灰」查看三档明度，点「阈值」调整范围。也可以点「强调色」保留相近色相，其余转为灰度。再点一次返回彩色。面积按当前色阶采样估计，强调色独立统计。'],
-   ['比较三组配色','亮灰暗配色根据当前色阶和阈值分组，点击色块复制色号。冷暖分布只描述画面倾向。点「观察笔记」可以按图记录故事、空间与视线。'],
-   ['检查主体','打开图片，切到「黑白」看受光面和背光面。用「框选分析」框住脸部、服装或建筑，减少背景对配色和试光的干扰。'],
-   ['试一盏灯','只开环境光，观察阴影色。再开主光，横拖白球改变光向。试着关掉主光、只留补光和勾边，观察轮廓变化。'],
-   ['比较两版','点「对照」留下当前画面，改动色阶或切换渐变，再点一次。打开「对照台」，用分屏检查暗部有没有丢失层次。']
-  ],'在单图面板按问号键（Shift + /）随时打开说明。先导出想保留的参数，再切换图片。'],
-  ['tone','看明暗','先把主体和背景分开看',[
-   ['黑白与明度分区','「黑白」保留连续灰度。「明度分区」把亮度归成五档，方便看主体的明暗二分、投影形状和视觉重心。'],
-   ['调色阶','拖动直方图下的黑场、中间调和白场，也可以输入数值。灰色表示输入，橙色表示调整结果。「自动」按亮度的 1% 和 99% 分位设置黑白场。'],
-   ['查裁切','打开「显示裁切」，蓝色标出纯黑，红色标出纯白。点「分屏」拖动中线，左侧是原图。调得过重时点色阶旁的「重置」。'],
-   ['换局部','框选只改变分析范围。色阶和渐变仍作用于整张图，点「清除选区」恢复全图采样。'],
-   ['查看细节','滚轮缩放，拖动画面平移，点缩放百分比恢复适应窗口。旋转按钮每次顺时针转 90°，旁边的保存按钮记录方向。']
-  ],'试试框住一张脸，再切换黑白与明度分区，看眼窝和鼻影有没有连成一片。'],
-  ['color','配色与藏色','同样的明度，可以有不同的颜色',[
-   ['提取主色','点画面、配色块或渐变条复制 HEX。点配色块还会定位对应色标，百分比表示明度位置。调整色阶会更新配色和渐变。'],
-   ['找藏色','切到「藏色分析」，点一处阴影，比较相邻 ±8 级内的不同颜色。调高「藏色增强」方便观察。点击候选色块可以定位并复制增强前的颜色。'],
-   ['看局部色样','渐变下方的阴影色、交界色、藏色来自画面局部。点色名定位和取色，再点隐藏标记。交界色指亮暗交接处的饱和峰值，藏色可作为补光参考。'],
-   ['试渐变','方形色标与画面配色对应。局部颜色在相邻明度中也常见、且有足够空间平滑过渡时，才会加入圆点色标，最多三个。拖「保留原色」找回唇色等局部差异。']
-  ],'「黑白校验」对比映射前后同一色阶下的灰度。若亮部已经过曝，请先检查色阶。'],
-  ['light','白球试光','结合场景和暗面判断环境光',[
-   ['开关四盏灯','点白球上方的灯名，亮点表示开启，空圈表示关闭。可任意组合，全部关闭会显示黑场。开关保留参数，「还原」恢复自动估算并开启四灯。'],
-   ['环境','点「只看环境」隔离环境灯。先查全图天光线索，再参考重复投影和亮暗色差。点带定位图标的色块查看出处。用「亮暗取样」选同材质的亮面和暗面，可覆盖自动建议。点「匹配 HDR」选图，识别到天光时还会考虑户外和时段。'],
-   ['主光','打开主光，横拖白球改方位，上拖抬高光源。也可以点「定位主光」再点图中光源。0° 在正前方，±180° 在背后。光源半角越大，投影越柔。光比提高 1 EV，环境强度减半。'],
-   ['补光与勾边','补光可以给暗部加一点藏色，勾边用来分离轮廓和背景。点白球下方的灯名，再点画面或色带取色。点小色块也能直接改色，手动改环境色会退出 HDR。']
-  ],'可用《枝影落墙》练习。先点米色墙面，再点蓝紫树影。白球粗糙度为 0.5，光位由单图估算，库内 HDR 供比对。'],
-  ['save','对照与导出','把结果带到绘画和渲染软件',[
-   ['对照台','「对照」保留当前画面，「对照白球」保留当前试光。选两张并排或滑动比较。临时快照仅在当前页面保留。'],
-   ['带走参数','点「渐变参数」查看位置、HEX 和 RGB。可复制整组或保存 CSV。在 Photoshop 的渐变面板导入 GRD，再用于渐变映射调整图层。输入色阶请按参数表另设。'],
-   ['保留网页效果','GRD 保存色标，网页另有黑白两端延伸、逐像素明度锁定和原色混合。需要一致的画面时选「导出」里的「当前画面 PNG」。只要色带可选「明度渐变 PNG」。'],
-   ['复用灯光','用「复制灯光参数」记录开关、颜色、方位、光比与曝光。「灵感板 PNG」随面板导出白球与参数，或三值构成和强调色。']
-  ],'在目标场景复核色彩管理和曝光。同一盏灯在不同渲染器中的亮度可能不同。']
- ];
- const draw=key=>{
-  const [,label,title,rows,note]=chapters.find(c=>c[0]===key);
-  const body=$('.rfGuidePage',panel);body.scrollTop=0;
-  body.innerHTML=`<h3>${title}</h3><dl>${rows.map(([heading,copy])=>`<div><dt>${heading}</dt><dd>${copy}</dd></div>`).join('')}</dl><p>${ic('CircleHelp',16)}<span>${note}</span></p>`;
-  body.setAttribute('aria-label',label);
-  $$('.rfGuideNav button',panel).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.chapter===key)));
-  panel.scrollTop=0
- };
- pop(panelHead('参考图使用说明','CircleHelp')+`<div class="rfGuideContent">
-  <div class="rfGuideNav" role="group" aria-label="说明章节">${chapters.map(([id,title])=>`<button data-chapter="${id}" aria-controls="rfGuidePage">${title}</button>`).join('')}</div>
-  <section class="rfGuidePage" id="rfGuidePage" tabindex="0" aria-live="polite"></section>
-  <div class="rfGuideKeys"><b>单图快捷键</b><span><kbd>1–5</kbd> 切换视图</span><span><kbd>← →</kbd> 换图</span><span><kbd>空格</kbd> 按住看原图</span><span><kbd>滚轮</kbd> 缩放</span></div>
- </div>`,'rfGuide');
- $$('.rfGuideNav button',panel).forEach(b=>b.onclick=()=>draw(b.dataset.chapter));
- draw(first);
+function openReferenceHelp(){
+ pop(panelHead('参考图使用说明','CircleHelp')+`<div class="pbody twGuide">
+  <h3>观察</h3>
+  <p>按 B 切换黑白。按住空格暂看原图，松开恢复。点「黑白」可选连续灰度、三档、五档或四档概括。「更多」里可查看冷暖分布、饱和度、边缘强度和局部对比。框选后，配色与面积按选区统计。</p>
+  <p>点「色阶与直方图」可收起或展开，浏览器会记住你的选择。调整色阶只改变预览。在「观察」中，可试用渐变映射或查找同明度的颜色。</p>
+  <p>点「局部比较」，从 A 拖到 B，拖动端点可重新取样，拖动连线可同时移动两端。每端在原图预览上取 13 × 13 像素均值，靠近边缘时只取图内部分。Y′ 表示明度，范围为 0–255。S 表示 HSV 饱和度。可将两色送到色板，或把带读数的图片放进参考板。</p>
+  <h3>取色与标记</h3>
+  <p>点图复制原图颜色。点色块可定位并复制色值，悬停可查看明度。同明度用色的增强仅供观察。</p>
+  <h3>试光</h3>
+  <p>拖动白球调整光向。点灯名后，点画面或渐变为这盏灯取色。点「还原」恢复画面估算。框选会另算一份预览，点「采用选区灯光」才会替换当前设置。按 Ctrl + Z 撤销。每张图的手动调整单独保存。可将副本送到悬浮白球，也可将可编辑的试光模块加入参考板。</p>
+  <h3>笔记与翻图</h3>
+  <p>看图页与观察页共用笔记，关闭后可在这台设备的同一浏览器配置和网址下查看。笔记不会同步给其他访客。清除网站数据前请导出文本。有旧标记时可在「笔记」里查看并导出。按 ← / → 翻图，按 Esc 退出工具或关闭窗口。</p>
+ </div>`)
 }
-
-function referenceStudio(a){
+function referenceStudio(a,pane='art',continuation=null){
  const canMove=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
- const priorMode=view.open?$('.rfModes .active',view)?.dataset.mode:undefined;
+ const priorMode=continuation?.mode??(view.open?$('.rfModes .active',view)?.dataset.mode:undefined);
  const last=priorMode!==undefined&&canMove()?$('#rfPhoto[data-rendered]',view):null;
  Trail.enter(a.id);
- const modes=['彩色','黑白','明度分区','渐变映射','藏色分析'],names=['主光','环境','勾边','补光'];
+ const modes=['原图','连续灰度','五档明度','渐变映射','同明度用色'],names=['主光','环境','勾边','补光'];
  const colorNames={main:'画面配色',edge:'交界色',shade:'阴影色',hidden:'藏色'};
- const hdrTones=[[255,255,255],[255,244,234],[212,231,255],[224,220,255],[225,220,255],[255,234,227],[240,241,255],[255,243,230],[255,199,216],[244,246,255],[255,247,239],[245,255,254],[249,244,255],[225,235,255],[251,251,255],[166,208,255],[207,230,255],[200,223,255],[255,254,249],[189,227,255],[255,250,246],[253,253,255],[252,255,253],[232,241,255],[255,244,234],[252,254,255],[255,198,114],[203,222,255],[224,214,255],[224,214,255],[190,203,255],[255,225,185],[226,234,255],[255,255,255],[255,255,255],[255,251,250],[241,246,255],[226,240,255],[206,229,255],[245,219,255],[191,210,255],[198,234,255]];
- const controls=[
-  ['az','方位',-180,180,1,'°'],['el','高度',3,88,1,'°'],
-  ['soft','光源半角',1,55,1,'°'],['ratio','主光 / 环境',-1,6,.1,' EV'],
-  ['rim','勾边光',0,150,1,'%'],['ev','曝光',-3,3,.1,' EV'],
-  ['bounce','补光强度',0,100,1,'%'],['bounceAz','补光方位',-180,180,1,'°'],['rotation','HDR 旋转',0,360,1,'°']
- ];
+ const {controls,hdrTones}=TYLighting;
  const levels=[['black','黑场',0,254,1],['mid','中间调',.1,5,.01],['white','白场',1,255,1]];
- const related=all().filter(b=>b.type==='ref'&&b.id!==a.id).map(b=>[b,b.tags.filter(t=>a.tags.includes(t)).length]).sort((x,y)=>y[1]-x[1]).slice(0,3);
+ const visualTags=tyVisualTags(a.tags),tagSet=new Set(visualTags);
+ const related=tagSet.size?all().filter(b=>b.type==='ref'&&b.id!==a.id&&!isDeleted(b)).map(b=>[b,b.tags.filter(t=>tagSet.has(t)).length]).filter(([,n])=>n>0).sort((x,y)=>y[1]-x[1]).slice(0,3):[];
  const tool=(id,ico,title,label='')=>`<button type="button" id="${id}" title="${title}" aria-label="${title}">${ic(ico,16)}${label}</button>`;
  view.className='refStudio';
- view.innerHTML=`<div class="phead refHead"><div class="refIdentity">${ic('Images',19)}<h2>${e(a.title)}</h2>
+ view.innerHTML=`<div class="phead refHead"><div class="refIdentity"><button class="tyBack" title="返回看图" aria-label="返回看图">${ic("ChevronLeft",18)}看图</button>${ic('Images',19)}<h2>${Atlas.viewerTitle(a)}</h2>
   ${sequence.length>1?button('ChevronLeft','prev','上一张参考图')+'<em>'+(sequence.indexOf(a.id)+1)+' / '+sequence.length+'</em>'+button('ChevronRight','next','下一张参考图'):''}</div>
-  <div class="refOps"><button class="rfGuideBtn" data-action="refHelp" title="参考图使用说明" aria-label="参考图使用说明">${ic("CircleHelp",16)}<span>使用说明</span></button>${tool('rfPin','PanelsTopLeft','将当前画面加入对照台','对照')}${fav(a)}${button('Pencil','edit','编辑信息')}${button('Trash2','remove','移至回收站')}${button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id)}
+  <div class="refOps">${FloatTY.switches(true)}${HistoryTY.buttons()}<button class="rfGuideBtn" data-action="refHelp" title="参考图使用说明" aria-label="参考图使用说明">${ic("CircleHelp",16)}</button>${tool('rfPin','PanelsTopLeft','将当前画面加入对照台','对照')}${fav(a)}${button('Pencil','edit','编辑信息')}${button('Trash2','remove','移至回收站')}${button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id)}
   <button class="btn primary" id="rfExport" disabled>${ic('ArrowUpRight',17)}导出</button>${closeBtn()}</div></div>
   <div class="rfGrid">
    <div class="rfDesk">
-    <div class="rfTools"><div class="toggle rfModes">${modes.map((s,i)=>`<button data-mode="${i}" title="${s}（数字键 ${i+1}）">${s}</button>`).join('')}</div>
-     <div class="rfPair">${tool('rfSplit','PanelsTopLeft','与原图分屏对比','分屏')}${tool('rfRegion','Scan','框选分析区域','框选分析')}${tool('rfAim','Sun','定位主光','定位主光')}</div></div>
+    <div class="rfTools">
+     <div class="twModes" role="group" aria-label="画面视图">
+      <button data-mode="0" title="返回彩色画面 · 按住空格查看未调整的原图">原图</button>
+      <button data-mode="1" title="黑白与明度分档 · B">黑白</button>
+      <button data-preview="2" title="保留所选色相，其余区域显示灰度"><i class="twColor"></i>色相高亮</button>
+      <details id="twMore"><summary><span>更多</span>${ic('ChevronDown',13)}</summary><div>
+       <button data-look="temperature">冷暖分布<small>蓝冷，橙暖</small></button>
+       <button data-look="saturation">饱和度<small>越亮越鲜艳</small></button>
+       <button data-look="edge">边缘强度<small>看明暗交界</small></button>
+       <button data-look="contrast">局部对比<small>看邻近反差</small></button>
+      </div></details>
+     </div>
+     <div class="rfPair">${tool('rfSplit','PanelsTopLeft','与原图分屏对比','分屏')}${tool('rfRegion','Scan','框选区域','框选')}${tool('rfAim','Sun','定位主光','定位主光')}${tool('twProbe','Move','拖动比较两个位置的原图颜色','局部比较')}</div>
+    </div>
     <div class="rfFrame"><canvas id="rfPhoto" tabindex="0" aria-label="参考图，点击取色，滚轮缩放，拖动平移"></canvas>
      <button id="rfPreviewExit" hidden><span></span>${ic("RotateCcw",13)}</button>
-     <div class="rfPrompt" role="status">正在分析参考图…</div>
+     <div class="rfPrompt" role="status">载入中…</div>
      <button id="rfDivider" role="slider" aria-label="原图分屏位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden>${ic('Move',16)}</button>
      <div class="rfClip" hidden>黑场与白场裁切</div>
     </div>
-    <div class="rfPhotoBar"><button id="rfSample" title="点击复制所选色值"><i></i><span>点击画面取色</span></button>
-     <div class="rfPair">${tool('rfOut','ZoomOut','缩小')}<button id="rfFit" title="适应窗口">100%</button>${tool('rfIn','ZoomIn','放大')}${tool('rfTurn','RotateCw','顺时针旋转 90°')}${tool('rfSaveTurn','Save','保存旋转方向')}</div></div>
+    <div class="rfPhotoBar">
+     <div class="rfPair">${tool('rfOut','ZoomOut','缩小')}<button id="rfFit" title="适应窗口">适应</button>${tool('rfIn','ZoomIn','放大')}${tool('rfTurn','RotateCw','顺时针旋转 90°')}${tool('rfSaveTurn','Save','保存旋转方向')}</div></div>
+    <div id="twReadout" hidden></div>
+    <details class="twLevels" open><summary>${ic('SlidersHorizontal',15)}<span>色阶<span class="twHistTitle">与直方图</span></span>${ic('ChevronDown',14)}<span id="twLevelsText"></span></summary>
     <div class="rfLevels">
-     <div class="rfLine"><h3>${ic('SlidersHorizontal',16)}色阶</h3><div class="rfPair"><button id="rfShowClip" title="蓝色表示黑场裁切，红色表示白场裁切">显示裁切</button><button id="rfAuto" title="按亮度分布的 1% 和 99% 设置黑白场">自动</button>${tool('rfReset','RotateCcw','重置色阶','重置')}</div></div>
+     <div class="rfPair twLevelActions"><button id="rfShowClip" title="蓝色表示黑场裁切，红色表示白场裁切">显示裁切</button><button id="rfAuto" title="按亮度分布的 1% 和 99% 设置黑白场">自动</button>${tool('rfReset','RotateCcw','重置色阶','重置')}</div>
      <div class="rfHist"><canvas id="rfHistogram" aria-label="原始与调整后的亮度直方图"></canvas><div class="rfRail"></div>
       ${levels.map(([key,name,min,max])=>`<button class="rfHandle ${key}" role="slider" aria-label="${name}滑块" aria-valuemin="${min}" aria-valuemax="${max}" data-handle="${key}"></button>`).join('')}
      </div>
      <div class="rfNumbers">${levels.map(([key,name,min,max,step])=>`<label>${name}<input type="number" aria-label="${name}" data-level="${key}" min="${min}" max="${max}" step="${step}"></label>`).join('')}</div>
-    </div>
+    </div></details>
    </div>
    <div class="rfAside">
-    ${Atlas.source(a)}
-    <section class="rfStudy" hidden>
-     <div class="rfClassify"><span id="rfClass"></span><button id="rfDefault" title="恢复这张图的推荐面板" hidden>${ic('RotateCcw',13)}恢复自动</button></div>
-     <div class="rfStudyTabs" role="group" aria-label="分析方式">
-      <button data-study="light">${ic('Aperture',16)}光照分析</button>
-      <button data-study="art">${ic('Paintbrush',16)}绘画分析</button>
+    <div class="rfPinned">
+     ${Atlas.source(a)}
+     <div class="rfStudyTabs" role="group" hidden aria-label="参考图工具">
+      <button data-study="art">${ic('Layers',16)}观察</button>
+      <button data-study="light">${ic('Sun',16)}试光</button>
+      <button data-study="note">${ic('FileText',16)}笔记</button>
      </div>
-     <div id="rfIllum">
-      <div class="rfLine"><h3>${ic('SunMedium',16)}环境光参考</h3><button id="rfSolo" title="只开环境灯，再按恢复原来的开关组合">${ic('Eye',15)}<span>只看环境</span></button></div>
-      <div class="rfSamples">
-       <button id="rfAmbientChip"><i></i><span><b></b><small></small></span>${ic('Scan',14)}</button>
-       <button id="rfShadowChip"><i></i><span><b></b><small></small></span>${ic('Scan',14)}</button>
-      </div>
-      <p class="rfStudyNote" id="rfSceneHint"></p>
+     <section class="rfColors" hidden><div class="rfLine"><h3 title="按明度取色">${ic('Palette',16)}画面配色</h3><div class="rfPair"><button id="rfCopyPal" title="复制整组 HEX 色值">${ic('Copy',14)}复制</button><button id="twPal">${ic('Plus',14)}存为色板</button></div></div>
+     <div id="rfPal"></div>
+     </section>
+    </div>
+    <section class="rfStudy" hidden>
+     <div id="lkNotebook" hidden>
+      <div class="lkNoteHeader"><b>我的笔记</b><button id="lkExport">${ic('Download',14)}导出文本</button></div>
+      <textarea id="lkFree" rows="10" spellcheck="false" aria-label="个人笔记" aria-describedby="twNoteScope" placeholder="记下你想留住的细节…"></textarea>
+      <div class="twHelp" id="twNoteScope">自动保存在本机浏览器，关闭后仍保留。<br>不会同步给其他访客。清除网站数据前请导出。</div>
+      <div id="lkPast" hidden><small>旧版标记</small></div>
      </div>
      <div id="rfDesign" hidden>
-      <div class="rfLine"><h3>${ic('Layers',16)}画面分析</h3><button id="rfDesignCopy" title="复制当前绘画分析和标记位置">${ic('Copy',14)}复制分析</button></div>
-      <div class="lookTools" role="group" aria-label="在大图上查看">
-       <button data-look="eye"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="5" cy="14" r="2.6"/><circle cx="16" cy="5" r="2.6"/><circle cx="17" cy="17" r="2.6"/><path d="M6 11Q8 6 13 5m4 3q2 3 1 6"/></svg>视觉引导</button>
-       <button data-look="space"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 6.5 11 2l9 4.5L11 11Z M2 11l9 4.5 9-4.5M2 15.5l9 4.5 9-4.5"/></svg>空间关系</button>
-       <button data-preview="1" title="将画面归纳为三档明度"><canvas width="376" height="254" hidden></canvas><i class="lkBW"></i>黑白灰</button>
-       <button data-look="temperature" title="蓝色为偏冷，橙色为偏暖"><i class="lkTemp"></i>冷暖分布</button>
-       <button data-look="saturation"><i class="lkSat"></i>饱和度</button>
-       <button data-preview="2" title="强调色分布"><canvas width="376" height="254" hidden></canvas><i class="lkAccent"></i>强调色</button>
+      <div class="twHeading"><b id="twTitle">明度</b><span id="twScope"></span></div>
+      <div class="twBands" id="twBands">
+       <button id="twMono">连续</button><button data-preview="1">三档</button>
+       <button data-mode="2">五档</button><button data-look="shape" title="平滑细节并概括为四档明度">概括</button>
       </div>
-      <div class="lookInspector" id="lkInspector" hidden>
-       <div id="lkHeader"><b id="lkTitle"></b><span id="lkStatus"></span><button id="lkUndo" title="恢复当前图的建议点位">${ic('RotateCcw',13)}还原</button></div>
-       <div id="lkStops" aria-label="分析点位"></div>
-       <div id="lkMini"></div>
-       <p id="lkText"></p>
-       <div class="lkOption" id="lkMapControls">
-        <button type="button" id="lkHeat" aria-pressed="false">显示重心热图</button>
-        <label id="lkFade">分层浓度<input type="range" value="100" min="0" max="180" step="5" aria-label="分层浓度"></label>
-        <span id="lkHint"></span>
-       </div>
+      <div id="lkInspector" hidden>
+       <div id="lkHeader"><b id="lkTitle"></b><span id="lkStatus"></span></div>
+       <div id="lkMini"></div><p id="lkText"></p>
       </div>
-      <div class="rfAreaTitle"><b>亮灰暗配色</b><small id="rfAreaLabel"></small><button type="button" id="lkAdjust" aria-controls="lkLevels" aria-expanded="false" title="手动调整暗面和亮面的范围">${ic('SlidersHorizontal',13)}阈值</button></div>
+      <div id="twThree"><div class="rfAreaTitle"><b>明度面积</b><small id="rfAreaLabel"></small><button type="button" id="lkAdjust" aria-controls="lkLevels" aria-expanded="false">${ic('SlidersHorizontal',13)}阈值</button></div>
       <div id="lkLevels" hidden>
        <label>暗部上限<input id="lkLo" type="range" min="1" max="253" aria-label="暗部上限"><output></output></label>
        <label>亮部起点<input id="lkHi" type="range" min="2" max="254" aria-label="亮部起点"><output></output></label>
@@ -1202,59 +1370,72 @@ function referenceStudio(a){
       </div>
       <div class="rfAreaBar" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="rfAreaNumbers">${['暗部','中间调','亮部'].map(t=>`<div class="lkBand"><span>${t} <b></b></span><div></div></div>`).join('')}</div>
-      <div class="rfAccentRow" hidden><button id="rfAccentChip" title="复制强调色"><i></i><span><b></b><small></small></span></button><button id="rfAccentFocus" title="高亮相近色相的区域"></button></div>
-      <p class="rfStudyNote" id="rfAccentInfo" hidden></p>
-      <div class="lkExtra"><button data-look="edge">边缘虚实</button><button data-look="shape">构图概括</button><button id="lkNote" aria-expanded="false" aria-controls="lkNotebook">${ic('Pencil',13)}观察笔记</button></div>
-      <section id="lkNotebook" hidden>
-       <div class="lkNoteHeader"><b>观察笔记</b><span>仅存当前浏览器</span><button id="lkExport">${ic('Download',13)}导出</button></div>
-       <p id="lkLearn"></p>
-       <div class="lkRoles" role="group" aria-label="研究角度">${Atlas.roles.map((r,i)=>`<button type="button" data-lkrole="${i}">${r}</button>`).join('')}</div>
-       <p id="lkRoleTip"></p>
-       <label>故事感<textarea data-lknote="story" rows="2" maxlength="3200" placeholder="哪一处细节暗示了上一刻或下一刻？"></textarea></label>
-       <label>视觉引导<textarea data-lknote="eye" rows="2" maxlength="3200" placeholder="从哪里开始，跟着什么走，最后停在哪？"></textarea></label>
-       <label>空间关系<textarea data-lknote="space" rows="2" maxlength="3200" placeholder="谁遮住了谁？哪条边融进了背景？"></textarea></label>
-      </section>
+      </div>
+      <div id="twHue" hidden>
+       <div class="twHueRow"><input id="twHueColor" type="color" aria-label="自定义高亮色"><button id="twAimColor">${ic('Pipette',15)}点图选色</button><button id="twAutoHue">自动</button></div>
+       <label>色相范围<input type="range" id="twRange" min="2" max="90" value="22"><output></output></label>
+       <label>最低饱和度<input type="range" id="twSat" min="0" max="100" value="0"><output></output></label>
+       <p class="twHelp" id="twHueLegend"></p>
+      </div>
+      <div class="twHelp" id="twLegend"></div>
+
      </div>
     </section>
 
-    <section class="rfColors"><div class="rfLine"><h3>${ic('Palette',16)}画面配色</h3><button id="rfCopyPal" title="复制整组 HEX 色值">${ic('Copy',14)}复制配色</button></div>
-     <div id="rfPal"></div>
+     <div class="rfRigSlot"><section class="rfRig">
+     <div id="twTrial" hidden><canvas width="196" height="134"></canvas><div><b>选区试光预览</b><small></small><button>采用选区灯光</button></div></div>
+     <div class="rfLine"><h3>${ic('Sun',17)}灯光预览</h3><div class="rfPair">${tool('rfRelight','RotateCcw','重置灯光','还原')}${tool('rfFull','Expand','放大灯光预览')}</div></div>
+     <div class="rfPhases" role="group" aria-label="独立灯光开关">${['环境','主光','补光','勾边'].map(n=>`<button type="button" aria-pressed="true" class="active" aria-label="${n}开关"><i aria-hidden="true"></i>${n}</button>`).join('')}</div>
+     <div class="rfSphere"><canvas id="rfBall" tabindex="0" aria-label="试光白球，横拖转方向，竖拖调高度"></canvas><span></span><small>${ic('Move',13)} </small></div>
+     <div class="rfSky"><select id="rfEnvironment" aria-label="HDR 环境选择"><option value="">环境光估算</option></select><button id="rfMatch" aria-label="匹配 HDR" disabled>${ic('Search',14)}HDR</button></div>
+     <div class="rfLights">${names.map((n,i)=>`<div><input type="color" aria-label="${n}颜色" data-light="${i}"><button data-pick="${i}" title="从参考图或渐变上取${n}颜色" aria-label="从图中取${n}颜色">${n} ${ic('Scan',14)}</button></div>`).join('')}</div>
+     <div class="rfRigParams">${controls.map(([k,n,min,max,step])=>`<label class="rfKey-${k}" ${k==="rotation"?"id=rfSpinSky hidden":""}>${n}<input type="range" data-lightkey="${k}" aria-label="${n}" min="${min}" max="${max}" step="${step}"><output></output></label>`).join('')}</div>
+     <div class="twSend"><button id="twFloatLamp">${ic('Sun',15)}送到悬浮白球</button><button id="twBoardLamp">${ic('Plus',15)}模块入板</button></div>
+     <div class="rfRigBottom"><button id="rfPinBall" aria-label="将白球试光加入对照台">${ic('PanelsTopLeft',14)}对照白球</button><button id="rfCopyRig">${ic('Copy',14)}复制灯光参数</button></div>
+    </section></div>
+    <section class="rfPaletteTools" aria-label="配色与渐变" hidden>
+     <div id="twRamp">
+     <div class="twBands twEffects" role="group" aria-label="配色预览">
+      <button data-mode="4" title="在画面上点选，查看明度相近的颜色">同明度用色</button>
+      <button data-mode="3" title="把画面明度映射到下方渐变">渐变映射</button>
+     </div>
      <div id="rfPigmentBox" class="rfPaintBox" hidden>
       <div class="rfLine"><h3>同明度用色 <small id="rfPeerValue"></small></h3><button id="rfCopyPeers" title="复制整组色值、RGB 和明度">${ic('Copy',14)}复制色值</button></div>
       <div id="rfPeers"></div>
-      <div class="rfPaintRow"><label title="放大细微色差，取色仍为色阶后的真实颜色">藏色增强<input id="rfGain" aria-label="藏色增强" type="range" min="1" max="5" step=".1" value="2.5"><output>2.5×</output></label><button id="rfIsolate" title="把其他明度区域转成黑白">只看同明度</button></div>
-      <p id="rfProbeHint"></p><p class="rfPaintTip">点色块定位并复制原色，增强仅用于观察。</p>
+      <div class="rfPaintRow"><label title="放大细微色差，取色仍为色阶后的真实颜色">色差增强<input id="rfGain" aria-label="色差增强" type="range" min="1" max="5" step=".1" value="1"><output>1×</output></label><button id="rfIsolate" title="把其他明度区域转成黑白">只看同明度</button></div>
+      <p id="rfProbeHint"></p>
      </div>
      <div class="rfLine"><h3>明度渐变<small id="rfExtras" title="圆点表示按需补充的过渡色" hidden></small></h3><div class="rfPair"><button id="rfStopList" title="查看位置、HEX 和 RGB，导出 Photoshop 渐变预设">${ic('SlidersHorizontal',14)}渐变参数</button><button id="rfSaveRamp" title="导出渐变贴图 PNG">${ic('Download',14)}保存渐变</button></div></div>
      <div class="rfRamp"><canvas tabindex="0" id="rfRamp" aria-label="明度渐变，点击取色，左右键调整，回车复制"></canvas><i hidden></i></div>
      <div class="rfStops" role="group" aria-label="渐变色标"></div>
      <div class="rfValues"><b id="rfLoc"></b><button id="rfHex" title="复制色标 HEX"></button><button id="rfChannels" title="复制色标 RGB"></button>
       <button id="rfCopyStops" aria-label="复制全部渐变参数" title="复制全部位置、HEX、RGB 和色阶">${ic('Copy',13)}全部</button></div>
-     <div id="rfRoles" aria-label="局部取样，点击定位并取色" hidden></div>
+     </div><div id="rfRoles" aria-label="局部取样，点击定位并取色" hidden></div>
      <div id="rfMapBar" class="rfPaintBox" hidden>
       <div class="rfPaintRow"><label title="将色阶调整后的原色混回映射。0% 为纯渐变，100% 为调整后的原图">保留原色<input id="rfKeep" type="range" aria-label="保留原色" min="0" max="100" step="1" value="0"><output>0%</output></label><button id="rfCheck" title="把映射结果转为黑白，逐像素核对当前色阶下的灰度">黑白校验</button></div>
       <p><b id="rfGrayLock">明度已锁定</b> · 对照当前色阶下的黑白图</p>
      </div>
      </section>
-     <div class="rfRigSlot"><section class="rfRig">
-     <div class="rfLine"><h3>${ic('Sun',17)}白球试光 <small id="rfSource">参考估算</small></h3><div class="rfPair">${tool('rfRelight','RotateCcw','恢复参考估算','还原')}${tool('rfFull','Expand','放大白球试光')}</div></div>
-     <div class="rfPhases" role="group" aria-label="独立灯光开关">${['环境','主光','补光','勾边'].map(n=>`<button type="button" aria-pressed="true" class="active" aria-label="${n}开关"><i aria-hidden="true"></i>${n}</button>`).join('')}</div>
-     <div class="rfSphere"><canvas id="rfBall" tabindex="0" aria-label="白球试光，横拖转方向，竖拖调高度"></canvas><span></span><small>${ic('Move',13)} 拖动调光</small></div>
-     <div class="rfSky"><select id="rfEnvironment" aria-label="HDR 环境选择"><option value="">环境光估算</option></select><button id="rfMatch" disabled>匹配 HDR</button></div>
-     <div class="rfSkyInfo"><span id="rfEnvNote"></span><button id="rfPairReset" hidden>自动</button><button id="rfPairSample" title="在参考图同一种材质上各点一次亮面和暗面">亮暗取样</button></div>
-     <div class="rfLights">${names.map((n,i)=>`<div><input type="color" aria-label="${n}颜色" data-light="${i}"><button data-pick="${i}" title="从参考图或渐变上取${n}颜色" aria-label="从图中取${n}颜色">${n} ${ic('Scan',14)}</button></div>`).join('')}</div>
-     <div class="rfRigParams">${controls.map(([k,n,min,max,step])=>`<label class="rfKey-${k}" ${k==="rotation"?"id=rfSpinSky hidden":""}>${n}<input type="range" data-lightkey="${k}" aria-label="${n}" min="${min}" max="${max}" step="${step}"><output></output></label>`).join('')}</div>
-     <div class="rfRigBottom"><button id="rfPinBall" aria-label="将白球试光加入对照台">${ic('PanelsTopLeft',14)}对照白球</button><button id="rfCopyRig">${ic('Copy',14)}复制灯光参数</button><button id="rfHelp">${ic('CircleHelp',14)}试光说明</button></div>
-    </section></div>
+    <div class="twBoardShot"><button id="twInk" hidden>显示标记</button><button id="twCapture">${ic('Plus',15)}快照入板</button></div>
     <section class="rfDetails">
-     <div class="rfLine">${button('Pencil','edit','编辑参考图')}${button('Trash2','remove','移除参考图')}<b>${e(a.ext)} · ${dims(a)} · ${bytes(a.size)}</b>${button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id)}</div>
-     <p>${e(a.sourceFile||a.file)}</p>
-     <div class="chips">${a.tags.map(t=>`<button data-action="tag" data-id="${e(t)}">${e(t)}</button>`).join('')}</div>
-     ${related.length?`<h3>相似参考图</h3><div class="related">${related.map(([r])=>`<button data-action="related" data-id="${r.id}" title="${e(r.title)}">${cover(r)}</button>`).join('')}</div>`:''}
+     <details class="tyFacts"><summary>图片信息</summary>
+       <p>${e([a.ext,dims(a),a.size?bytes(a.size):null].filter(Boolean).join(" · "))}</p><p>${e(a.sourceFile||a.file)}</p>
+       <div class="chips">${visualTags.map(t=>`<button data-action="tag" data-id="${e(t)}">${e(t)}</button>`).join("")}</div>
+     </details>
+     ${related.length?`<h3>同标签参考</h3><div class="related">${related.map(([r])=>`<button data-action="related" data-id="${r.id}" title="${e(r.title)}">${cover(r)}</button>`).join('')}</div>`:''}
     </section>
    </div>
   </div>`;
  const q=s=>$(s,view),qa=s=>$$(s,view);
+ for(const note of qa('.rfAside .axStudyNote'))note.remove();
+ const info=q('.rfAside .axSource');
+ if(info){
+  const credits=info.querySelector('details'),edit=info.querySelector('[data-ax=edit]'),link=info.querySelector('a[href]'),by=info.querySelector('.axCredit');
+  if(credits){const summary=credits.querySelector('summary');if(summary)summary.textContent='来源详情'}
+  if(edit){const holder=edit.parentElement;edit.title='编辑作品资料';edit.setAttribute('aria-label',edit.title);
+   if(edit.querySelector('svg')){edit.replaceChildren(edit.querySelector('svg'));info.firstElementChild.append(edit);if(!holder.childElementCount)holder.remove()}}
+  if(credits&&link&&by&&by.textContent.trim()==='FilmGrab'&&/film-grab|filmgrab/i.test(link.href)){link.title=link.textContent.trim();const arrow=link.querySelector('svg');link.textContent='FilmGrab';if(arrow)link.append(arrow);by.remove()}
+ }
  const photo=q('#rfPhoto'),hist=q('#rfHistogram'),ramp=q('#rfRamp'),ball=q('#rfBall'),rigBlock=q('.rfRig'),slot=q('.rfRigSlot');
  const source=document.createElement('canvas'),processed=document.createElement('canvas'),image=new Image();
  let dissolve;
@@ -1275,101 +1456,23 @@ function referenceStudio(a){
  const fromHex=s=>s.slice(1).match(/../g).map(x=>parseInt(x,16)),mix=(a,b,t)=>a.map((n,i)=>n+(b[i]-n)*t);
  const lut=new Uint8Array(256),srcHist=new Float64Array(256),dstHist=new Float64Array(256);
  let alive=true,raf=0,ready=false,moving=false,actual=false,clipping=false,mode=priorMode!==undefined?+priorMode:refGray?1:0,split=false,ratio=.5;
- let W,H,basePx,out,layout,analysis,knots=[],stops=[],paletteHex=[],swatches=[],picked=null,region=null,selecting=false,aiming=false,painting=-1,gesture=null,ballGesture=null;
+ let W,H,basePx,out,layout,analysis,knots=[],stops=[],paletteHex=[],swatches=[],region=null,selecting=false,aiming=false,painting=-1,gesture=null,ballGesture=null;
  let z=1,tx=0,ty=0,turn=Number(a.turn||0),levelsState={black:0,mid:1,white:255},manual={},manualColors={},rig=null;
- let needTone=true,needScene=true,needPhoto=true,needHist=true,needPaint=false,qualityTimer;
- const paint={keep:0,gain:2.5,check:false,probe:128,point:null,focus:-1,isolate:false,bands:null,peers:[]};
- const marker=q('.rfRamp i'),sample=q('#rfSample'),prompt=q('.rfPrompt'),controlsUI=$$('[data-lightkey]',rigBlock),lightBtns=$$('[data-pick]',rigBlock),lightSwatches=$$('[data-light]',rigBlock);
- const legend=$('.rfSphere span',rigBlock),rigSource=$('#rfSource',rigBlock);
- // Curated starting directions from the included frames: camera-relative
- // azimuth, elevation, source half angle, key/fill EV, rim %, exposure, tints.
- const guides={
- 42:[-48,62,5,3.8,62,-.2,'ffe3af','658984','ffc27e'],
- 43:[-125,24,5,2.8,86,-.15,'ffdb83','7d9778','ffdc7b'],
- 44:[142,42,31,1.65,48,.3,'fff2c8','b0a29a','fff2d8'],
- 45:[-45,60,41,1.1,12,.35,'fffaf0','a5b99f','e2ffe3'],
- 46:[67,18,19,3.55,20,-.55,'ffd5a3','636d96','ffc492'],
- 47:[-62,17,23,2.65,30,-.55,'ffda9b','7389cf','acb7ff'],
- 48:[-53,15,26,2.3,35,-.1,'ffdea8','a08891','ffa967'],
- 49:[-55,12,8,4.4,16,-.7,'ffb463','8a6254','ffb476'],
- 50:[-55,53,9,2.75,25,.2,'ffdbc1','a78ba0','ffe4bb'],
- 51:[-110,32,15,3.9,90,-.8,'ffc988','766597','ffbd64'],
- 52:[-54,41,23,2.45,58,-.05,'ffdda1','767b9e','ffaf68'],
- 53:[-34,34,35,1.8,10,-.5,'ffebd8','949fa5','e9e2dd'],
- 54:[-69,25,13,3.8,54,-.55,'ff936b','51768d','d9efff'],
- 55:[123,51,17,2.1,68,.35,'fff0da','88b1dd','fff1d5'],
- 56:[104,20,7,3.55,68,-.2,'ffb467','897058','ffe498'],
- 57:[-67,20,5,3.1,23,-.3,'ffdbb0','88766d','ffedce'],
- 58:[-46,29,8,2.2,28,.2,'ffe2c7','94b5dc','ffe5ba'],
- 59:[-47,62,5,2.9,24,.35,'fff4d9','97bcee','edfaff'],
- 60:[161,13,6,4.4,85,-.8,'ffaf5a','825c49','ffb559'],
- 61:[-58,30,38,1.45,24,.15,'fff0d4','72a599','b1d698']
- };
- function analyze(){
-  const bounds=region||{x:0,y:0,w:W,h:H},pixels=[],step=Math.max(1,Math.floor(Math.sqrt(bounds.w*bounds.h/32000)));
-  srcHist.fill(0);
-  for(let y=bounds.y;y<bounds.y+bounds.h;y+=step)for(let x=bounds.x;x<bounds.x+bounds.w;x+=step){
-   const i=(y*W+x)*4;
-   if(basePx[i+3]<40)continue;
-   const c=[basePx[i],basePx[i+1],basePx[i+2]],v=Math.round(lum(c));
-   pixels.push([v,c,(x-bounds.x)/bounds.w,(y-bounds.y)/bounds.h]);srcHist[v]++
-  }
-  if(!pixels.length)pixels.push([0,[0,0,0],.5,.5]);
-  pixels.sort((a,b)=>a[0]-b[0]);
-  const N=pixels.length,at=p=>pixels[Math.min(N-1,Math.floor(N*p))][0];
-  function average(from,to){
-   const c=[0,0,0],start=Math.floor(from*N),end=Math.min(N,Math.max(start+1,Math.ceil(to*N)));
-   for(let i=start;i<end;i++)for(let k=0;k<3;k++)c[k]+=pixels[i][1][k];
-   return c.map(x=>Math.round(x/Math.max(1,end-start)))
-  }
-  const x0=at(.7),bright=pixels.slice(Math.floor(.8*N));
-  let x=0,y=0,sum=0;
-  for(const [v,c,u,t] of bright){
-   const k=(v-x0+1)**2;
-   x+=u*k;y+=t*k;sum+=k
-  }
-  // Separate local highlights, so two differently coloured lamps do not average to gray.
-  // Wider, diffuse light keeps the global luminance centroid.
-  const gridW=20,gridH=14,energy=new Float64Array(gridW*gridH);
-  const gain=(v,u,t)=>((v-x0+1)/255)**3*(t>.9||u<.018||u>.982 ? .22 : 1);
-  for(const [v,c,u,t] of bright)energy[Math.floor(t*gridH)*gridW+Math.floor(u*gridW)]+=gain(v,u,t);
-  let peak=0,total=0,hotU=.5,hotV=.5;
-  for(let j=0;j<gridH;j++)for(let i=0;i<gridW;i++){
-   total+=energy[j*gridW+i];let w=0;
-   for(let b=Math.max(0,j-1);b<=Math.min(gridH-1,j+1);b++)
-    for(let h=Math.max(0,i-1);h<=Math.min(gridW-1,i+1);h++)w+=energy[b*gridW+h]*(i===h&&j===b?1:.66);
-   if(w>peak){peak=w;hotU=(i+.5)/gridW;hotV=(j+.5)/gridH}
-  }
-  const focus=clamp((peak/Math.max(1e-9,total)-.055)*5.8)*clamp((at(.998)-at(.7))/92);
-  let cx=0,cy=0,mass=0;
-  for(const [v,c,u,t] of bright){
-   const d=(u-hotU)**2+(t-hotV)**2,k=gain(v,u,t)*Math.exp(-d/.019);
-   cx+=u*k;cy+=t*k;mass+=k
-  }
-  const u=mass?cx/mass:hotU,t=mass?cy/mass:hotV;
-  const contrast=(at(.98)-at(.08))/255,turnRad=turn*Math.PI/180;
-  const X=(1-focus)*x/sum+focus*u-.5,Y=(1-focus)*y/sum+focus*t-.5,px=X*Math.cos(turnRad)-Y*Math.sin(turnRad),py=X*Math.sin(turnRad)+Y*Math.cos(turnRad);
-  const localTone=(opposite=false)=>{
-   let rgb=[0,0,0],weight=0;
-   for(const [v,c,i,j] of bright){
-    const d=(i-u)**2+(j-t)**2;
-    if(opposite&&((i-.5)*(u-.5)>0||d<.035||j>.91))continue;
-    const chroma=(Math.max(...c)-Math.min(...c))/255;
-    const k=(opposite?1:Math.exp(-d/.016))*(v/255)**2*(.09+chroma*chroma*8);
-    for(let h=0;h<3;h++)rgb[h]+=c[h]*k;
-    weight+=k
-   }
-   return (weight?rgb.map(n=>n/weight):average(.9,.99)).map(Math.round)
-  };
-  const sourceHue=mix(average(.89,.986),localTone(),focus).map(Math.round);
-  const otherHue=mix(average(.985,1),localTone(true),focus).map(Math.round);
-  const auto=[Math.round(clamp(px*245,-122,122)),Math.round(clamp(38-py*96,8,82)),Math.round(clamp((48-contrast*41)*(1-.50*focus),3,50)),+(1+3.4*contrast).toFixed(1),Math.round(contrast*36+focus*31),+clamp((at(.55)-125)/115,-1.1,.55).toFixed(1)];
-  const guide=!region&&!a.custom&&turn===0?guides[a.id]:null;
-  const start=guide||auto,params=Object.fromEntries(controls.slice(0,6).map(([k,,,,step],i)=>[k,step===1?Math.round(start[i]):Math.round(10*start[i])/10]));
-  analysis={pixels,at,params,guide,lightTones:guide?[average(.89,.986),null,average(.985,1)]:[sourceHue,null,otherHue]};
-  refreshEvidence();
+ let whole=null,trial=null;
+ const draft=TYLighting.draft(a.id);
+ const trialBlock=q('#twTrial'),trialBall=ATYLab.reference(q('#twTrial canvas'));
+ function saveDraft(){
+  if(!ready||!alive)return;
+  TYLighting.save(a.id,{manual,manualColors,enabled,sky:menu.value,samplePair},draft)
  }
-
+ let needTone=true,needScene=true,needPhoto=true,needHist=true,needPaint=false,qualityTimer;
+ const paint={keep:0,gain:1,check:false,probe:128,point:null,focus:-1,isolate:false,bands:null,peers:[]};
+ const marker=q('.rfRamp i'),prompt=q('.rfPrompt'),controlsUI=$$('[data-lightkey]',rigBlock),lightBtns=$$('[data-pick]',rigBlock),lightSwatches=$$('[data-light]',rigBlock);
+ const legend=$('.rfSphere span',rigBlock);
+ function analyze(){
+  analysis=TYLighting.analyze(basePx,W,H,turn,region,srcHist);
+  refreshEvidence();if(!region)whole=analysis
+ }
  function boxSize(c,cap=2){
   const s=Math.min(cap,window.devicePixelRatio||1),w=Math.max(1,Math.round(c.clientWidth*s)),h=Math.max(1,Math.round(c.clientHeight*s));
   if(w!==c.width||h!==c.height){c.width=w;c.height=h}
@@ -1379,7 +1482,9 @@ function referenceStudio(a){
   const {black,white,mid}=levelsState;
   for(let i=0;i<256;i++)lut[i]=Math.round(255*clamp((i-black)/(white-black))**(1/mid));
   dstHist.fill(0);
-  const cacheKey=[black,mid,white].join('/');
+  q('#twLevelsText').textContent=black===0&&white===255&&mid===1?'':black+' / '+mid.toFixed(2)+' / '+white;
+  q('[data-mode="0"]').textContent=q('#twLevelsText').textContent?'彩色':'原图';
+  const cacheKey=[black,mid,white,illustration].join('/');
   if(analysis.key!==cacheKey){
    const {bands,anchors}=paintPalette(analysis.pixels,lut);
    paint.bands=bands;paint.focus=-1;
@@ -1387,7 +1492,8 @@ function referenceStudio(a){
    if(illustration){
     analysis.design=studyDesign(analysis.pixels,lut);designPanel()
    }else{
-    analysis.env=studyAmbient(scene,analysis.evidence,lut);analysis.ambient=analysis.env.rgb;matchMaps()
+    const lightRef=region?whole:analysis;
+    analysis.env=studyAmbient(scene,lightRef.evidence,lut);analysis.ambient=analysis.env.rgb;matchMaps()
    }
    analysis.samples=paintSamples(analysis.evidence,lut);
    knots=paintTransitions(anchors,analysis.evidence,lut,bands).map(p=>({...p,hex:hex(p.rgb)}));
@@ -1403,9 +1509,9 @@ function referenceStudio(a){
    }));
    [...chips.children].forEach((b,i)=>{
     const c=mainStops[i];
-    b.style.setProperty('--tone',c.hex);b.textContent=c.pct+'%';
+    b.style.setProperty('--tone',c.hex);
     b.title=c.hex+' · Y′ '+c.value+' · 定位色标并复制';
-    b.setAttribute('aria-label','画面配色 '+c.pct+'% '+c.hex)
+    b.setAttribute('aria-label','明度 '+c.value+' '+c.hex)
    });
    refreshStops();
    ramp.width=256;ramp.height=1;
@@ -1417,21 +1523,29 @@ function referenceStudio(a){
   if(mode===4)syncProbes();
   showPaint();
   if(illustration){needPhoto=needHist=true;needScene=false;return}
-  const colors=analysis.lightTones.map((orig,i)=>{
-   if(i===1)return activeMap?hex(hdrTones[activeMap.id]):manualColors[1]||hex(analysis.ambient||[255,255,255]);
-   const c=orig.map(k=>lut[k]),peak=Math.max(1,...c),norm=c.map(k=>k*255/peak);
-   const hint=analysis.guide?fromHex('#'+analysis.guide[6+i]):[255,255,255];
-   return manualColors[i]||hex(mix(hint,norm,analysis.guide?.34:.94))
-  });
-  const hidden=analysis.samples.find(p=>p.type==='hidden')?.rgb;
-  colors[3]=manualColors[3]||(hidden?hex(hidden):"#FFFFFF");
-  rig={...analysis.params,bounce:hidden?12:6,bounceAz:analysis.params.az>=0?-62:62,rotation:0,...manual,colors,enabled,hdr:activeMap};
+  const estimate=(ref,env,samples)=>TYLighting.estimate(ref,env,samples,lut);
+  const ref=region?whole:analysis;
+  const base=estimate(ref,analysis.env,region?paintSamples(ref.evidence,lut):analysis.samples);
+  rig=TYLighting.compose(base,{manualColors,manual,enabled},activeMap);
+  trialBlock.hidden=!region;
+  if(region){
+   trial=estimate(analysis,studyAmbient(scene,analysis.evidence,lut),analysis.samples);
+   trialBall.draw(trial,false,[196,134]);
+   $('small',trialBlock).textContent='方位 '+trial.az+'° · 高度 '+trial.el+'° · '+trial.ratio.toFixed(1)+' EV'
+  }else trial=null;
   updateRig();needPhoto=needHist=needScene=true
  }
+ $('button',trialBlock).onclick=()=>{
+  if(!trial)return;
+  clearSky();samplePair=null;enabled=15;
+  manual=Object.fromEntries(controls.map(([k])=>[k,trial[k]]));
+  manualColors={...trial.colors};refreshEvidence();toolsState();queue('t');
+  notify('已采用选区试光 · 可撤销')
+ };
 const titles=['环境','主光','补光','勾边'];
  const hdrNames=all().filter(a=>a.type==='hdri'&&!a.custom&&hdrTones[a.id]);
- const menu=$('#rfEnvironment',rigBlock),hint=$('#rfEnvNote',rigBlock),switches=$$('.rfPhases button',rigBlock);
- let enabled=15,activeMap=null,loadingId=null,guessId=null,samplePair=null,probeStart=null,calibrating=false,request=0;
+ const menu=$('#rfEnvironment',rigBlock),switches=$$('.rfPhases button',rigBlock);
+ let enabled=15,activeMap=null,loadingId=null,guessId=null,samplePair=null,request=0;
  const litNames=()=>titles.filter((n,i)=>enabled&(1<<i)).join('、')||'全关';
  const stateMap=()=>hdrNames.find(a=>String(a.id)===menu.value);
  function matchMaps(){
@@ -1450,16 +1564,15 @@ const titles=['环境','主光','补光','勾边'];
   const order=hdrNames.slice().sort((a,b)=>dist(a)-dist(b));
   guessId=order[0]?.id;
   const keep=menu.value;
-  menu.replaceChildren(new Option('纯色环境',''),...order.map((a,i)=>new Option((i<3?'推荐 '+(i+1)+' · ':'')+a.title,String(a.id))));
+  menu.replaceChildren(new Option('画面环境色',''),...hdrNames.map(a=>new Option(a.title,String(a.id))));
   menu.value=keep||'';
   $('#rfMatch',rigBlock).disabled=guessId==null;
-  $('#rfMatch',rigBlock).title='按场景和色调匹配 HDR · '+(order[0]?.title||'暂不可用')
+  $('#rfMatch',rigBlock).title=guessId==null?'素材库中暂无可用的 HDR 环境光':'按画面色调在素材库中查找 HDR'
  }
  function skyStatus(){
-  const current=stateMap(),name=current?.title;
-  hint.textContent=loadingId!==null?'正在载入 '+name+'…':activeMap?'HDR · '+name+'　'+rig.rotation+'°':manualColors[1]?'手动环境 · '+rig.colors[1]:analysis.env.name+' · '+rig.colors[1];
+  if(menu.options[0])menu.options[0].textContent=manualColors[1]?'手选环境色':samplePair?'取样环境色':'画面环境色';
+  menu.setAttribute('aria-busy',String(loadingId!==null));
   $('#rfSpinSky',rigBlock).hidden=!activeMap;
-  $('#rfPairReset',rigBlock).hidden=!(samplePair||manualColors[1]||activeMap||loadingId!==null);
   lightSwatches[1].title=activeMap?'HDR 综合色 · 手动选色可切回纯色照明':'环境色 '+rig.colors[1];
   switches.forEach((button,i)=>{
    const on=!!(enabled&(1<<i));
@@ -1467,7 +1580,7 @@ const titles=['环境','主光','补光','勾边'];
    button.title=(on?'关闭':'开启')+titles[i]+' · 其他灯光保持不变';
    lightSwatches[[1,0,3,2][i]].parentElement.classList.toggle('rfLightOff',!on)
   });
-  $('#rfMatch',rigBlock).textContent=activeMap?'重新匹配':'匹配 HDR'
+
  }
  function clearSky(){
   request++;activeMap=null;loadingId=null;menu.value='';
@@ -1476,7 +1589,7 @@ const titles=['环境','主光','补光','勾边'];
  async function chooseSky(){
   if(!ready)return;
   const asset=stateMap(),seq=++request;
-  activeMap=null;if(!asset){delete manualColors[1];matchMaps()}loadingId=asset?.id??null;queue('t');
+  activeMap=null;if(!asset){delete manualColors[1];if(analysis.env)matchMaps()}loadingId=asset?.id??null;queue('t');
   if(!asset)return;
   try{
    const map=await ATYLab.load(asset.id);
@@ -1484,53 +1597,33 @@ const titles=['环境','主光','补光','勾边'];
    activeMap=map;loadingId=null;queue('t')
   }catch(err){
    if(seq!==request||!alive)return;
-   clearSky();notify('HDR 加载失败，已恢复纯色环境');queue('t')
+   clearSky();notify('HDR 加载失败，已恢复画面环境色');queue('t')
   }
  }
  menu.onchange=chooseSky;
  $('#rfMatch',rigBlock).onclick=()=>{if(guessId==null)return;menu.value=String(guessId);chooseSky()};
  switches.forEach((button,k)=>button.onclick=()=>{
   if(!ready)return;
-  soloMask=null;enabled^=1<<k;
+  enabled^=1<<k;
   rig.enabled=enabled;updateRig();queue('s')
  });
- const pairButton=$('#rfPairSample',rigBlock);
- function cancelPair(){calibrating=false;probeStart=null;press(pairButton,false)}
- pairButton.onclick=()=>{
-  if(!ready)return;
-  if(panel.open)panel.close();
-  if(calibrating)cancelPair();
-  else{
-   if(mode!==0)setMode(0);
-   paint.locate=null;syncRoles();calibrating=true;probeStart=null;press(pairButton,true);selecting=aiming=false;painting=-1;
-   if(narrow.matches)photo.scrollIntoView({block:'center'})
-  }
-  toolsState();queue('p')
- };
  function resetPair(){
-  cancelPair();samplePair=null;delete manualColors[1];clearSky();
+  samplePair=null;delete manualColors[1];clearSky();
   refreshEvidence();toolsState();queue('t')
- }
- $('#rfPairReset',rigBlock).onclick=resetPair;
- function pairAt(p){
-  if(region&&(p.x<region.x||p.y<region.y||p.x>=region.x+region.w||p.y>=region.y+region.h)){notify('请在选区内取样');return}
-  if(basePx[(p.y*W+p.x)*4+3]<128){notify('请点选非透明区域');return}
-  if(!probeStart){probeStart=p;toolsState();queue('p');return}
-  const trial=[probeStart,p],result=measure(trial);
-  if(!result.paired){notify('两处明暗差太小，请再点一处明度不同的位置');return}
-  samplePair=trial;cancelPair();clearSky();delete manualColors[1];delete manualColors[3];
-  refreshEvidence(result);toolsState();queue('t');notify('明暗取样已更新环境色与过渡色')
  }
  function measure(pair){
   return paintEvidence(basePx,W,H,region||{x:0,y:0,w:W,h:H},pair)
  }
- function refreshEvidence(result=measure(samplePair)){
+ function refreshEvidence(result=measure(region?null:samplePair)){
+  if(region&&whole){
+   whole.evidence=paintEvidence(basePx,W,H,{x:0,y:0,w:W,h:H},samplePair);whole.key=null
+  }
   analysis.evidence=result;analysis.key=null;paint.locate=null
  }
  function markEvidence(ctx,cx,cy,theta,scale,s){
   if(actual||paint.check||gesture?.kind==='region')return;
-  const sample=paint.locate,paired=calibrating?null:analysis.evidence.paired;
-  const points=calibrating?[probeStart]:sample?[sample.dark,sample.lit,sample.p]:paired?[paired.dark,paired.lit]:[];
+  const sample=paint.locate,paired=analysis.evidence.paired;
+  const points=sample?[sample.dark,sample.lit,sample.p]:paired?[paired.dark,paired.lit]:[];
   if(!points.some(Boolean))return;
   ctx.save();ctx.translate(cx,cy);ctx.rotate(theta);ctx.scale(scale,scale);ctx.translate(.5-W/2,.5-H/2);
   const unit=s/scale;
@@ -1541,7 +1634,7 @@ const titles=['环境','主光','补光','勾边'];
   points.forEach((p,i)=>{
    if(!p||p===sample?.p&&i<2)return;
    ctx.beginPath();ctx.arc(p.x,p.y,(i===2?8:5)*unit,0,Math.PI*2);
-   ctx.lineWidth=4*unit;ctx.strokeStyle='#111b';ctx.stroke();ctx.lineWidth=2*unit;ctx.strokeStyle=i===2?'#ff945b':'white';ctx.stroke()
+   ctx.lineWidth=4*unit;ctx.strokeStyle='#111b';ctx.stroke();ctx.lineWidth=2*unit;ctx.strokeStyle=i===2?'#a7c1ab':'white';ctx.stroke()
   });
   ctx.restore()
  }
@@ -1556,10 +1649,10 @@ const titles=['环境','主光','补光','勾边'];
    input.value=rig[k];input.nextElementSibling.textContent=rig[k].toFixed(step<1?1:0)+unit
   });
   lightSwatches.forEach((input,i)=>{input.value=rig.colors[i];input.title=names[i]+' '+rig.colors[i]});
-  rigSource.textContent=enabled!==15||Object.keys(manual).length||Object.keys(manualColors).length?'手动调整':region?'选区估算':'参考估算';
+  legend.classList.toggle('rfLampAlert',!(enabled&2));
   legend.textContent=!enabled?'灯光全关':enabled&2?degrees():litNames()+' · 主光已关';
   rig.skyDome=!activeMap&&!manualColors[1]&&analysis.env.sample?.type==='sky';
-  skyStatus();illuminationPanel()
+  skyStatus();syncRoles()
  }
  function queue(flags=''){
   if(!alive||!ready)return;
@@ -1586,7 +1679,7 @@ const titles=['环境','主光','补光','勾边'];
   const [w,h,s]=boxSize(hist),ctx=hist.getContext('2d');
   ctx.clearRect(0,0,w,h);
   const peak=Math.max(1,...srcHist,...dstHist);
-  for(const [bars,col] of [[srcHist,'#9298a4a6'],[dstHist,'#ffaa767d']]){
+  for(const [bars,col] of [[srcHist,'#9298a4a6'],[dstHist,'#9dbca582']]){
    ctx.beginPath();ctx.moveTo(0,h);
    for(let i=0;i<256;i++){
     const y=h-Math.sqrt(bars[i]/peak)*(h-2*s);
@@ -1678,7 +1771,7 @@ function syncProbes(){
   }
   if(basePx[(p.y*W+p.x)*4+3]<40){notify('请点选不透明的区域');return}
   paint.locate=null;syncRoles();paint.point=p;paint.focus=-1;paint.isolate=true;
-  syncProbes();queue('c');useColor(unboosted(p))
+  syncProbes();queue('c');useColor(pixelAt(p))
  }
  function focusStop(i){
   const p=knots[i];
@@ -1721,10 +1814,17 @@ function syncProbes(){
 
  const narrow=matchMedia('(max-width:920px)');
  // Panel preference belongs to this picture only. It never retags the library.
- const preference='studyPanel.'+(a.hash||a.id),stored=read(preference,'auto');
- let choice=['light','art'].includes(stored)?stored:'auto',scene,illustration=false,soloMask=null;
- const classRow=q('#rfClass'),study=q('.rfStudy'),tabs=q('.rfStudyTabs'),previews=qa('[data-preview]'),exitPreview=q('#rfPreviewExit');
- sample.after(exitPreview);
+ let choice=pane,scene,illustration=false;
+ let hueChoice=null,hueArmed=false,probe=false,probePair=[],inkShown=!!continuation?.ink;
+ const strokes=read('sketch.'+a.id,[]);
+ const study=q('.rfStudy'),tabs=q('.rfStudyTabs'),previews=[q('[data-preview="1"]'),q('[data-preview="2"]')];
+ for(const b of previews){
+  const c=document.createElement('canvas');c.width=376;c.height=254;c.hidden=true;b.append(c)
+ }
+ const levelPanel=q('.twLevels');
+ levelPanel.open=continuation?.levelsOpen??read('ref.levelsOpen',true);
+ levelPanel.ontoggle=()=>{if(alive&&read('ref.levelsOpen',true)!==levelPanel.open)store('ref.levelsOpen',levelPanel.open)};
+ q('#twInk').hidden=!strokes.length;
  const reader=Study.create({a,q,qa,repaint:queue,show:showStudy,press,threshold:(lo,hi)=>{
   paint.lo=lo;paint.hi=hi;
   if(!ready||!analysis?.design)return;
@@ -1735,103 +1835,98 @@ function syncProbes(){
  }});
  paint.lo=reader.lo;paint.hi=reader.hi;
  function panelType(){
-  illustration=choice==='art'||choice==='auto'&&scene.kind==='art';
-  study.hidden=false;
-  classRow.innerHTML='<strong>'+scene.label+'</strong>'+scene.origin+(choice==='auto'?' · 自动':' · 手选面板');
-  q('#rfDefault').hidden=choice==='auto';
-  qa('[data-study]').forEach(b=>press(b,b.dataset.study===(illustration?'art':'light')));
-  q('#rfIllum').hidden=illustration;q('#rfDesign').hidden=!illustration;
-  slot.hidden=illustration;
-  q('#rfAim').hidden=illustration;
+  illustration=choice!=='light';study.hidden=!illustration;tabs.hidden=false;
+  q('.rfPaletteTools').hidden=choice!=='art';
+  qa('[data-study]').forEach(b=>press(b,b.dataset.study===choice));
+  q('#rfDesign').hidden=choice!=='art';
+  q('#lkNotebook').hidden=choice!=='note';q('.rfColors').hidden=choice==='note';
+  slot.hidden=illustration;q('#rfAim').hidden=illustration;
+  q('#twProbe').hidden=!illustration||choice==='note';
   if(!illustration)paint.studyView=0;
   dockStudy();previewState()
  }
  function switchPanel(next){
   if(!ready||choice===next)return;
-  choice=next;store(preference,choice);
-  cancelPair();painting=-1;aiming=selecting=false;paint.locate=null;paint.studyView=0;
-  panelType();analysis.key=null;toolsState();queue('t')
+  if(next!=='art'&&mode>=3)setMode(0);
+  choice=next;hueArmed=false;painting=-1;aiming=selecting=false;paint.locate=null;
+  if(next==='light'){paint.studyView=0;probe=false}
+  if(next==='note')probe=false;
+  panelType();analysis.key=null;toolsState();showMeasurements();queue('t');
+  if(!narrow.matches)aside.scrollTop=0;
+  else if(aside.getBoundingClientRect().top<bar.getBoundingClientRect().bottom){
+   view.scrollTop+=aside.getBoundingClientRect().top-bar.getBoundingClientRect().bottom
+  }
  }
  qa('[data-study]').forEach(b=>b.onclick=()=>switchPanel(b.dataset.study));
- q('#rfDefault').onclick=()=>switchPanel('auto');
+ const aside=q('.rfAside'),bar=q('.rfPinned'),head=q('.refHead');
  function dockStudy(){
-  if(!scene)return;
-  if(narrow.matches){
-   q('.rfDesk').prepend(tabs);q('.rfLevels').before(q('#rfDesign'))
-  }
-  else{q('.rfClassify').after(tabs);q('#rfIllum').after(q('#rfDesign'))}
+  const parent=narrow.matches?q('.rfGrid'):aside;
+  if(bar.parentElement!==parent)parent.prepend(bar)
  }
  function previewState(){
-  const v=paint.studyView;
-  previews.forEach((b,i)=>press(b,v===i+1));
-  reader.display(v);
-  exitPreview.hidden=!v;exitPreview.querySelector('span').textContent=reader.name+' · 返回彩色';
-  q('.rfAccentRow').hidden=v!==2||!paint.accent;
-  press(q('#rfAccentFocus'),v===2);
-  q('#rfAccentFocus').textContent=v===2?'返回彩色':'只看强调色';
+  const v=paint.studyView||0,gray=(v===1||v===8||!v&&(mode===1||mode===2)),raw=!v&&mode===0;
+  previews.forEach((b,i)=>press(b,v===i+1));reader.display(v);
+  qa('[data-mode]').forEach(b=>press(b,!v&&mode===+b.dataset.mode));
+  const parent=q('[data-mode="1"]');
+  if(gray)press(parent,true);
+  press(q('#twMono'),!v&&mode===1);
+  q('#twBands').hidden=!gray;
+  q('.twHeading').hidden=raw;
+  q('#twThree').hidden=!raw&&v!==1;
+  q('#twHue').hidden=v!==2;
+  q('#twTitle').textContent=gray||raw?'明度':v===2?'色相高亮':v?reader.name:modes[mode];
+  q('#twScope').textContent=(region?(v===1||v===2||!v?'选区统计':'选区'):'全图')+(v===8?' · 四档':'')+([6,7].includes(v)?' · '+q('#lkStatus').textContent:'');
+  q('#twLegend').textContent=raw?'':v===1?'在「阈值」中调整分界，点色块复制颜色。':v?'':[
+   '','连续灰度 · 按 B 返回原图。','按明度等分为五档，分界固定。','用明度渐变重新配色，可保留部分原色。','点图查看相近明度中的颜色。增强仅用于观察。'][mode];
+  q('#twLegend').hidden=!q('#twLegend').textContent;
+  const extra=q('#twMore button.active');
+  q('#twMore summary').classList.toggle('active',!!extra);
+  q('#twMore summary span').textContent=extra?.firstChild.textContent||'更多';
+  q('#rfPreviewExit').hidden=mode<3;
+  q('#rfPreviewExit span').textContent=mode>=3?modes[mode]+' · 退出预览':'';
+  q('#twMore').open=false;
+  press(q('#twInk'),inkShown);q('#twInk').textContent=inkShown?'隐藏标记':'显示标记';
+  if(v!==2&&hueArmed){hueArmed=false;toolsState()}
  }
  function showStudy(which){
-  if(!ready||!illustration||which===2&&!analysis.design.accent)return;
+  if(!ready)return;
+  if(choice!=='art')switchPanel('art');
   const next=paint.studyView===which?0:which;
-  if(gesture?.kind==='guide'){reader.end(null,true);gesture=null}
   if(ready&&canMove()&&mode===0&&photo.width&&photo.height){
    const c=document.createElement('canvas');c.width=photo.width;c.height=photo.height;
    c.getContext('2d').drawImage(photo,0,0);holdFrame(c)
   }
   setMode(0);paint.studyView=next;paint.locate=null;syncRoles();previewState();queue('t');
-  if(narrow.matches&&next)photo.scrollIntoView({block:'center'})
+  if(next===2&&!hueChoice&&!analysis.design?.accent){hueArmed=true;probe=selecting=false;showMeasurements();toolsState()}
  }
  previews.forEach((b,i)=>b.onclick=()=>showStudy(i+1));
- q('#rfAccentFocus').onclick=()=>showStudy(2);
- exitPreview.onclick=()=>showStudy(0);
- q('#rfSolo').onclick=()=>{
+ q('#twMono').onclick=()=>setMode(1);
+ const more=q('#twMore');
+ q('#rfPreviewExit').onclick=()=>setMode(0);
+ let tabNavigation=false;
+ const outside=ev=>{tabNavigation=false;if(!more.contains(ev.target))more.open=false};
+ view.addEventListener('pointerdown',outside);
+ q('#twInk').onclick=()=>{inkShown=!inkShown;previewState();queue('p')};
+ q('#twPal').onclick=()=>{
   if(!ready)return;
-  if(soloMask===null){soloMask=enabled;enabled=1}
-  else{enabled=soloMask;soloMask=null}
-  rig.enabled=enabled;updateRig();queue('s');
-  if(soloMask!==null)ball.scrollIntoView({block:'nearest',behavior:canMove()?'smooth':'instant'})
+  pop(panelHead('保存画面配色','Palette')+`<div class="pbody twSave">
+   <div>${paletteHex.map(c=>`<i style="background:${c}"></i>`).join('')}</div>
+   <button data-savepal="new">${ic('Palette')}打开悬浮副本</button>
+   <button data-savepal="add">${ic('Plus')}追加到当前色板</button>
+   <button data-savepal="board">${ic('Layers')}新色板加入参考板</button></div>`);
+  $('.twSave',panel).onclick=ev=>{
+   const op=ev.target.closest('button')?.dataset.savepal;if(!op)return;
+   panel.close();
+   if(op==='board')Boards.addPalette({index:0,colors:paletteHex});else FloatTY.receiveColors(paletteHex,op==='add')
+  }
  };
- function tintChip(button,name,rgb,sample){
-  const label=hex(rgb);
-  button.style.setProperty('--tint',label);
-  button.querySelector('b').textContent=name;
-  button.querySelector('small').textContent=label;
-  button.title=name+' '+label+(sample?' · 点击定位并复制，再点取消':' · 点击复制');
-  const scan=button.querySelector('svg');if(scan)scan.style.display=sample?'':'none';
-  button.sample=sample;
-  button.onclick=()=>{
-   if(!ready)return;
-   if(paint.check){paint.check=false;press(q('#rfCheck'),false);queue('c')}
-   const show=sample&&paint.locate!==sample;
-   if(show&&mode!==0)setMode(0);
-   paint.locate=show?sample:null;syncRoles();queue('p');
-   if(!sample||show||painting>=0)useColor(rgb);
-   if(show&&narrow.matches)photo.scrollIntoView({block:'center'})
-  }
+ q('#twCapture').onclick=()=>{if(!ready)return;flush();Boards.snapshot(oriented(processed),'当前画面')};
+ function copyRig(){
+  if(!rig||loadingId!=null){notify('请等待环境光载入');return}
+  const {hdr,...data}=rig;return structuredClone({...data,hdrId:hdr?.id??null})
  }
- function illuminationPanel(){
-  const env=analysis.env,chip=q('#rfAmbientChip'),second=q('#rfShadowChip');
-  const explicit=activeMap||manualColors[1];
-  const display=explicit?fromHex(rig.colors[1]):env.rgb||[255,255,255];
-  tintChip(chip,activeMap?'HDR 综合色':manualColors[1]?'手动环境':env.name,display,explicit?null:env.sample);
-  let shade=analysis.samples.find(s=>s.type==='shade');
-  if(shade&&env.sample?.type==='sky'){
-   const different=c=>Math.hypot(...c.map((n,i)=>n-env.sample.p.rgb[i]))>48&&paintGray(...c)<env.sample.p.v-12;
-   if(!different(shade.sample.p.rgb)){
-    const other=analysis.evidence.groups.shade.find(o=>different(o.p.rgb));
-    shade=other?{sample:other,rgb:other.p.rgb.map(v=>lut[v])}:null
-   }
-  }
-  const alt=explicit&&env.sample?{name:env.name,sample:env.sample,rgb:env.rgb}:
-   shade&&shade.sample!==env.sample?{name:'局部暗面',...shade}:
-   env.sample?.lit?{name:'对应亮面',sample:{p:env.sample.lit},rgb:env.sample.lit.rgb.map(n=>lut[n])}:null;
-  second.hidden=!alt;
-  chip.style.gridColumn=alt?'':'1 / -1';
-  if(alt)tintChip(second,alt.name,alt.rgb,alt.sample);
-  q('#rfSceneHint').textContent=activeMap?'当前由 HDR 照明，色块显示环境贴图的综合色。':manualColors[1]?'已使用手选环境色。点「自动」恢复画面分析。':(region&&env.sample?.type==='sky'?'全图保留天光线索，选区用于判断局部明暗。':env.reason);
-  press(q('#rfSolo'),soloMask!==null);q('#rfSolo span').textContent=soloMask===null?'只看环境':'恢复组合';
-  syncRoles()
- }
+ q('#twFloatLamp').onclick=()=>{const data=copyRig();if(!data)return;if(panel.open)panel.close();FloatTY.receiveLight(data)};
+ q('#twBoardLamp').onclick=()=>{const data=copyRig();if(data)Boards.addLamp(data)};
  function drawStudyThumb(canvas,which){
   const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d',{willReadFrequently:true}),box=region||{x:0,y:0,w:W,h:H};
   const side=turn%180!==0,scale=Math.min(w/(side?box.h:box.w),h/(side?box.w:box.h));
@@ -1841,49 +1936,84 @@ function syncProbes(){
   renderPaint(p,p,lut,0,null,false,{studyView:which,lo:paint.lo,hi:paint.hi,accent:analysis.design.accent});
   ctx.putImageData(im,0,0)
  }
+ function highlight(){
+  const d=analysis.design;
+  if(!('candidate' in d))d.candidate=d.accent;
+  const ref=hueChoice||d.candidate;
+  if(ref){
+   const range=+q('#twRange').value,sat=+q('#twSat').value;
+   const accent={...ref,range,sat},pixels=analysis.pixels;
+   let count=0;
+   for(const [,c]of pixels)if(studyAccent(lut[c[0]],lut[c[1]],lut[c[2]],accent))count++;
+   accent.area=count/Math.max(1,pixels.length);
+   d.accent=paint.accent=accent;
+   q('#twHueColor').value=hex(ref.rgb);
+   q('#twHueLegend').textContent=(hueChoice?'自选 ':'候选 ')+hex(ref.rgb)+' · 占'+(region?'选区 ':'画面 ')+studyPct(accent.area);
+   q('.twColor').style.background=hex(ref.rgb)
+  }else{
+   paint.accent=d.accent=null;
+   q('#twHueLegend').textContent='没有明显的候选色，点图选色或手动指定。';
+   q('.twColor').style.background=''
+  }
+  q('#twRange').nextElementSibling.textContent='±'+q('#twRange').value+'°';
+  q('#twSat').nextElementSibling.textContent=q('#twSat').value+'%';
+  q('#twAutoHue').disabled=!hueChoice&&+q('#twRange').value===22&&+q('#twSat').value===0;
+  drawStudyThumb(previews[1].querySelector('canvas'),2)
+ }
+ function hueFrom(rgb){
+  const hi=Math.max(...rgb),ch=hi-Math.min(...rgb);
+  if(ch<3){notify('该位置接近灰色，请选择有色相的位置');return}
+  hueChoice={rgb,hue:studyHue(...rgb,hi,ch),minChroma:1};
+  hueArmed=false;toolsState();highlight();queue('c')
+ }
+ q('#twAimColor').onclick=()=>{hueArmed=!hueArmed;selecting=probe=false;showMeasurements();toolsState();queue('p')};
+ q('#twHueColor').oninput=ev=>hueFrom(fromHex(ev.target.value));
+ q('#twAutoHue').onclick=()=>{hueChoice=null;hueArmed=!analysis.design.candidate;q('#twRange').value=22;q('#twSat').value=0;highlight();toolsState();queue('c')};
+ for(const id of ['#twRange','#twSat'])q(id).oninput=()=>{highlight();queue('c')};
  function designPanel(){
-  const {areas,accent}=analysis.design;
-  paint.accent=accent;
-  if(!accent&&paint.studyView===2)paint.studyView=0;
   analysis.design.areas=reader.update(basePx,W,H,region,lut,analysis.pixels).counts;
-  q('#rfDesign').style.setProperty('--accent-hue',accent?hex(accent.rgb):'#70737e');
-  previews[1].disabled=!accent;
-  if(accent)tintChip(q('#rfAccentChip'),studyColorName(accent.hue)+' · '+studyPct(accent.area),accent.rgb,null);
-  q('#rfAccentInfo').textContent=accent?'点预览放大。强调色单独统计，已计入上方明度面积。':'没有找到独立的强调色。可框选局部，或切换到藏色分析。';
-  previews.forEach((b,i)=>drawStudyThumb(b.querySelector('canvas'),i+1));
-  previewState()
+  drawStudyThumb(previews[0].querySelector('canvas'),1);
+  highlight();previewState()
  }
  function designReport(){
   const {areas,accent}=analysis.design;
-  return [a.title+' · 绘画分析',region?'选区 '+[region.x,region.y,region.w,region.h].join(', '):'整图采样',
+  return [a.title+' · 色彩与构图',region?'选区 '+[region.x,region.y,region.w,region.h].join(', '):'整图采样',
    reader.rangeText(), '暗部 '+studyPct(areas[0])+'    中间调 '+studyPct(areas[1])+'    亮部 '+studyPct(areas[2]),reader.report(),
-   accent?'强调色参考  '+studyColorName(accent.hue)+' '+hex(accent.rgb)+'    同色系约 '+studyPct(accent.area):'未检出独立强调色',
+   accent?'色相参考  '+studyColorName(accent.hue)+' '+hex(accent.rgb)+'    同色系约 '+studyPct(accent.area):'未选定色相',
    '画面配色  '+paletteHex.join('  '),stopText()].join('\n')
  }
- q('#rfDesignCopy').onclick=()=>{if(ready&&illustration)copy(designReport())};
+
 
  function dockColors(){
   dockStudy();
   const area=q('#rfPigmentBox'),mapper=q('#rfMapBar');
   if(narrow.matches)q('.rfPhotoBar').after(area,mapper);
-  else{q('#rfPal').after(area);q('.rfValues').after(mapper)}
+  else{q('.twEffects').after(area);q('.rfValues').after(mapper)}
  }
  dockColors();narrow.addEventListener('change',dockColors);
  function setMode(i){
+  if(ready&&(paint.studyView||mode!==i))clearSample();
   paint.studyView=0;previewState();
   if(ready&&mode!==i&&canMove()){
    const c=document.createElement('canvas');c.width=photo.width;c.height=photo.height;
-   c.getContext('2d').drawImage(photo,0,0);holdFrame(c);glideTo(qa('[data-mode]')[i])
+   c.getContext('2d').drawImage(photo,0,0);holdFrame(c)
   }
-  if(i!==mode){paint.check=false;marker.hidden=true;paint.locate=null;syncRoles();if(calibrating){cancelPair();toolsState()}}
+  if(i!==mode){paint.check=false;marker.hidden=true;paint.locate=null;syncRoles();}
   press(q('#rfCheck'),paint.check);
   q('#rfMapBar').hidden=i!==3;q('#rfPigmentBox').hidden=i!==4;
   if(i!==4)paint.focus=-1;
-  if(ready&&i>=3&&!narrow.matches)q('.rfAside').scrollTop=0;
-  mode=i;qa('[data-mode]').forEach((b,j)=>press(b,i===j));queue('t')
+  if(ready&&i>=3&&!narrow.matches){
+   const tools=q('.rfPaletteTools').getBoundingClientRect(),top=bar.getBoundingClientRect().bottom;
+   if(tools.top<top||tools.bottom>aside.getBoundingClientRect().bottom)aside.scrollTop+=tools.top-top
+  }
+  mode=i;previewState();queue('t')
  }
- qa('[data-mode]').forEach((b,i)=>b.onclick=()=>setMode(i));
- setMode(mode);
+ qa('[data-mode]').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.mode;if(i===1&&choice!=='art')switchPanel('art');
+  if(choice==='note')switchPanel('art');
+  setMode(i>=3&&mode===i?0:i)
+ });
+ setMode(choice!=='art'&&mode>=3?0:mode);
  const div=q('#rfDivider');
  q('#rfSplit').onclick=()=>{split=!split;press(q('#rfSplit'),split);div.hidden=!split;queue('p')};
  q('#rfShowClip').onclick=()=>{clipping=!clipping;press(q('#rfShowClip'),clipping);q('.rfClip').hidden=!clipping;queue('t')};
@@ -1927,11 +2057,17 @@ function syncProbes(){
   const box=gesture?.kind==='region'?gesture.box:region;
   if(box){
    ctx.save();ctx.translate(cx,cy);ctx.rotate(theta);ctx.scale(scale,scale);ctx.translate(-W/2,-H/2);
-   ctx.lineWidth=1.5*s/scale;ctx.strokeStyle='#ff985c';ctx.strokeRect(box.x,box.y,box.w,box.h);
+   ctx.lineWidth=1.5*s/scale;ctx.strokeStyle='#97b69c';ctx.strokeRect(box.x,box.y,box.w,box.h);
    ctx.setLineDash([4*s/scale,5*s/scale]);ctx.strokeStyle='#fff';ctx.strokeRect(box.x,box.y,box.w,box.h);ctx.restore()
   }
   if(!actual&&illustration&&reader.active)reader.draw(ctx,layout,split?w*ratio:0);
-  q('#rfFit').textContent=Math.round(z*100)+'%';
+  if(!actual&&inkShown){
+   ctx.save();ctx.translate(cx,cy);ctx.rotate(theta);ctx.scale(scale*W/image.naturalWidth,scale*H/image.naturalHeight);
+   ctx.translate(-image.naturalWidth/2,-image.naturalHeight/2);
+   for(const line of strokes)TY.markLine(ctx,line);ctx.restore()
+  }
+  if(!actual&&probe)drawProbes(ctx,layout);
+  q('#rfFit').textContent=tyRelativeZoom(z);
  }
  function point(ev,force=false){
   if(!layout)return null;
@@ -1941,18 +2077,107 @@ function syncProbes(){
   if(!force&&(x<0||x>=W||y<0||y>=H))return null;
   return {x:clamp(x,0,W-1),y:clamp(y,0,H-1),original:actual||(split&&(ev.clientX-box.left)<box.width*ratio)}
  }
+ const probeBox=q('#twReadout');
+ let sampleLocked=false;
+ function localValue(p){
+  let n=0,y=0,s=0,rgb=[0,0,0];
+  for(let v=Math.max(0,p.y-6);v<=Math.min(H-1,p.y+6);v++)for(let u=Math.max(0,p.x-6);u<=Math.min(W-1,p.x+6);u++){
+   const i=4*(v*W+u);if(basePx[i+3]<40)continue;
+   const r=basePx[i],g=basePx[i+1],b=basePx[i+2],m=Math.max(r,g,b);
+   rgb[0]+=r;rgb[1]+=g;rgb[2]+=b;n++;y+=paintGray(r,g,b);s+=100*(m-Math.min(r,g,b))/Math.max(1,m)
+  }
+  if(!n)return null;
+  rgb=rgb.map(v=>Math.round(v/n));
+  return {hex:hex(rgb),rgb:rgb.join(' '),y:Math.round(y/n),sat:Math.round(s/n)}
+ }
+ function hits(){
+  if(!probe||probePair.length!==2)return null;
+  const vals=probePair.map(localValue);return vals.every(Boolean)?vals:null
+ }
+ function showMeasurements(){
+  probeBox.hidden=!probe;
+  press(q('#twProbe'),probe);
+  if(!probe)return;
+  const vals=hits();
+  if(!vals){
+   probeBox.innerHTML=`<small>${probePair.length?'取样区域透明，请重新拖动':'拖动取两点，可移动端点或整条线 · 原图 13 × 13 像素均值'}</small><button data-probe="off">退出比较</button>`;return
+  }
+  const [a,b]=vals;
+  probeBox.innerHTML=vals.map((v,i)=>`<button class="twValue" data-probe="${i}" title="复制 ${v.hex} · RGB ${v.rgb}">
+   <i style="background:${v.hex}"></i><span>${'AB'[i]}　${v.hex}<small>Y′ ${v.y}　S ${v.sat}%</small></span></button>`).join('')+
+   `<span class="twDelta" title="原图 13 × 13 像素均值 · Y′ 0–255">明度差 ${Math.abs(a.y-b.y)}<small>饱和度差 ${Math.abs(a.sat-b.sat)} 个百分点</small></span>
+    <div><button data-probe="colors">＋ 色板</button><button data-probe="board">＋ 参考板</button><button data-probe="off" aria-label="退出比较">${ic('X',15)}</button></div>`
+ }
+ // Hit testing uses screen distances, while a move keeps both samples on integer image pixels.
+ function probeTarget(p){
+  if(probePair.length!==2)return -1;
+  const [a,b]=probePair,unit=layout.s/layout.scale;
+  const da=Math.hypot(p.x-a.x,p.y-a.y),db=Math.hypot(p.x-b.x,p.y-b.y);
+  if(Math.min(da,db)<=12*unit)return da<db?0:1;
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1));
+  return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)<=7*unit?2:-1
+ }
+ function moveProbe(g,p){
+  if(g.idx===2){
+   const [a,b]=g.prev,dx=clamp(p.x-g.p.x,-Math.min(a.x,b.x),W-1-Math.max(a.x,b.x));
+   const dy=clamp(p.y-g.p.y,-Math.min(a.y,b.y),H-1-Math.max(a.y,b.y));
+   probePair=g.prev.map(t=>({...t,x:t.x+dx,y:t.y+dy}))
+  }else probePair[g.idx]=p;
+  showMeasurements();queue('p')
+ }
+ function toggleProbe(){
+  probe=!probe;selecting=hueArmed=aiming=false;painting=-1;toolsState();showMeasurements();queue('p')
+ }
+ q('#twProbe').onclick=toggleProbe;
+ probeBox.onclick=ev=>{
+  const k=ev.target.closest('button')?.dataset.probe;if(!k)return;
+  if(k==='off')return toggleProbe();
+  const values=hits();if(!values)return;
+  if(k==='colors')FloatTY.receiveColors(values.map(t=>t.hex),true);
+  else if(k==='board')Boards.snapshot(probeCard(values),'局部比较');
+  else copy(values[+k].hex)
+ };
+ function drawProbes(ctx,{cx,cy,scale,theta,s}){
+  if(probePair.length!==2)return;
+  const ps=probePair.map(p=>{
+   const x=(p.x+.5-W/2)*scale,y=(p.y+.5-H/2)*scale;
+   return [cx+x*Math.cos(theta)-y*Math.sin(theta),cy+y*Math.cos(theta)+x*Math.sin(theta)]
+  });
+  ctx.save();ctx.lineWidth=1.5*s;ctx.shadowColor='#000';ctx.shadowBlur=4*s;
+  ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(...ps[0]);ctx.lineTo(...ps[1]);ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.round(12*s)+'px Segoe UI';
+  ps.forEach(([x,y],i)=>{
+   ctx.beginPath();ctx.arc(x,y,7*s,0,Math.PI*2);ctx.stroke();
+   const left=clamp(x,11*s,ctx.canvas.width-11*s),top=clamp(y+(i?22:-22)*s,11*s,ctx.canvas.height-11*s);
+   ctx.fillStyle='#172a20';ctx.beginPath();ctx.arc(left,top,10*s,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#fff';ctx.fillText('AB'[i],left,top)
+  });
+  ctx.restore()
+ }
+ function probeCard(vals){
+  const img=oriented(source),c=document.createElement('canvas'),g=c.getContext('2d');
+  const w=c.width=Math.max(780,img.width),h=Math.round(img.height*w/img.width),scale=w/img.width,s=w/780;
+  c.height=h+Math.ceil(112*s);g.drawImage(img,0,0,w,h);
+  drawProbes(g,{cx:w/2,cy:h/2,theta:turn*Math.PI/180,scale,s});
+  g.translate(0,h);g.scale(s,s);g.fillStyle='#202822';g.fillRect(0,0,780,114);
+  g.font='16px Microsoft YaHei';g.fillStyle='#eaf3ec';g.fillText(a.title+' · 原图局部比较',16,26,410);
+  g.fillText('明度差 '+Math.abs(vals[0].y-vals[1].y)+'　饱和度差 '+Math.abs(vals[0].sat-vals[1].sat)+' 个百分点',450,26,315);
+  vals.forEach((v,i)=>{const x=i*380+16;g.fillStyle=v.hex;g.fillRect(x,45,48,48);g.fillStyle='#eaf3ec';
+   g.fillText('AB'[i]+'   '+v.hex+'    Y′ '+v.y+'    S '+v.sat+'%',x+62,64);
+   g.fillStyle='#b4c8bb';g.fillText('RGB '+v.rgb+'   ('+probePair[i].x+', '+probePair[i].y+')',x+62,89)
+  });return c
+ }
+ function clearSample(){sampleLocked=false;marker.hidden=true}
  function pixelAt(p){
-  if(mode===4&&!p.original)return unboosted(p);
   const i=(p.y*W+p.x)*4;
-  return Array.from((p.original?basePx:out.data).slice(i,i+3))
+  return Array.from(basePx.subarray(i,i+3))
  }
  function sampleColor(c,pos=lum(c)){
-  picked=c;const v=hex(c);sample.firstElementChild.style.background=v;
-  sample.lastElementChild.textContent=v+'  ·  Y′ '+Math.round(lum(c));
-  sample.title='RGB '+c.join(', ')+' · 点击复制 '+v;marker.hidden=false;marker.style.left=(clamp(pos/255)*100)+'%'
+  marker.hidden=false;marker.style.left=(clamp(pos/255)*100)+'%'
  }
  function useColor(c){
-  sampleColor(c);
+  sampleLocked=true;sampleColor(c);
   if(painting>=0){
    const i=painting;if(i===1)clearSky();manualColors[i]=hex(c);if(i===1)matchMaps();rig.colors[i]=hex(c);painting=-1;updateRig();queue('s');toolsState();
    notify(names[i]+'已取色 '+hex(c))
@@ -1960,23 +2185,24 @@ function syncProbes(){
  }
  function toolsState(){
   lightBtns.forEach((b,i)=>press(b,i===painting));press(q('#rfRegion'),selecting||!!region);
-  q('#rfRegion').lastChild.textContent=region?'清除选区':selecting?'取消框选':'框选分析';
+  q('#rfRegion').lastChild.textContent=region?'清除选区':selecting?'取消框选':'框选';
   press(q('#rfAim'),aiming);
-  const msg=calibrating?(probeStart?'再点同一材质的另一侧 · 再按亮暗取样取消':'在同一材质上分别点选亮面和暗面') :aiming?'在图中点选或拖到主光源，松开确定':selecting?'拖框选取人物或局部，重新分析光色':painting>=0?'点击图片或渐变，为'+names[painting]+'取色 · 再点灯名取消':'';
-  prompt.textContent=msg;prompt.hidden=!msg;photo.style.cursor=calibrating||aiming||selecting||painting>=0?'crosshair':z>1?'grab':'crosshair'
+  press(q('#twAimColor'),hueArmed);
+  const msg=hueArmed?'点图指定高亮颜色 · 再按选色取消':aiming?'在图中点选或拖到主光源，松开确定':selecting?'拖框选取人物或局部，重新分析光色':painting>=0?'点击图片或渐变，为'+names[painting]+'取色 · 再点灯名取消':'';
+  prompt.textContent=msg;prompt.hidden=!msg;photo.style.cursor=aiming||selecting||painting>=0?'crosshair':z>1?'grab':'crosshair'
  }
  function reanalyze(){
-  cancelPair();samplePair=null;paint.point=null;paint.focus=-1;paint.isolate=false;
-  manual={};manualColors={};painting=-1;selecting=false;aiming=false;analyze();toolsState();queue('t')
+  paint.point=null;paint.focus=-1;paint.isolate=false;
+  painting=-1;selecting=false;aiming=false;analyze();toolsState();queue('t')
  }
  q('#rfRegion').onclick=()=>{
   if(!ready)return;
-  cancelPair();if(region){region=null;reanalyze();return}
+  hueArmed=probe=false;showMeasurements();queue('p');if(region){region=null;reanalyze();return}
   aiming=false;selecting=!selecting;painting=-1;toolsState()
  };
  q('#rfAim').onclick=()=>{
   if(!ready)return;
-  cancelPair();aiming=!aiming;selecting=false;painting=-1;toolsState()
+  aiming=!aiming;selecting=false;painting=-1;toolsState()
  };
  // A screen-space direction is an artistic suggestion, not a measurement of depth.
  function aimAt(p){
@@ -1996,55 +2222,58 @@ function syncProbes(){
   }
   if(weight>0&&Math.max(...avg)>0){
    const peak=Math.max(...avg);avg=avg.map(n=>Math.round(255*n/peak));
-   manualColors[0]=rig.colors[0]=hex(avg);sampleColor(avg)
+   manualColors[0]=rig.colors[0]=hex(avg);sampleLocked=true;sampleColor(avg)
   }
   changeLight({az,el});queue('p')
  }
  photo.onpointerdown=ev=>{
   const p=point(ev);if(!p||ev.button!==0||gesture||!ready||(!illustration&&!rig))return;
-  const idx=illustration&&reader.active&&!aiming&&!selecting&&!calibrating&&painting<0?reader.hit(p,layout):-1;
-  gesture={kind:idx>=0?'guide':aiming?'aim':selecting?'region':painting>=0?'pick':'pan',p,x:ev.clientX,y:ev.clientY,tx,ty,moved:false,id:ev.pointerId};
-  if(idx>=0)reader.start(idx,p);
+  if(hueArmed){hueFrom(unboosted(p));return}
+  if(probe&&!selecting&&!aiming&&painting<0){
+   const prev=probePair.slice(),id=probeTarget(p);
+   if(id<0)probePair=[p,p];
+   gesture={kind:'measure',id:ev.pointerId,idx:id<0?1:id,prev,p};
+   photo.setPointerCapture(ev.pointerId);queue('p');return
+  }
+  gesture={kind:aiming?'aim':selecting?'region':painting>=0?'pick':'pan',p,x:ev.clientX,y:ev.clientY,tx,ty,moved:false,id:ev.pointerId};
   photo.setPointerCapture(ev.pointerId);if(aiming)aimAt(p)
  };
  photo.onpointermove=ev=>{
   const p=point(ev,!!gesture);if(!p)return;
   if(!gesture){
-   if(reader.active&&!selecting)photo.style.cursor=reader.hit(p,layout)>=0?'grab':z>1?'grab':'crosshair';
-   sampleColor(pixelAt(p));return
+   if(probe){const t=probeTarget(p);photo.style.cursor=t===2?'move':t>=0?'grab':'crosshair'}
+   if(!sampleLocked&&!probe)sampleColor(pixelAt(p));return
   }
   const g=gesture,dx=ev.clientX-g.x,dy=ev.clientY-g.y;
   if(g.id!==ev.pointerId)return;
   if(Math.hypot(dx,dy)>3)g.moved=true;
-  if(g.kind==='guide'){reader.move(p);return}
+  if(g.kind==='measure'){moveProbe(g,p);return}
   if(g.kind==='aim'){g.p=p;aimAt(p);return}
   if(g.kind==='region'){g.box={x:Math.min(g.p.x,p.x),y:Math.min(g.p.y,p.y),w:Math.abs(p.x-g.p.x)+1,h:Math.abs(p.y-g.p.y)+1};queue('p')}
   else if(g.kind==='pan'&&g.moved){tx=g.tx+dx;ty=g.ty+dy;queue('p')}
-  else sampleColor(pixelAt(p))
+  else if(!sampleLocked||g.kind==='pick')sampleColor(pixelAt(p))
  };
  photo.onpointerup=ev=>{
   if(!gesture||gesture.id!==ev.pointerId)return;
   const g=gesture;gesture=null;
-  if(g.kind==='guide'){reader.end(point(ev,true));return}
+  if(g.kind==='measure'){moveProbe(g,point(ev,true));return}
   if(g.kind==='aim'){aimAt(point(ev,true));aiming=false;toolsState();return}
   if(g.kind==='region'){
    if(g.box?.w>=6&&g.box.h>=6){region=g.box;reanalyze()}else notify('请拖出一个更大的选区');
    queue('p')
   }else if(!g.moved||g.kind==='pick'){
    const p=point(ev,true);
-   if(calibrating)pairAt(p);
-   else if(mode===4&&g.kind!=='pick'&&!p.original)samplePeer(p);
+   if(mode===4&&g.kind!=='pick'&&!p.original)samplePeer(p);
    else useColor(pixelAt(p))
   }
  };
- photo.onlostpointercapture=()=>{if(gesture?.kind==='guide')reader.end(null,true);gesture=null;queue('p')};
+ photo.onlostpointercapture=()=>{if(gesture?.kind==='measure'){probePair=gesture.prev;showMeasurements()}gesture=null;queue('p')};
  const zoom=n=>{z=clamp(z*n,.5,6);toolsState();queue('p')};
  q('#rfIn').onclick=()=>zoom(1.25);q('#rfOut').onclick=()=>zoom(.8);
  photo.onwheel=ev=>{ev.preventDefault();zoom(ev.deltaY>0?.9:1.11)};
  q('#rfFit').onclick=()=>{z=1;tx=ty=0;toolsState();queue('p')};
  q('#rfTurn').onclick=()=>{if(!ready)return;turn=(turn+90)%360;tx=ty=0;z=1;reanalyze()};
  q('#rfSaveTurn').onclick=async()=>{try{await editData({id:a.id,turn});a.turn=turn;render();notify('已保存预览方向')}catch(err){notify(err.message)}};
- sample.onclick=()=>{if(picked)copy(hex(picked))};
  q('#rfCopyPal').onclick=()=>{if(ready)copy(paletteHex.join('  '))};
  let selectedStop=2;
  const stopTray=q('.rfStops');
@@ -2060,7 +2289,6 @@ function syncProbes(){
   q('#rfChannels').textContent='RGB '+p.rgb.join(' ');
  }
  function syncRoles(){
-  for(const btn of qa('.rfSamples button'))press(btn,!!btn.sample&&btn.sample===paint.locate);
   for(const b of q('#rfRoles').children)press(b,analysis.samples[+b.dataset.index]?.sample===paint.locate)
  }
  function refreshStops(){
@@ -2158,7 +2386,7 @@ function syncProbes(){
  });
  lightBtns.forEach((b,i)=>b.onclick=()=>{
   if(!ready)return;
-  cancelPair();selecting=false;aiming=false;painting=painting===i?-1:i;toolsState()
+  selecting=false;aiming=false;painting=painting===i?-1:i;toolsState()
  });
  ball.onpointerdown=ev=>{
   if(!rig||ev.button!==0||ballGesture)return;
@@ -2178,10 +2406,10 @@ function syncProbes(){
   else changeLight({el:clamp(rig.el+(ev.key==='ArrowUp'?d:-d),3,88)})
  };
  const restoreRig=$('#rfRelight',rigBlock),expand=$('#rfFull',rigBlock);
- restoreRig.onclick=()=>{manual={};manualColors={};painting=-1;aiming=false;enabled=15;soloMask=null;resetPair()};
+ restoreRig.onclick=()=>{manual={};manualColors={};painting=-1;aiming=false;enabled=15;resetPair()};
  expand.onclick=()=>{
   if(!ready)return;
-  painting=-1;toolsState();pop(panelHead(e(a.title)+' · 试光'),'rfBigLight');panel.append(rigBlock);queue('s');
+  painting=-1;toolsState();pop(panelHead(e(tyDisplayTitle(a))+' · 试光'),'rfBigLight');panel.append(rigBlock);queue('s');
   panel.addEventListener('close',()=>{if(alive){slot.append(rigBlock);queue('s')}},{once:true})
  };
  const report=()=>illustration?designReport():[
@@ -2191,12 +2419,12 @@ function syncProbes(){
   names.map((n,i)=>n+' '+rig.colors[i]).join('   ')+'  (sRGB 色调)',
   '色阶  '+[levelsState.black,levelsState.mid.toFixed(2),levelsState.white].join(' / '),
   '画面配色  '+paletteHex.join('  '),stopText(),
-  ...(mode===3?['映射保留原色 '+paint.keep+'%'+(paint.check?' · 黑白校验':'')]:mode===4?['藏色增强 '+paint.gain.toFixed(1)+'×','同明度用色 Y′ '+paint.probe+' ± 8   '+paint.peers.map(hex).join('  ')]:[]),
+  ...(mode===3?['映射保留原色 '+paint.keep+'%'+(paint.check?' · 黑白校验':'')]:mode===4?['色差增强 '+paint.gain.toFixed(1)+'×','同明度用色 Y′ '+paint.probe+' ± 8   '+paint.peers.map(hex).join('  ')]:[]),
   region?'分析区域（预览像素） '+[region.x,region.y,region.w,region.h].join(', '):'分析整张参考图',
   '相对光比与色彩参考，实际灯具参数需在目标场景中校准。'
  ].join('\n');
  $('#rfCopyRig',rigBlock).onclick=()=>{if(ready)copy(report())};
- $('#rfHelp',rigBlock).onclick=()=>openReferenceHelp('light');
+
  const saveCanvas=(canvas,name)=>{
   canvas.toBlob(blob=>{
    if(!blob){notify('生成图片失败');return}
@@ -2212,13 +2440,18 @@ function syncProbes(){
   const c=document.createElement('canvas'),side=turn%180!==0;
   c.width=side?H:W;c.height=side?W:H;
   const g=c.getContext('2d');g.translate(c.width*.5,c.height*.5);g.rotate(turn*Math.PI/180);g.drawImage(src,-W*.5,-H*.5);
+  if(src===processed&&inkShown){
+   g.save();g.scale(W/image.naturalWidth,H/image.naturalHeight);
+   g.translate(-image.naturalWidth/2,-image.naturalHeight/2);
+   for(const line of strokes)TY.markLine(g,line);g.restore()
+  }
   if(src===processed&&illustration&&reader.active){
    g.setTransform(1,0,0,1,0,0);
    reader.draw(g,{cx:c.width/2,cy:c.height/2,scale:1,s:Math.max(.8,Math.max(W,H)/820),theta:turn*Math.PI/180},0,true)
   }
   return c
  }
- const viewTitle=()=>paint.studyView?reader.name:mode===3?(paint.check?'映射黑白校验':'渐变映射 · 保留原色 '+paint.keep+'%'):mode===4?'藏色分析 · '+paint.gain.toFixed(1)+'×'+(paint.isolate?' · Y′ '+paint.probe+' ± 8':''):modes[mode];
+ const viewTitle=()=>paint.studyView?reader.name:mode===3?(paint.check?'映射黑白校验':'渐变映射 · 保留原色 '+paint.keep+'%'):mode===4?'同明度用色 · '+paint.gain.toFixed(1)+'×'+(paint.isolate?' · Y′ '+paint.probe+' ± 8':''):modes[mode];
  function artBoard(){
   const card=document.createElement('canvas');card.width=1920;card.height=1200;
   const g=card.getContext('2d'),{areas,accent}=analysis.design;
@@ -2227,11 +2460,11 @@ function syncProbes(){
    g.fillStyle=color;g.font=(bold?'600 ':'400 ')+size+'px "Microsoft YaHei",sans-serif';g.fillText(text,x,y,max)
   }
   rect(0,0,1920,1200,'#18191d');
-  const orange='#ff9d65',muted='#b9bcc5';
-  txt('TY    /    绘画分析',44,67,27,orange,330,true);txt(a.title,426,68,34,'#fff',602,true);
+  const orange='#99b59f',muted='#b9bcc5';
+  txt('TY    /    色彩与构图',44,67,27,orange,330,true);txt(a.title,426,68,34,'#fff',602,true);
   const image=oriented(processed),s=Math.min(1000/image.width,958/image.height);
   rect(44,104,1000,958,'#0d0e10');g.drawImage(image,44+(1000-image.width*s)/2,104+(958-image.height*s)/2,image.width*s,image.height*s);
-  txt('黑白灰归纳',1096,67,26,orange);txt(accent?'强调色分布':'灰度参考',1498,67,26,orange);
+  txt('黑白灰归纳',1096,67,26,orange);txt(accent?'色相高亮':'灰度参考',1498,67,26,orange);
   previews.forEach((button,i)=>{
    const x=1096+i*402;rect(x,104,378,256,'#101114');
    g.drawImage(button.querySelector('canvas'),x,104,378,256)
@@ -2250,7 +2483,7 @@ function syncProbes(){
   });
   if(accent){
    rect(1096,758,36,26,hex(accent.rgb));
-   txt('强调色    '+hex(accent.rgb)+'    ·    同色系约 '+studyPct(accent.area),1150,781,23,muted,724)
+   txt('高亮色    '+hex(accent.rgb)+'    ·    同色系约 '+studyPct(accent.area),1150,781,23,muted,724)
   }
   txt('画面配色',1096,842,25,orange);
   const cw=780/swatches.length;
@@ -2273,7 +2506,7 @@ function syncProbes(){
    g.font=(bold?'600 ':'400 ')+size+'px "Microsoft YaHei",sans-serif';g.fillStyle=col;g.fillText(str,x,y,max)
   }
   rect(0,0,1920,1200,'#16171a');
-  txt('TY    /    灯光参考',44,65,27,'#ff9c68',340,true);txt(a.title,408,66,34,'#fff',655,true);
+  txt('TY    /    灯光参考',44,65,27,'#9bb8a3',340,true);txt(a.title,408,66,34,'#fff',655,true);
   txt('白球试光    /    '+degrees()+'    ·    相对光位估算',1096,65,25,'#d0d0d4',760);
   const photo=oriented(processed),s=Math.min(1000/photo.width,958/photo.height);
   rect(44,104,1000,958,'#0c0d0f');
@@ -2285,7 +2518,7 @@ function syncProbes(){
   controls.slice(0,6).forEach(([k,n,min,max,step,unit],i)=>{
    const x=1096+(i%2)*399,y=698+Math.floor(i/2)*53;txt(n,x,y,23,'#a7aab3');txt(rig[k].toFixed(step===1?0:1)+unit,x+193,y,25,'#fafafa',175)
   });
-  txt('画面配色',1096,869,24,'#ff9c68');txt('补光 '+rig.bounce+'%  '+rig.bounceAz+'°     '+(stateMap()?.title||(manualColors[1]?'手动环境':analysis.env.name))+'  '+(activeMap?rig.rotation+'°':'')+'    开启 '+litNames(),1238,868,19,'#cacbd1',625);const cw=780/swatches.length;
+  txt('画面配色',1096,869,24,'#9bb8a3');txt('补光 '+rig.bounce+'%  '+rig.bounceAz+'°     '+(stateMap()?.title||(manualColors[1]?'手动环境':analysis.env.name))+'  '+(activeMap?rig.rotation+'°':'')+'    开启 '+litNames(),1238,868,19,'#cacbd1',625);const cw=780/swatches.length;
   paletteHex.forEach((col,i)=>{rect(1096+cw*i,890,cw-5,53,col);txt(col,1096+cw*i,972,19,'#dedee2',cw-6)});
   g.drawImage(gradientCanvas(),1096,1003,780,59);
   txt('明度渐变     /     暗部 → 高光',1096,1105,22,'#bcbdc6');
@@ -2304,12 +2537,12 @@ function syncProbes(){
   if(!ready)return;
   flush();
   pop(panelHead('导出创作参考','ArrowUpRight')+`<div class="pbody rfExports">
-   <button data-out="card">${ic('LayoutGrid')}<span>灵感板 PNG<small>1920 × 1200 · ${illustration?'黑白灰、强调色分布与配色':'参考图、试光、配色与灯光参数'}</small></span></button>
+   <button data-out="card">${ic('LayoutGrid')}<span>灵感板 PNG<small>1920 × 1200 · ${illustration?'黑白灰、色相高亮与配色':'参考图、试光、配色与灯光参数'}</small></span></button>
    <button data-out="photo">${ic('Image')}<span>当前画面 PNG<small>${viewTitle()} · 完整预览尺寸，包含色阶和旋转</small></span></button>
    <button data-out="ramp">${ic('Palette')}<span>明度渐变 PNG<small>1024 × 32 · 从暗到亮的横向色带</small></span></button>
    <button data-out="grd">${ic('Download')}<span>Photoshop 渐变预设 GRD<small>${knots.length} 个色标 · 不含明度锁定与原色混合</small></span></button>
    <button data-out="csv">${ic('SlidersHorizontal')}<span>渐变参数 CSV<small>位置、HEX、RGB、中点、不透明度和色阶</small></span></button>
-   <button data-out="copy">${ic('Copy')}<span>${illustration?'复制绘画分析':'复制灯光参数'}<small>${illustration?'明度面积、强调色、配色与渐变色标':'光向、光比、色值、色阶与渐变色标'}</small></span></button>
+   <button data-out="copy">${ic('Copy')}<span>${illustration?'复制色彩与构图':'复制灯光参数'}<small>${illustration?'明度面积、高亮色、配色与渐变色标':'光向、光比、色值、色阶与渐变色标'}</small></span></button>
    <button data-action="download" data-id="${a.id}">${ic('Download')}<span>${a.webPreview?"下载预览图 WebP":"下载原文件"}<small>${e(a.file)}</small></span></button></div>`);
   $$('[data-out]',panel).forEach(b=>b.onclick=()=>{
    const id=b.dataset.out;
@@ -2323,14 +2556,48 @@ function syncProbes(){
    }finally{if(savedClip){clipping=true;queue('t')}}
   })
  };
- const resize=new ResizeObserver(()=>queue('psh'));[photo,hist,ball].forEach(c=>resize.observe(c));
+ view.studyView=()=>({pane:choice,mode,ink:inkShown,levelsOpen:q('.twLevels').open,look:ready?paint.studyView||0:continuation?.look||0,split,ratio,side:ready?q('.rfAside').scrollTop:continuation?.side||0,top:ready?view.scrollTop:continuation?.top||0});
+ if(continuation?.split){split=true;ratio=continuation.ratio;press(q('#rfSplit'),true);div.hidden=false}
+ const detachHistory=HistoryTY.watch(document,()=>ready?structuredClone({mode,region,turn,z,tx,ty,levelsState,manual,manualColors,split,ratio,enabled,clipping,choice,probe,probePair,hueChoice,hueRange:q('#twRange').value,hueSat:q('#twSat').value,sky:menu.value,samplePair,look:paint.studyView||0,reader:reader.snapshot()}):null,s=>{
+   if(!alive||!ready)return;
+   const changed=JSON.stringify(region)!==JSON.stringify(s.region);
+   region=s.region;turn=s.turn;z=s.z;tx=s.tx;ty=s.ty;split=s.split;ratio=s.ratio;enabled=s.enabled;clipping=s.clipping;
+   probe=s.probe;probePair=s.probePair;hueChoice=s.hueChoice;hueArmed=false;
+   q('#twRange').value=s.hueRange;q('#twSat').value=s.hueSat;showMeasurements();
+   choice=s.choice;levelsState=s.levelsState;manual=s.manual;manualColors=s.manualColors;samplePair=s.samplePair;
+   if(changed||region)analyze();else refreshEvidence();
+   analysis.key=null;panelType();setMode(s.mode);paint.studyView=s.look;
+   press(q('#rfSplit'),split);div.hidden=!split;press(q('#rfShowClip'),clipping);q('.rfClip').hidden=!clipping;
+   selecting=aiming=false;gesture=null;painting=-1;toolsState();previewState();flush();
+   if(illustration){reader.restore(s.reader);queue('tcp')}
+   if(menu.value!==s.sky){if(s.sky){menu.value=s.sky;chooseSky()}else{clearSky();queue('t')}}
+  });
+ q('.tyBack').onclick=()=>{const resume=view.studyView();cleanupViewer();cleanupViewer=TY.viewer(a,true,'',resume)};
+ window.addEventListener('pagehide',saveDraft);
+ function cancelSubtool(ev){
+  if(more.open){more.open=false;ev.preventDefault();return}
+  if(hueArmed||selecting||probe||aiming||painting>=0){
+   ev.preventDefault();hueArmed=selecting=probe=aiming=false;painting=-1;showMeasurements();toolsState();queue('p')
+  }
+ }
+ view.addEventListener('cancel',cancelSubtool);
+ const resize=new ResizeObserver(entries=>{
+  for(const {target} of entries){
+   if(target===bar||target===head)q('.rfGrid').style.setProperty(target===bar?'--pin-h':'--head-h',target.offsetHeight+'px');
+  }
+  if(entries.some(e=>e.target!==bar&&e.target!==head))queue('psh')
+ });[photo,hist,ball,bar,head].forEach(c=>resize.observe(c));
  const keyboard=ev=>{
-  if(!alive||!view.open||panel.open||!ready||ev.target.closest('.compareBoard')||ev.target.matches('input,select,textarea')||ev.ctrlKey||ev.altKey||ev.metaKey)return;
+  if(ev.key==='Tab')tabNavigation=true;
+  if(!alive||!view.open||panel.open||!ready||ev.target.closest('.compareBoard,.tyFloat')||ev.target.matches('input,select,textarea')||ev.ctrlKey||ev.altKey||ev.metaKey)return;
   if(ev.key==='?'){ev.preventDefault();openReferenceHelp();return}
-  if(/^[1-5]$/.test(ev.key))setMode(+ev.key-1);
-  if(ev.code==='Space'&&!ev.target.closest('button')){ev.preventDefault();actual=true;queue('p')}
+  if(ev.key.toLowerCase()==='b'){ev.preventDefault();setMode(mode===1?0:1);return}
+  if(/^[1-5]$/.test(ev.key)){if(choice==='note'||(+ev.key>=4&&choice!=='art'))switchPanel('art');setMode(+ev.key-1)}
+  if(ev.code==='Space'&&(!tabNavigation||!ev.target.closest('button,summary'))){
+   ev.preventDefault();if(!actual){actual=true;queue('p')}
+  }
  };
- const release=()=>{if(actual){actual=false;queue('p')}};
+ const release=ev=>{if(actual&&(ev.code==='Space'||ev.type==='blur')){actual=false;queue('p')}};
  document.addEventListener('keydown',keyboard);document.addEventListener('keyup',release);window.addEventListener('blur',release);
  function showPreviewFallback(err){
   if(!alive)return;
@@ -2340,11 +2607,11 @@ function syncProbes(){
   fallback.onerror=()=>{fallback.onerror=null;fallback.src=assetUrl(a,true)};
   fallback.style.transform='rotate('+turn+'deg)';
   q('.rfFrame').prepend(fallback);photo.hidden=true;
-  for(const n of qa('.rfTools,.rfPhotoBar,.rfLevels,.rfColors,.rfRigSlot,#rfPin,#rfPigmentBox,#rfMapBar'))n.hidden=true;
+  for(const n of qa('.rfTools,.rfPhotoBar,.twLevels,.rfColors,.rfPaletteTools,.rfRigSlot,#rfPin,#rfPigmentBox,#rfMapBar'))n.hidden=true;
   q('#rfExport').disabled=true;prompt.hidden=false;prompt.classList.add('rfWarning');
   const text=location.protocol==='file:'&&!window.ATY_FILES&&!a.custom?'当前仅显示图片。请检查 offline 文件夹是否完整，或双击「启动工作台.cmd」。':'当前仅显示图片。请重试分析或下载图片。';
   prompt.textContent=text;
-  const retry=document.createElement('button');retry.textContent='重新分析';retry.onclick=()=>openDetail(a.id);prompt.append(retry);
+  const retry=document.createElement('button');retry.textContent='重试';retry.onclick=()=>openDetail(a.id,undefined,undefined,view.studyView());prompt.append(retry);
   console.warn('参考图 '+a.id+' 分析未完成',err)
  }
  image.onload=()=>{
@@ -2354,13 +2621,22 @@ function syncProbes(){
    W=source.width=processed.width=Math.max(1,Math.round(image.naturalWidth*s));H=source.height=processed.height=Math.max(1,Math.round(image.naturalHeight*s));
    const g=source.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0,W,H);
    basePx=g.getImageData(0,0,W,H).data;
-   scene=studyScene(basePx,W,H,a);panelType();out=processed.getContext('2d').createImageData(W,H);analyze();ready=true;toolsState();q('#rfExport').disabled=false;queue('t')
+   scene=studyScene(basePx,W,H,a);
+   if(continuation?.look&&choice!=='light'&&![3,4].includes(continuation.look))paint.studyView=continuation.look;
+   if(draft){manual={...draft.manual};manualColors={...draft.manualColors};enabled=draft.enabled??15;samplePair=draft.samplePair||null}
+   panelType();out=processed.getContext('2d').createImageData(W,H);analyze();ready=true;toolsState();
+   if(draft?.sky&&hdrNames.some(h=>String(h.id)===draft.sky)){
+    menu.replaceChildren(new Option('画面环境色',''),...hdrNames.map(h=>new Option(h.title,String(h.id))));
+    menu.value=draft.sky;chooseSky()
+   }
+   q('#rfExport').disabled=false;queue('t');
+   if(continuation)requestAnimationFrame(()=>{if(alive){q('.rfAside').scrollTop=continuation.side;view.scrollTop=continuation.top}})
   }catch(err){showPreviewFallback(err)}
  };
  image.onerror=()=>showPreviewFallback(Error('预览解码失败'));
  canvasURL(a).then(url=>{if(alive)image.src=url},showPreviewFallback);
  return ()=>{
-  request++;narrow.removeEventListener('change',dockColors);alive=false;image.onload=image.onerror=null;resize.disconnect();cancelAnimationFrame(raf);clearTimeout(qualityTimer);
+  view.removeEventListener("pointerdown",outside);window.removeEventListener("pagehide",saveDraft);view.removeEventListener("cancel",cancelSubtool);saveDraft();delete view.studyView;detachHistory();request++;narrow.removeEventListener('change',dockColors);alive=false;image.onload=image.onerror=null;resize.disconnect();cancelAnimationFrame(raf);clearTimeout(qualityTimer);
   document.removeEventListener('keydown',keyboard);document.removeEventListener('keyup',release);window.removeEventListener('blur',release);
   if(rigBlock.parentNode===panel)rigBlock.remove()
  }

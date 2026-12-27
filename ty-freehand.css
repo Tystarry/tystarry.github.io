@@ -1,0 +1,1248 @@
+/* TY Studio · 深色手绘工作台
+   各区保留原生按钮、参考板和收图助手。装饰仅附着在页面框架上。 */
+:root{--ty-ink:#ebece6;--ty-chalk:#b7cfbb;--ty-thread:#9fbea7;--ty-rule:#363b3a;--ty-key:#c9d4cb}
+@media (min-width:761px){
+ #nav a[aria-current]::after{left:0;right:0;bottom:10px;height:8px;background-color:var(--ty-thread);border-radius:0;mask:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NSA5IiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIj48cGF0aCBmaWxsPSJibGFjayIgZD0iTTIgNVEyNyAwIDYxIDJRNjYgMyA2MiA1UTQwIDMgMTIgOFE5IDggMTEgNkwzIDhRMCA4IDIgNVoiLz48L3N2Zz4=") center/100% 100% no-repeat}
+}
+header .top-actions :is(#find,#compareDesk,[data-float="board"],[data-float="light"],[data-float="palette"],.import,#prefs)>svg:first-child,#nav a>svg{
+ background-color:currentColor;mask:var(--ty-symbol) center/contain no-repeat
+}
+header .top-actions :is(#find,#compareDesk,[data-float="board"],[data-float="light"],[data-float="palette"],.import,#prefs)>svg:first-child>*,#nav a>svg>*{opacity:0}
+/* Tool drawings use each tool's id, including custom pins. */
+:is(.fastMain,.openTool)>.glyph[style],:is(.fastMain,.openTool)[data-id]>.glyph{isolation:isolate;position:relative;overflow:visible;background:none;color:var(--pen);border-radius:0}
+:is(.fastMain,.openTool)[data-id]>.glyph::before{content:"";position:absolute;inset:16% -8% -2% 12%;background:color-mix(in srgb,var(--pen) 15%,transparent);border-radius:55% 45% 54% 36% / 56% 47% 52% 42%;transform:rotate(-13deg);z-index:-1}
+:is(.fastMain,.openTool)[data-id]>.glyph::after{content:"";position:absolute;inset:0;background-color:currentColor;mask:var(--drawing) center/contain no-repeat;transform:rotate(var(--tip))}
+:is(.fastMain,.openTool)[data-id]>.glyph>svg{display:none}
+#app .toolcard .openTool .glyph{width:44px;height:44px;margin-left:0}
+:is(.fastMain,.openTool)[data-id="queue"] > .glyph{--pen:#cbbaf3;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSAxM0wyNiAxMkwyNyAyN1ExNiAyNyA2IDI4TDUgMTNMMyA4TDI1IDJMMjcgN0w1IDEzWk04IDdMMTIgMTFNMTYgNUwxOSA5TTIyIDRMMjQgN00xNCAxN0wxNCAyNEwyMSAyMFoiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik02IDE2TDcgMjdMMTQgMjdNNiAxM0wyMyA4IiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=");--tip:-7deg}
+:is(.fastMain,.openTool)[data-id="lights"] > .glyph{--pen:#edc782;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSAxM0wxOCA3UTIzIDExIDIyIDE3TDEwIDIyUTQgMjAgNSAxM1pNMTggN1ExNCAxNCAyMiAxN001IDE0TDIgMTNMMyAyMEw3IDE5TTkgMjFRMTIgMjYgMTcgMjJMMjAgMTlNMTQgMjNMMTQgMjhNOSAyOUwyMCAyOE0yMyA3TDI2IDNNMjQgMTFMMzAgOU0yNSAxNUwyOSAxNiIgc3Ryb2tlLXdpZHRoPSIxLjg1Ii8+PHBhdGggZD0iTTYgMTRRNyAxOSAxMCAyME0xNyAxMFExNiAxMyAyMCAxNiIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+");--tip:4deg}
+:is(.fastMain,.openTool)[data-id="bs"] > .glyph{--pen:#9bd3bf;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSA4UTE1IDMgMjYgNlEzMCAyMiAxOCAyOFE0IDI2IDUgOFpNOCAxM1ExMSAxMSAxNCAxM00yMCAxMlEyMiAxMCAyNSAxMk0xMSAxNEwxMiAxNE0yMiAxM0wyMyAxM00xNyA5TDE2IDE4TDE5IDE4TTEyIDIwUTE2IDI1IDIyIDIwTTIgN0wyIDNMOCAyTTI1IDI5TDMwIDI4TDMwIDIzIiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNNiAxM1E2IDIzIDE0IDI2TTE5IDIyTDIxIDIxIiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=");--tip:-4deg}
+:is(.fastMain,.openTool)[data-id="aov"] > .glyph{--pen:#a8c9f6;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMiAxMEwxNiAzTDMwIDlMMTYgMTdaTTUgMTRMMiAxNkwxNiAyM0wyOSAxNUwyNiAxM001IDIwTDMgMjJMMTcgMjlMMjkgMjFMMjYgMTlNMTIgOUwxNiA3TDIwIDkiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik0zIDEwTDE0IDE2TTE4IDI3TDI3IDIyIiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=");--tip:5deg}
+:is(.fastMain,.openTool)[data-id="startup"] > .glyph{--pen:#edac9b;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjQgNFExNyAyIDE0IDhMMTMgMTRMMyAyNFEyIDI4IDcgMjlMMTggMThRMjcgMTkgMjkgMTBMMjMgMTNMMTkgOUwyNCA0Wk02IDI1TDcgMjRNNiA0TDkgOE0zIDExTDcgMTIiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik02IDI4TDE3IDE3TTE4IDZMMTUgMTAiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==");--tip:-3deg}
+:is(.fastMain,.openTool)[data-id="rig"] > .glyph{--pen:#c1d597;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjQgM1EyNyAyIDI4IDZMMTcgMThMMTMgMTVaTTEyIDE0TDE5IDIwUTE0IDI5IDMgMjhMNiAyM0wyIDI0UTcgMjEgOCAxN1pNMTAgMjBRMTAgMjQgNyAyNU0xMyAyMUwxMSAyNU00IDZMOSA2TTYgM0w3IDEwIiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNMTkgMjBRMTYgMjYgOCAyN00xOSAxNUwyNiA2IiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=");--tip:6deg}
+:is(.fastMain,.openTool)[data-id="matte"] > .glyph{--pen:#efaebb;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxM0MzIDIgMjAgMSAyMSAxM1M1IDI3IDMgMTNaTTEwIDE5QzEwIDggMjggNCAyOSAxOFMxMSAzMSAxMCAxOVpNMTEgMTZMMTYgMTJNMTIgMjBMMjAgMTNNMTYgMjFMMjAgMTgiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik0zIDEzUTQgMjEgMTAgMjJNMTMgMjVRMTggMzAgMjUgMjYiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==");--tip:-5deg}
+:is(.fastMain,.openTool)[data-id="portable"] > .glyph{--pen:#e9c395;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAxMEwxNiA0TDI5IDEwTDI4IDI0TDE2IDI5TDQgMjRaTTQgMTBMMTYgMTVMMjkgMTBNMTYgMTVWMjhNMTEgN0wyMiAxMkwyMiAxOEwxOSAxOVYxNEw4IDlNNyAxOUwxMiAyMSIgc3Ryb2tlLXdpZHRoPSIxLjg1Ii8+PHBhdGggZD0iTTQgMTJMNSAyM0wxMiAyNk0xOCAyN0wyNyAyNCIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+");--tip:1deg}
+header .top-actions #find>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAxNEMzIDEgMjAgMCAyMyAxMEMyNyAyNCA2IDI5IDQgMTRaTTIxIDIxTDI5IDI4TTggMTJROSA4IDEzIDciIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik01IDE2UTcgMjMgMTUgMjNNMjMgMjNMMjcgMjciIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
+header .top-actions #compareDesk>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyA2TDE0IDVMMTQgMjVMNCAyNlpNMTggNUwyOSA2TDI4IDI2TDE4IDI1Wk02IDE5TDEwIDE1TDE0IDE4TTE4IDE4TDIxIDE1TDI2IDIwIiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNNCA4TDQgMTlNMTggMjVMMjcgMjUiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
+header .top-actions [data-float=board]>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA2UTEzIDQgMjggNUwyOSAyNUw0IDI3UTMgMTYgNCA2Wk00IDEyTDI4IDExTTE1IDEyTDE1IDI2TTE4IDE2TDI1IDE1TTE5IDE5TDIzIDE5TTcgMjJMMTEgMTdMMTQgMjEiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik00IDlMNCAxOU0xNiAyNUwyNyAyNE0xOSA3TDIyIDciIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
+header .top-actions [data-float=light]>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTEgMTZDMTAgOSAxOSA3IDIyIDEzUzE5IDI0IDE0IDIyUTExIDIxIDExIDE2Wk0xNSAyTDE2IDZNMjUgNkwyMiA5TTMwIDE1TDI2IDE2TTI2IDI1TDIzIDIyTTE3IDMwTDE2IDI2TTYgMjdMOSAyM00yIDE3TDYgMTdNNSA3TDggMTAiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik0xMSAxNlExMSAyMiAxNyAyMk0xNCAxNEwxNiAxMiIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+")}
+header .top-actions [data-float=palette]>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSA5QzE0LTIgMjkgNSAyOSAxNEMyOSAyMSAyNCAyMCAyMCAxOUMxNSAxOCAxNiAyMiAxNyAyNUMxNyAzMSA4IDI3IDUgMjJRMSAxNSA1IDlaTTkgMTRhMS42IDEuNiAwIDEgMS0uMiAwTTE0IDlhMS40IDEuNCAwIDEgMS0uMSAwTTIxIDEwYTEuNSAxLjUgMCAxIDEtLjIgME0xMCAyMUwxMSAyMiIgc3Ryb2tlLXdpZHRoPSIxLjg1Ii8+PHBhdGggZD0iTTMuNSAxNVE0IDI1IDEzIDI3TTIwIDE5UTI3IDIxIDI4IDE2IiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=")}
+header .top-actions .import>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAxN0wyOCAxNU0xNiA0UTE1IDEzIDE3IDI4IiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNMTYgMTNMMTYuNiAyNCIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+")}
+header .top-actions #prefs>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgNkwxMyAyTDE5IDNMMjAgNkwyNCA4TDI3IDdMMzAgMTNMMjcgMTVMMjcgMTlMMjkgMjJMMjUgMjZMMjIgMjVMMTkgMjZMMTggMzBMMTIgMjlMMTEgMjZMOCAyNEw1IDI1TDIgMjBMNSAxN0w1IDE0TDIgMTFMNiA2TDkgOFpNMTEgMTZDMTIgOSAyMyAxMCAyMSAxN1MxMCAyMyAxMSAxNloiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik0xMSAxNlExMSAyMiAxNyAyMU01IDE3TDUgMTMiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
+#nav a[href="#home"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxNFExMCA2IDE2IDNRMjIgOSAyOSAxM002IDEyTDYuOCAyN1ExNSAyOCAyNiAyNkwyNS40IDEyTTEyIDI3TDEyIDE5UTE1IDE4IDE5IDE5TDE5IDI2TTIxIDdMMjEgNEwyNSA0TDI1IDEwIiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNNCAxNVE4IDEwIDEzIDdNNyAyNUw3IDE4IiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=")}
+#nav a[href="#tools"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxNEwxNCAxMkwxOCAxNUwyOSAxM0wyOCAyNVExNiAyOCA1IDI3Wk0zIDE0TDggNkwyMCA1TDI5IDEzTTEzIDVRMTIgMSAyMCAyTDIyIDVNNCAxOFExNyAyMSAyOSAxN00xNCAxOEwxNC41IDIyTDE4IDIyTDE4IDE4IiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNNSAyNkw0IDE2TTcgMTNMMTAgNyIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+")}
+#nav a[href="#hdri"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA5TDE3IDNMMjggOUwyNy41IDIzTDE1IDI5TDQgMjNaTTQgOUwxNSAxNUwyOCA5TTE1IDE1TDE1IDI5TTEwIDZMMjIgMTJMMjIgMTdMMTkgMThMMTkgMTNMOCA3IiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNNSAyMUw0IDEyTTE3IDI3TDI1IDIzIiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=")}
+#nav a[href="#atlas"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA4TDI1IDVRMjYgMTUgMjcgMjNMNiAyNlE1IDIxIDQgOFpNOCAyMUwxNCAxNEwxOSAxOEwyMiAxNUwyNiAxOU0xMCAxMUM3IDEyIDEwIDE2IDEyIDEzUzExIDEwIDEwIDExTTggNUwyMiAyTTkgMjlMMzAgMjZMMjkgMTEiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik01IDE1TDYgMjVMMTYgMjRNMTEgMTlMMTQgMTVMMTggMTgiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
+#nav a[href="#desk"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA2UTEzIDQgMjggNUwyOSAyNUw0IDI3UTMgMTYgNCA2Wk00IDEyTDI4IDExTTE1IDEyTDE1IDI2TTE4IDE2TDI1IDE1TTE5IDE5TDIzIDE5TTcgMjJMMTEgMTdMMTQgMjEiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik00IDlMNCAxOU0xNiAyNUwyNyAyNE0xOSA3TDIyIDciIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
+#nav a[href="#saved"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTYgMjhDMTEgMjMgMiAxNyAzIDEwQzQgMyAxMSAyIDE2IDEwQzIzLTEgMzIgNiAyOCAxNFEyNiAxOSAxNiAyOFpNNyAxMVE3IDggMTAgOCIgc3Ryb2tlLXdpZHRoPSIxLjg1Ii8+PHBhdGggZD0iTTQgMTJRNCAxNiA5IDIwTTI2IDdRMzAgMTMgMjMgMTkiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
+
+/* The workbench keeps its real toolbar and assistant. Only the home surface changes. */
+body:has(#app>.tyFocus){padding-bottom:calc(var(--nav-height) + 24px)}
+.tyFocus{
+ --fx-gap:clamp(24px,2.3vw,44px);
+ --fx-accent:var(--ty-chalk,#b6d1bb);
+ --fx-muted:#b1b8b2;
+ --fx-rule:var(--ty-rule,#363b3a);
+ --fx-height:clamp(304px,min(37vw,calc(100svh - 380px)),748px);
+ --fx-thumb:clamp(64px,6.5vw,120px);
+ --fx-inset:16px;
+ color:var(--ty-ink,#ebece6);min-width:0
+}
+.tyFocus .fxGrid{display:grid;grid-template-columns:minmax(0,2.22fr) minmax(244px,1fr);gap:var(--fx-gap);align-items:stretch}
+.tyFocus :is(.fxFilm,.fxAside,.fxColor,.fxLight,.fxHead,.fxTitle){min-width:0}
+.tyFocus .fxFilm{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(var(--fx-height),1fr) auto}
+.tyFocus .fxHead{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:var(--fx-inset)}
+.tyFocus .fxHead h2,.tyFocus .shortcuts h2{font-size:20px;line-height:28px;font-weight:600;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.tyFocus .fxHead h2{overflow-wrap:anywhere}
+.tyFocus .fxHead h2:before,.tyFocus .fxOpen:after{content:"";background:var(--fx-accent);width:28px;height:28px;flex:none;mask:var(--fx-icon) center/contain no-repeat}
+.tyFocus .fxTitle{--fx-icon:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA4TDI1IDVRMjYgMTUgMjcgMjNMNiAyNlE1IDIxIDQgOFpNOCAyMUwxNCAxNEwxOSAxOEwyMiAxNUwyNiAxOU0xMCAxMUM3IDEyIDEwIDE2IDEyIDEzUzExIDEwIDEwIDExTTggNUwyMiAyTTkgMjlMMzAgMjZMMjkgMTEiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik01IDE1TDYgMjVMMTYgMjRNMTEgMTlMMTQgMTVMMTggMTgiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
+.tyFocus .fxColor{--fx-icon:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSA5QzE0LTIgMjkgNSAyOSAxNEMyOSAyMSAyNCAyMCAyMCAxOUMxNSAxOCAxNiAyMiAxNyAyNUMxNyAzMSA4IDI3IDUgMjJRMSAxNSA1IDlaTTkgMTRhMS42IDEuNiAwIDEgMS0uMiAwTTE0IDlhMS40IDEuNCAwIDEgMS0uMSAwTTIxIDEwYTEuNSAxLjUgMCAxIDEtLjIgME0xMCAyMUwxMSAyMiIgc3Ryb2tlLXdpZHRoPSIxLjg1Ii8+PHBhdGggZD0iTTMuNSAxNVE0IDI1IDEzIDI3TTIwIDE5UTI3IDIxIDI4IDE2IiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=")}
+.tyFocus .fxLight{--fx-icon:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNiAyMEMzIDggMTUgMiAyMyA5UTMxIDE4IDIyIDI1UTEyIDMxIDYgMjBaTTExIDEzUTEzIDEwIDE2IDEwTTIgMjhRMTUgMjkgMzAgMjdNMjIgMTdMMTYgMjRNMjQgMjBMMjEgMjNNMjMgNUwyNiAyTTI2IDhMMzAgNyIgc3Ryb2tlLXdpZHRoPSIxLjg1Ii8+PHBhdGggZD0iTTcgMjFRMTIgMjkgMjEgMjUiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
+.tyFocus .fxOpen{--fx-icon:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxN1ExNCAxNiAyOCAxNk0yMCA5TDI5IDE2TDIxIDI0IiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNMjYgMTZMOSAxNyIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+");color:var(--fx-muted);font-size:14px;line-height:20px;white-space:nowrap;flex:none;min-height:28px}
+.tyFocus .fxOpen:after{width:20px;height:20px;background:currentColor}
+.tyFocus .fxOpen:hover{color:var(--fx-accent)}
+.tyFocus .fxHero,.tyFocus .fxThumb{display:block;position:relative;min-width:0;border-radius:6px;isolation:isolate;background:#0c0e0e}
+.tyFocus .fxHero{cursor:zoom-in;min-height:0}
+.tyFocus .fxHero img,.tyFocus .fxThumb img{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;user-select:none;pointer-events:none}
+.tyFocus .fxHero img{object-fit:contain}
+.tyFocus .fxStrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--fx-inset);margin-top:calc(var(--fx-inset) + 4px)}
+.tyFocus .fxThumb{height:var(--fx-thumb);border-radius:4px}
+.tyFocus .fxThumb img{object-fit:cover}
+.tyFocus .fxThumb[aria-pressed=true]:after,.tyFocus .fxSwatch[aria-pressed=true]:after{
+ content:"";position:absolute;inset:-4px;border:2px solid var(--fx-accent);border-radius:7px;pointer-events:none
+}
+.tyFocus .fxThumb[aria-pressed=false]:not(:hover) img{opacity:.86}
+.tyFocus .fxThumb:focus-visible,.tyFocus .fxSwatch:focus-visible{outline-offset:5px}
+.tyFocus .fxAside{display:flex;flex-direction:column;gap:24px;justify-content:space-between;border-left:1px solid var(--fx-rule);padding-left:var(--fx-gap)}
+.tyFocus .fxHex{font:500 14px/20px Consolas,monospace;letter-spacing:.02em}
+.tyFocus .fxSwatches{display:flex;gap:12px;min-height:clamp(44px,5vw,88px);padding:2px 0}
+.tyFocus .fxSwatch{position:relative;min-width:0;flex:1 1 0;display:block;background:var(--fx-tone);border-radius:7% 5% 12% 6% / 5% 9% 7% 11%;box-shadow:inset 0 0 0 1px #ffffff19}
+.tyFocus .fxSwatch:before{content:"";position:absolute;inset:2px -2px 1px 2px;z-index:-1;border-radius:12% 5% 9% 5%/8% 6% 14% 6%;border:1px solid var(--fx-tone);opacity:.72;pointer-events:none}
+.tyFocus .fxSwatch[aria-pressed=true]:after{border-radius:11% 6% 13% 7%/7% 14% 6% 10%}
+.tyFocus .fxSwatch:nth-child(odd){transform:rotate(-1.6deg)}
+.tyFocus .fxSwatch:nth-child(2){transform:rotate(.9deg)}
+.tyFocus .fxSwatch:nth-child(4){transform:rotate(1.8deg)}
+.tyFocus .fxSwatch:hover{box-shadow:inset 0 0 0 1.5px #ffffff7a}
+.tyFocus .fxHint,.tyFocus .fxLight .fxHead span{font-size:14px;line-height:20px;color:var(--fx-muted)}
+.tyFocus .fxHint{margin:12px 0 0}
+.tyFocus .fxSphere{position:relative;width:100%;aspect-ratio:2.14;overflow:hidden;border-radius:5px;background:#bfc3c2}
+.tyFocus .fxSphere canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tyFocus .fxRange{display:flex;gap:12px;align-items:center;font-size:14px;line-height:20px;margin-top:8px}
+.tyFocus .fxRange output{min-width:4.4ch;text-align:right;font-variant-numeric:tabular-nums}
+.tyFocus .fxRange input{
+ appearance:none;height:28px;cursor:pointer;touch-action:pan-y;flex:1;margin:0;width:100%;min-width:0;
+ background:linear-gradient(to right,var(--fx-accent) var(--fx-progress),#464b49 var(--fx-progress)) center/100% 4px no-repeat
+}
+.tyFocus .fxRange input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:var(--fx-accent);box-shadow:0 0 0 1px #14181520}
+.tyFocus .fxRange input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--fx-accent)}
+.tyFocus .fxAdd{height:48px;flex:none;gap:8px;align-items:center;justify-content:center;background:var(--fx-accent);color:#142319;border-radius:6px;font-size:16px;line-height:24px;font-weight:600}
+.tyFocus .fxAdd:hover:not(:disabled){background:#d2e5d1;color:#19261e}
+.tyFocus .fxAdd[aria-pressed=true]{background:#28362f;color:var(--fx-accent);opacity:1}
+.tyFocus .shortcuts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--fx-gap);align-items:center;border:0;border-top:1px solid var(--fx-rule);border-radius:0;background:none;margin:var(--fx-gap) 0 0;padding:16px 0 0}
+.tyFocus .section-title{margin:0}
+.tyFocus .shortcuts .toolsList{margin:0;gap:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto}
+.tyFocus .shortcuts .fast{position:relative;min-width:0;gap:0;display:flex;border:0;padding:0;background:none}
+.tyFocus .shortcuts .fast+.fast:before{content:"";position:absolute;width:1px;top:22%;height:56%;left:0;background:var(--fx-rule);pointer-events:none}
+.tyFocus .shortcuts .fastMain{min-width:0;min-height:68px;max-width:100%;gap:16px;justify-content:center;align-items:center;text-align:center;font-size:16px;line-height:24px;font-weight:550;flex:1;padding:8px 12px;white-space:normal}
+.tyFocus .shortcuts .fastMain:hover{background:#ffffff04;color:var(--fx-accent)}
+.tyFocus .shortcuts .fastMain>.glyph{width:40px;height:40px}
+.tyFocus .shortcuts .fastMain>span:not(.glyph){max-width:100%;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+@media(min-width:1600px){.tyFocus{--fx-inset:20px}}
+@media(max-height:780px) and (min-width:961px){
+ .tyFocus{--fx-height:clamp(292px,calc(100svh - 334px),452px);--fx-thumb:72px;--fx-gap:24px;--fx-inset:12px}
+ .tyFocus .fxAside{gap:16px}
+ .tyFocus .fxSwatches{min-height:48px}
+ .tyFocus .fxSphere{aspect-ratio:auto;height:clamp(132px,22svh,176px)}
+ .tyFocus .fxAdd{height:44px}
+ .tyFocus .shortcuts{padding-top:12px}
+}
+@media(max-width:1100px){
+ .tyFocus{--fx-gap:24px;--fx-inset:12px}
+ .tyFocus .shortcuts .fastMain{font-size:14px;gap:12px}
+ .tyFocus .shortcuts .fastMain>.glyph{width:36px;height:36px}
+ .tyFocus .fxHint,.tyFocus .fxLight .fxHead span{font-size:12px;line-height:16px}
+ .tyFocus .fxSwatches{gap:10px}
+}
+@media(max-width:960px){
+ .tyFocus{--fx-gap:20px;--fx-thumb:clamp(44px,6vw,56px);--fx-height:clamp(248px,36vw,332px)}
+ .tyFocus .fxGrid{grid-template-columns:minmax(0,2.1fr) minmax(208px,1fr)}
+ .tyFocus .fxHead h2,.tyFocus .shortcuts h2{font-size:16px;line-height:24px;gap:6px}
+ .tyFocus .fxHead{gap:8px}
+ .tyFocus .fxHead h2:before{width:24px;height:24px}
+ .tyFocus .fxOpen,.tyFocus .fxRange,.tyFocus .fxHex{font-size:12px;gap:8px}
+ .tyFocus .fxAside{gap:16px}
+ .tyFocus .fxSwatches{min-height:40px;gap:8px}
+ .tyFocus .fxRange{margin-top:4px}
+ .tyFocus .fxAdd{height:40px;font-size:14px}
+ .tyFocus .shortcuts .fastMain{flex-direction:column;padding:6px 4px;font-size:12px;line-height:16px;gap:8px}
+ .tyFocus .shortcuts .fastMain>.glyph{width:32px;height:32px}
+}
+@media(max-width:660px){
+ .tyFocus{--fx-gap:20px;--fx-thumb:clamp(42px,10vw,64px);--fx-height:clamp(156px,48vw,320px)}
+ .tyFocus .fxGrid{grid-template-columns:minmax(0,1fr)}
+ .tyFocus .fxAside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;border-left:0;padding:16px 0 0;border-top:1px solid var(--fx-rule)}
+ .tyFocus .fxAdd{grid-column:1/-1;height:44px}
+ .tyFocus .fxColor{display:flex;flex-direction:column;justify-content:space-between}
+ .tyFocus .fxSwatches{min-height:44px}
+ .tyFocus .fxStrip{gap:10px;margin-top:12px}
+ .tyFocus .fxRange input{height:32px}
+ .tyFocus .fxRange input::-webkit-slider-thumb{width:18px;height:18px}
+ .tyFocus .shortcuts{grid-template-columns:minmax(0,1fr);gap:8px;padding-top:16px}
+ .tyFocus .shortcuts .fastMain{padding:6px 2px;justify-content:flex-start}
+ .tyFocus .shortcuts .fastMain>.glyph{width:28px;height:28px}
+}
+@media(max-width:420px){
+ .tyFocus .fxAside{gap:16px}
+ .tyFocus .fxSwatches{gap:6px;min-height:40px}
+ .tyFocus .fxSwatch[aria-pressed=true]:after{inset:-3px;border-width:1.5px}
+ .tyFocus .fxColor .fxHead{flex-direction:column;align-items:flex-start;gap:3px;margin-bottom:6px}
+ .tyFocus .fxHint{font-size:11px;line-height:16px;margin-top:8px}
+ .tyFocus .fxRange{gap:6px}
+ .tyFocus .fxLight .fxHead{margin-bottom:8px}
+ .tyFocus .fxSphere{aspect-ratio:1.83}
+ .tyFocus .shortcuts .fastMain{font-size:11px}
+ .tyFocus .fxStrip{gap:8px}
+}
+@media(max-width:359px){
+ .tyFocus .fxAside{gap:12px}
+ .tyFocus .fxHead h2{gap:4px;font-size:14px}
+ .tyFocus .fxHead h2:before{width:20px;height:20px}
+ .tyFocus .fxHead{gap:4px}
+ .tyFocus .fxSwatches{gap:5px}
+ .tyFocus .shortcuts .fastMain{font-size:10.5px;padding-inline:1px}
+}
+
+/* Different viewing arrangements, one set of reference and lighting controls. */
+@media(min-width:961px) {
+ body:has(.tyFocus) .bar #find{width:36px;min-width:36px;height:36px;overflow:hidden;display:flex;justify-content:center;align-items:center;background:none;border:0;padding:0;gap:0;font-size:0;box-shadow:none}
+ body:has(.tyFocus) .bar #find>*:not(svg){display:none}
+ body:has(.tyFocus) .bar #find>svg{width:21px;height:21px;flex:none;margin:0}
+ #app:has(>.tyFocus){max-width:1656px}
+ .tyFocus{--fx-height:clamp(282px,min(36vw,calc(100svh - 410px)),730px)}
+ .tyFocus .fxAside{justify-content:space-between}
+ .tyFocus .fxLight{margin-bottom:4px}
+}
+@media(min-width:961px) and (max-height:780px){
+ .tyFocus{--fx-height:clamp(270px,calc(100svh - 361px),428px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ :is(.fastMain,.openTool)[data-id]>.glyph::after{transition:transform .21s ease}
+ :is(.fastMain,.openTool)[data-id]:hover>.glyph::after{transform:translateY(-2px) rotate(2deg)}
+ .tyFocus :is(.fxSwatch,.fxThumb img){transition:opacity .16s,box-shadow .16s}
+}
+html[data-style=film]{--accent:#e7b582;--ty-ink:#f5eade;--ty-key:#efceae;--ty-rule:#453932;--ty-thread:#d49b69;--ty-chalk:#edbf8f;--bg:#1a1614;--panel:#211d1a;--raise:#352e29;--text:#f2e8dc;--muted:#c2b4a4}
+html[data-style=blue]{--accent:#a4c9ec;--ty-ink:#e9eff7;--ty-key:#b7cce3;--ty-rule:#344152;--ty-thread:#87b7df;--ty-chalk:#abcded;--bg:#10161e;--panel:#1b222c;--raise:#253140;--text:#eef4fa;--muted:#a5b6c6}
+html:is([data-style=film],[data-style=blue]) body:has(.tyFocus) header{background:color-mix(in srgb,var(--bg) 94%,transparent)}
+html:is([data-style=film],[data-style=blue]) .tyFocus{--fx-muted:var(--muted)}
+html:is([data-style=film],[data-style=blue]) .tyFocus .fxAdd[aria-pressed=true]{background:var(--raise)}
+html:is([data-style=film],[data-style=blue]) .tyFocus .fxAdd:hover:not(:disabled){background:color-mix(in srgb,var(--fx-accent),white 24%)}
+html[data-style=film] .tyFocus .fxHero{background:#110e0c}
+html[data-style=film] .tyFocus .fxSwatches{gap:8px}
+html[data-style=film] .tyFocus .fxSwatch{transform:none;border-radius:2px}
+html[data-style=film] .tyFocus .fxSwatch[aria-pressed=true]:after{border-radius:4px}
+html[data-style=film] .tyFocus .fxHead h2{font-family:"STSong","SimSun",serif;font-weight:600;letter-spacing:.04em}
+html[data-style=blue] .tyFocus .fxHero{background:#090e15}
+html[data-style=blue] .tyFocus .fxSwatch{transform:none;border-radius:50%;width:100%;max-width:57px;aspect-ratio:1}
+html[data-style=blue] .tyFocus .fxSwatch:before{display:none}
+html[data-style=blue] .tyFocus .fxSwatch:after{border-radius:50%}
+html[data-style=blue] .tyFocus .fxSwatches{align-items:center;justify-content:space-between;min-height:auto}
+html[data-style=blue] .tyFocus .fxAdd{border-radius:30px}
+@media(min-width:961px){
+ html[data-style=film] .tyFocus .fxGrid{grid-template-columns:minmax(0,2.95fr) minmax(260px,1fr)}
+ html[data-style=film] .tyFocus .fxFilm{display:grid;grid-template-columns:clamp(116px,10.1vw,178px) minmax(0,1fr);grid-template-rows:auto clamp(456px,calc(100svh - 301px),760px);gap:0 24px}
+ html[data-style=film] .tyFocus .fxHead{margin-bottom:20px}
+ html[data-style=film] .tyFocus .fxFilm>.fxHead{grid-column:1/-1}
+ html[data-style=film] .tyFocus .fxTitle{font-size:23px}
+ html[data-style=film] .tyFocus .fxStrip{grid-row:2;grid-column:1;display:grid;margin:0;grid-template-rows:repeat(5,minmax(0,1fr));grid-template-columns:1fr;gap:15px}
+ html[data-style=film] .tyFocus .fxThumb{height:auto}
+ html[data-style=film] .tyFocus .fxAside{border:0;padding:0}
+ html[data-style=film] .tyFocus .fxHero{grid-column:2;grid-row:2}
+ html[data-style=film] .tyFocus .fxSwatches{min-height:clamp(46px,7.3svh,82px)}
+ html[data-style=film] .tyFocus .fxSphere{height:clamp(143px,21svh,276px);aspect-ratio:auto}
+ html[data-style=film] .tyFocus .fxLight{padding-top:20px;border-top:1px solid var(--fx-rule)}
+ html[data-style=film] .tyFocus .shortcuts .fastMain{flex-direction:column;gap:6px;font-size:14px}
+ html[data-style=film] .tyFocus .shortcuts .fastMain>.glyph{height:32px;width:32px;color:var(--fx-accent)}
+ html[data-style=blue] .tyFocus{--fx-gap:clamp(20px,2vw,32px);--fx-inset:12px}
+ html[data-style=blue] .tyFocus .fxGrid{grid-template-columns:minmax(0,1fr);gap:22px}
+ html[data-style=blue] .tyFocus .fxFilm{grid-template-columns:minmax(0,1fr) clamp(136px,13vw,220px);grid-template-rows:auto clamp(344px,calc(100svh - 459px),710px);gap:0 var(--fx-gap)}
+ html[data-style=blue] .tyFocus .fxFilm>.fxHead{grid-column:1/-1}
+ html[data-style=blue] .tyFocus .fxStrip{grid-row:2;grid-column:2;grid-template-rows:repeat(5,minmax(0,1fr));grid-template-columns:1fr;margin:0;gap:12px}
+ html[data-style=blue] .tyFocus .fxThumb{height:auto}
+ html[data-style=blue] .tyFocus .fxAside{border:0;padding:20px 0 0;border-top:1px solid var(--fx-rule);display:grid;grid-template-columns:1fr 1.45fr .59fr;gap:clamp(28px,4vw,80px);align-items:center}
+ html[data-style=blue] .tyFocus .fxAside .fxHead h2{font-size:17px}
+ html[data-style=blue] .tyFocus .fxLight{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:1fr 1fr;gap:0 20px;margin:0;align-items:center}
+ html[data-style=blue] .tyFocus .fxSphere{grid-column:1;grid-row:1/-1;height:clamp(102px,14.2svh,163px);aspect-ratio:auto}
+ html[data-style=blue] .tyFocus .fxLight .fxHead{margin:0;align-self:end;padding-bottom:5px}
+ html[data-style=blue] .tyFocus .fxRange{align-self:start;margin-top:6px}
+ html[data-style=blue] .tyFocus .fxHint{display:none}
+ html[data-style=blue] .tyFocus .shortcuts .fastMain>.glyph{width:32px;height:32px}
+ html[data-style=blue] .tyFocus .fxAside .fxSwatches{max-width:378px}
+ html[data-style=blue] .tyFocus .fxLight .fxHead>span{display:none}
+}
+@media(min-width:961px) and (max-width:1160px){
+ html[data-style=blue] .tyFocus .fxLight{grid-template-columns:.88fr 1fr}
+ html[data-style=blue] .tyFocus .fxAside{gap:22px}
+ html[data-style=blue] .tyFocus .fxRange{gap:6px}
+}
+@media(max-width:660px){
+ html[data-style=film] .tyFocus .fxFilm{grid-template-rows:auto minmax(var(--fx-height),1fr);grid-template-columns:65px 1fr;column-gap:12px}
+ html[data-style=film] .tyFocus .fxFilm>.fxHead{grid-column:1/-1}
+ html[data-style=film] .tyFocus .fxStrip{grid-column:1;grid-row:2;grid-template-columns:1fr;grid-template-rows:repeat(5,34px);margin:0}
+ html[data-style=film] .tyFocus .fxThumb{height:34px}
+ html[data-style=blue] .tyFocus .fxAside{grid-template-columns:1fr;gap:15px}
+ html[data-style=blue] .tyFocus .fxColor{display:grid;grid-template-columns:1fr 1.35fr;gap:10px;align-items:center}
+ html[data-style=blue] .tyFocus .fxColor .fxHead{flex-direction:column;gap:3px;align-items:flex-start;margin:0}
+ html[data-style=blue] .tyFocus .fxHint,html[data-style=blue] .tyFocus .fxLight .fxHead>span{display:none}
+ html[data-style=blue] .tyFocus .fxLight{display:grid;grid-template-columns:1fr 1.35fr;gap:4px 10px;align-items:center}
+ html[data-style=blue] .tyFocus .fxLight .fxHead{margin:0}
+ html[data-style=blue] .tyFocus .fxSphere{grid-column:2;grid-row:1/3;height:92px;aspect-ratio:auto}
+ html[data-style=blue] .tyFocus .fxRange{gap:5px;font-size:11px}
+}
+
+/* Chrome and rhythm. Outline occupies the four pixels around a chosen thumbnail. */
+html[data-style] .bar .import{background:var(--accent)}
+body:has(#app>.tyFocus){padding-bottom:calc(var(--nav-height) + var(--space-24))}
+#app:has(>.tyFocus){padding-top:var(--space-24);padding-bottom:0}
+.tyFocus{--fx-gap:32px;--fx-inset:12px;--slot:24px;--pad:16px;--fx-thumb:clamp(60px,8svh,104px);--fx-height:clamp(248px,min(35vw,calc(100svh - 484px)),690px)}
+.tyFocus .fxStrip{gap:16px;margin-top:16px}
+.tyFocus .fxAside{gap:24px;justify-content:start;display:grid;grid-template-rows:min-content minmax(0,1fr) min-content}
+.tyFocus .fxLight{align-self:center;margin:0}
+.tyFocus .fxSwatches{min-height:clamp(48px,7.15svh,84px);padding:0;gap:12px}
+.tyFocus .fxSwatch:nth-child(odd){transform:rotate(-.8deg)}
+.tyFocus .fxSwatch:nth-child(even){transform:rotate(.8deg)}
+.tyFocus .fxHint{margin-top:12px}
+.tyFocus .fxSphere{height:clamp(116px,18svh,256px);aspect-ratio:auto}
+.tyFocus .shortcuts{margin:calc(var(--slot) + 4px) 0 0;padding:12px 0 0;gap:var(--fx-gap)}
+.tyFocus .shortcuts .fastMain{min-height:52px;padding:8px;gap:12px}
+.tyFocus .shortcuts .fastMain>.glyph{width:36px;height:36px}
+.tyFocus .fxBoards{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--fx-gap);margin:12px 0 0;padding:20px 0 0;border-top:1px solid var(--fx-rule)}
+.tyFocus .fxBoardHead{display:grid;gap:8px;justify-items:start}
+.tyFocus .fxBoardHead h2{display:flex;align-items:center;gap:8px;font-size:20px;line-height:28px;font-weight:600}
+.tyFocus .fxBoardHead h2:before,.tyFocus .fxBoardHead a:after{content:"";background:var(--fx-accent);display:block;flex:none;width:24px;height:24px;mask:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA2UTEzIDQgMjggNUwyOSAyNUw0IDI3UTMgMTYgNCA2Wk00IDEyTDI4IDExTTE1IDEyTDE1IDI2TTE4IDE2TDI1IDE1TTE5IDE5TDIzIDE5TTcgMjJMMTEgMTdMMTQgMjEiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik00IDlMNCAxOU0xNiAyNUwyNyAyNE0xOSA3TDIyIDciIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==") center/contain no-repeat}
+.tyFocus .fxBoardHead a{display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--fx-muted);font-size:14px;line-height:20px}
+.tyFocus .fxBoardHead a:hover{color:var(--fx-accent)}
+.tyFocus .fxBoardHead a:after{width:20px;height:20px;mask-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxN1ExNCAxNiAyOCAxNk0yMCA5TDI5IDE2TDIxIDI0IiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNMjYgMTZMOSAxNyIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+");background:currentColor}
+.tyFocus .fxEntries{min-width:0;display:flex;gap:16px;align-items:stretch;overflow:auto;scrollbar-width:thin}
+.tyFocus .fxCard,.tyFocus .fxCreate{position:relative;min-height:88px;border-radius:8px;box-sizing:border-box}
+.tyFocus .fxCard{flex:1 0 280px;isolation:isolate;background:color-mix(in srgb,var(--fx-accent) 4%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fx-accent) 18%,transparent)}
+.tyFocus .fxCard:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(color-mix(in srgb,var(--fx-accent) 18%,transparent) .8px,transparent 1px) 0 0 / 12px 12px;mask:linear-gradient(90deg,transparent,#000 46%,#000)}
+.tyFocus .fxCard:has(.fxEntry:hover){background:color-mix(in srgb,var(--fx-accent) 9%,transparent)}
+.tyFocus .fxEntry{display:flex;justify-content:space-between;align-items:center;width:100%;height:100%;padding:12px 40px 12px var(--pad);gap:16px;border-radius:inherit}
+.tyFocus .fxEntry:focus-visible,.tyFocus .fxCreate:focus-visible{outline-offset:-4px}
+.tyFocus .fxBoardName{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:4px}
+.tyFocus .fxBoardName strong{max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:16px;line-height:24px;font-weight:600}
+.tyFocus .fxBoardName small{font-size:13px;color:var(--fx-muted);line-height:20px}
+.tyFocus .fxTrash{position:absolute;right:4px;top:4px;width:32px;height:32px;color:var(--fx-muted);opacity:.75}
+.tyFocus .fxTrash:hover{color:#f9beb0;opacity:1}
+.tyFocus .fxCover{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;max-width:65%}
+.tyFocus .fxCover img{min-width:0;width:104px;height:60px;object-fit:cover;border-radius:4px;flex:1 1 auto}
+.tyFocus .fxCover .nap{width:148px;height:64px;object-fit:contain}
+.tyFocus .fxCreate{display:flex;flex:0 0 24%;gap:8px;align-items:center;justify-content:center;color:var(--fx-muted);border:1px dashed color-mix(in srgb,var(--fx-accent) 36%,transparent);font-size:14px}
+.tyFocus .fxCreate:hover{color:var(--fx-accent);border-color:currentColor}
+@media(min-width:961px){
+ html[data-style=film] .tyFocus .fxFilm{grid-template-rows:auto clamp(398px,calc(100svh - 404px),714px)}
+ html[data-style=film] .tyFocus .fxHead{margin-bottom:12px}
+ html[data-style=film] .tyFocus .fxStrip{gap:16px}
+ html[data-style=film] .tyFocus .fxLight{padding-top:0;border:0}
+ html[data-style=film] .tyFocus .fxSphere{height:clamp(120px,19svh,256px)}
+ html[data-style=film] .tyFocus .fxSwatches{min-height:clamp(44px,6svh,68px)}
+ html[data-style=film] .tyFocus .shortcuts{margin-top:24px}
+ html[data-style=film] .tyFocus .shortcuts .fastMain{gap:4px;flex-direction:row;min-height:52px;padding:8px}
+ html[data-style=film] .tyFocus .shortcuts .fastMain{gap:12px}
+ html[data-style=blue] .tyFocus .fxFilm{grid-template-rows:auto clamp(292px,calc(100svh - 516px),650px)}
+ html[data-style=blue] .tyFocus .fxAside{grid-template-rows:auto;padding-top:12px;gap:48px}
+ html[data-style=blue] .tyFocus .fxGrid{gap:20px}
+ html[data-style=blue] .tyFocus .fxLight{gap:0 16px}
+ html[data-style=blue] .tyFocus .fxLight .fxHead{padding-bottom:4px}
+ html[data-style=blue] .tyFocus .fxSwatches{min-height:0}
+ html[data-style=blue] .tyFocus .fxRange{margin-top:4px}
+ html[data-style=blue] .tyFocus .shortcuts{margin-top:12px}
+ html[data-style=blue] .tyFocus .fxSphere{height:clamp(88px,12svh,144px)}
+}
+@media(min-width:961px) and (max-height:825px){
+ #app:has(>.tyFocus){padding-top:16px}
+ .tyFocus{--fx-gap:24px;--fx-inset:8px;--fx-height:clamp(234px,min(34vw,calc(100svh - 420px)),402px);--fx-thumb:clamp(48px,8svh,68px);--slot:16px}
+ .tyFocus .fxAside{gap:16px}
+ .tyFocus .fxAdd{height:40px}
+ .tyFocus .fxHint{margin-top:8px}
+ .tyFocus .shortcuts{padding-top:8px}
+ .tyFocus .shortcuts .fastMain{min-height:48px;padding:8px}
+ .tyFocus .shortcuts .fastMain>.glyph{width:32px;height:32px}
+ .tyFocus .fxBoards{margin-top:8px;padding-top:12px}
+ .tyFocus .fxCard,.tyFocus .fxCreate{min-height:76px}
+ .tyFocus .fxCover img,.tyFocus .fxCover .nap{height:52px}
+ html[data-style=blue] .tyFocus .fxFilm{grid-template-rows:auto clamp(268px,calc(100svh - 456px),408px)}
+ html[data-style=film] .tyFocus .fxFilm{grid-template-rows:auto clamp(344px,calc(100svh - 360px),500px)}
+ html[data-style=film] .tyFocus .fxHead{margin-bottom:8px}
+ html[data-style=film] .tyFocus .fxSphere{height:clamp(108px,17svh,148px)}
+}
+@media(min-width:961px) and (max-width:1110px){
+ html[data-style=film] .tyFocus .fxFilm{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(var(--fx-height),1fr) auto}
+ html[data-style=film] .tyFocus .fxHero{grid-column:1;grid-row:2}
+ html[data-style=film] .tyFocus .fxStrip{grid-column:1;grid-row:3;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:var(--fx-thumb);margin-top:16px}
+ html[data-style=blue] .tyFocus .fxAside{gap:24px}
+}
+@media(max-width:960px){
+ .tyFocus{--fx-gap:20px;--slot:20px;--fx-thumb:52px;--fx-height:clamp(220px,32vw,300px)}
+ .tyFocus .fxAside{gap:16px}
+ .tyFocus .fxSwatches{min-height:40px;gap:8px}
+ .tyFocus .fxSphere{height:132px}
+ .tyFocus .shortcuts .fastMain{gap:8px}
+ .tyFocus .fxBoardHead h2{font-size:16px;line-height:24px}
+ .tyFocus .fxBoardHead a{font-size:12px;gap:4px}
+ .tyFocus .fxEntries{gap:12px}
+ .tyFocus .fxBoardName strong{font-size:14px}
+ .tyFocus .fxCreate{flex-direction:column;gap:4px;font-size:12px;flex-basis:104px}
+}
+@media(max-width:660px){
+ #app:has(>.tyFocus){padding-top:16px}
+ .tyFocus{--fx-gap:16px;--fx-height:clamp(140px,44vw,272px);--fx-thumb:clamp(36px,10vw,56px);--fx-inset:8px;--slot:16px;--pad:12px}
+ .tyFocus .fxStrip{gap:8px;margin-top:12px}
+ .tyFocus .fxAside{grid-template-rows:auto auto;gap:12px 16px;padding-top:12px}
+ .tyFocus .fxColor{justify-content:start;gap:8px}
+ .tyFocus .fxColor .fxHead{margin:0;gap:4px}
+ .tyFocus .fxLight{align-self:start}
+ .tyFocus .fxSwatches{min-height:36px;gap:8px}
+ .tyFocus .fxHint{margin-top:0}
+ .tyFocus .fxSphere{height:clamp(68px,19vw,108px)}
+ .tyFocus .fxRange{gap:4px}
+ .tyFocus .shortcuts{gap:4px;padding-top:12px}
+ .tyFocus .shortcuts .fastMain{padding:4px 0;gap:4px;min-height:52px}
+ .tyFocus .shortcuts .fastMain>.glyph{width:24px;height:24px}
+ .tyFocus .fxBoards{grid-template-columns:1fr;gap:12px;padding-top:12px;margin-top:8px;min-width:0}
+ .tyFocus .fxBoardHead{display:flex;justify-content:space-between;align-items:center}
+ .tyFocus .fxEntries{gap:8px}
+ .tyFocus .fxEntry{padding:8px 24px 8px var(--pad);gap:8px}
+ .tyFocus .fxCard{min-height:80px;flex-basis:calc(100% - 92px)}
+ .tyFocus .fxCover{max-width:52%;gap:4px}
+ .tyFocus .fxCover .nap{width:124px;height:52px}
+ .tyFocus .fxCover img:not(.nap){height:44px}
+ .tyFocus .fxCover img:not(:last-child){display:none}
+ .tyFocus .fxBoardName small{font-size:12px;line-height:16px}
+ .tyFocus .fxCreate{flex-basis:84px;min-height:80px}
+ .tyFocus .fxTrash{width:24px;height:24px}
+ .tyFocus .fxTrash svg{width:14px;height:14px}
+ html[data-style=blue] .tyFocus .fxAside{grid-template-rows:auto auto auto}
+}
+@media(max-width:360px){
+ .tyFocus .fxBoardName strong{font-size:12px}
+ .tyFocus .fxCard{flex-basis:calc(100% - 76px)}
+ .tyFocus .fxCreate{flex-basis:68px;font-size:11px}
+ .tyFocus .fxCover{max-width:46%}
+ .tyFocus .fxSwatches{gap:4px}
+}
+/* Both empty board entries use the original head and the two front paws. */
+.tyPeek i,.tyDesk .tyPeek:before{background:var(--panel)}
+.tyFocus .fxCover .nap{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;container-type:inline-size;min-width:0;flex-shrink:1}
+.tyFocus .nap .tyPeek{margin:0;height:52px;isolation:isolate;color:var(--accent);display:block}
+.tyFocus .nap .tyPeek>span{clip-path:inset(-6px -4px 8px)}
+.tyFocus .nap .tyPeek:before{height:1px;left:-8px;right:-8px;background:color-mix(in srgb,var(--accent) 42%,transparent)}
+.tyFocus .nap .tyPeek i{background:var(--panel)}
+@container (max-width:111px){.tyFocus .nap .tyPeek{transform:scale(.84)}}
+@container (max-width:87px){.tyFocus .nap .tyPeek{transform:scale(.7)}}
+@container (max-width:70px){.tyFocus .nap .tyPeek{transform:scale(.55)}}
+@media(prefers-reduced-motion:no-preference){
+ .tyFocus .nap .tyPeek svg{animation:none}
+ .tyFocus .nap .tyPeek .tyEyes{animation:tfBlink 6.7s 1.1s infinite}
+ .tyFocus .fxEntry:hover .tyPeek i:last-child{animation:tfWave .76s ease-in-out}
+ @keyframes napWiggle{35%{transform:translateY(-4px) rotate(2deg)}65%{transform:translateY(-2px) rotate(-1deg)}}
+}
+/* Four-pixel rhythm. Extra 4px around the selected thumbnail = 2px air + 2px ink. */
+.tyFocus .fxAside{justify-content:stretch}
+.tyFocus .fxHead,.tyFocus .fxHead h2,.tyFocus .fxBoardHead h2,.tyFocus .fxOpen,.tyFocus .fxAdd{gap:8px}
+.tyFocus .fxCard{min-width:0}
+.tyFocus .fxThumb[aria-pressed=true]:after{border-radius:8px}
+.tyFocus .fxHero,.tyFocus .fxSphere{border-radius:8px}
+.tyFocus .fxRange{gap:8px}
+.tyFocus .fxCover .nap{width:148px;height:64px}
+.tyFocus .fxBoardHead h2:before{width:24px;height:24px}
+@media(min-width:961px){
+ html[data-style] .tyFocus{--fx-gap:32px}
+ .tyFocus .fxBoards,.tyFocus .shortcuts{grid-template-columns:100px minmax(0,1fr)}
+ .tyFocus .fxCreate{flex-basis:calc(33.3333% - 8px)}
+ .tyFocus .fxCard:has(+.fxCreate):first-child .fxEntry{padding-inline:24px 48px}
+ .tyFocus .fxBoardHead h2{font-size:20px}
+ .tyFocus .fxBoardHead a{font-size:14px}
+ html[data-style=blue] .tyFocus .fxLight{column-gap:16px}
+ .tyFocus .fxBoardName small{font-size:12px}
+}
+@media(min-width:961px) and (max-width:1200px),(min-width:961px) and (max-height:825px){html[data-style] .tyFocus{--fx-gap:24px}.tyFocus .fxCover .nap{height:52px}}
+@media(max-width:960px){
+ .tyFocus .fxHead h2,.tyFocus .shortcuts h2{gap:8px}
+ .tyFocus .fxRange{gap:4px}
+ .tyFocus .fxCover .nap{height:60px}
+ .tyFocus .fxBoardHead h2:before{width:20px;height:20px}
+}
+@media(max-width:660px){
+ body:has(#app>.tyFocus){padding-bottom:calc(var(--nav-height) + 16px)}
+ html[data-style] .tyFocus{--fx-gap:16px;--fx-height:clamp(140px,42vw,268px);--fx-inset:8px;--slot:12px}
+ .tyFocus .fxAside{gap:12px 16px}
+ .tyFocus .fxColor .fxHead{gap:4px}
+ .tyFocus .fxStrip{gap:12px}
+ .tyFocus .fxLight .fxHead{gap:4px}
+ .tyFocus .fxBoardHead{gap:8px}
+ .tyFocus .fxBoards{gap:8px}
+ .tyFocus .fxHead h2:before,.tyFocus .fxBoardHead h2:before{width:20px;height:20px}
+ .tyFocus .fxAdd{height:40px}
+ .tyFocus .fxCover .nap{height:56px}
+ html[data-style=blue] .tyFocus .fxAside{gap:12px}
+ html[data-style=blue] .tyFocus .fxColor{gap:12px}
+ html[data-style=blue] .tyFocus .fxColor .fxHead{gap:4px}
+ html[data-style=blue] .tyFocus .fxLight{gap:4px 12px}
+ html[data-style=blue] .tyFocus .fxRange{gap:4px}
+ html[data-style=blue] .tyFocus .fxSphere{height:80px}
+ .tyFocus .shortcuts{grid-template-columns:68px minmax(0,1fr);gap:8px;padding-top:8px}
+ .tyFocus .shortcuts h2{font-size:14px}
+ .tyFocus .shortcuts .fastMain{font-size:11px;line-height:16px}
+ .tyFocus .shortcuts .fastMain span:not(.glyph){white-space:nowrap;font-size:10px}
+ .tyFocus .shortcuts .fastMain>.glyph{width:24px;height:24px}
+ .tyFocus .fxEntry{padding-top:8px;padding-bottom:8px}
+ .tyFocus .fxCard,.tyFocus .fxCreate{min-height:72px}
+ .tyFocus .fxBoardName{flex-shrink:0;max-width:54%}
+ .tyFocus .fxEntry{min-width:0}
+ .tyFocus .fxCard .fxCover{flex:1 1 auto}
+ html[data-style=film] .tyFocus .fxStrip{gap:8px;grid-template-rows:repeat(5,30px)}
+ html[data-style=film] .tyFocus .fxThumb{height:30px}
+}
+@media(max-width:379px){
+ .tyFocus .shortcuts{grid-template-columns:1fr}
+ .tyFocus .shortcuts .section-title{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ .tyFocus .fxHead h2{gap:4px}
+ .tyFocus .fxBoardHead h2{gap:4px}
+ .tyFocus .fxHead,.tyFocus .fxOpen{gap:4px}
+}
+.tyNap img{width:160px;height:120px;object-fit:contain}
+
+@media(prefers-reduced-motion:no-preference){.tyNap.stir img{animation:napWiggle .5s ease}}
+/* Consistent toolbar hit areas and corners in the library, board and workspace. */
+@media(min-width:961px){
+ body:has(#app) .bar #find{display:flex;align-items:center;justify-content:center;min-width:36px;width:36px;height:36px;border:0;box-shadow:none;background:none;padding:0;gap:0;font-size:0}
+ body .bar #find>:not(svg){display:none}
+ body .bar #find>svg:first-child{width:20px;height:20px;flex:none;margin:0}
+ body .bar #find:hover{background:#ffffff0a;color:var(--accent)}
+ body:has(#app>.tyFocus) .bar.shell{max-width:1656px}
+}
+.tyDesk .tyBlank,.tyDesk .tyBoardTools,.tyDesk .tyBoardLine,.tyDesk .tyDeskBar,.empty:has(.tyNap){background-color:var(--panel);border-color:var(--ty-rule)}
+.tyDesk .tyBlank,.empty:has(.tyNap){border-radius:8px}
+.tyDesk .tyBoardTools>button,.tyDesk .tyBoardLine>button{border-radius:5px}
+.tyDesk .tyBoardTools>button[aria-pressed=true],.tyViewer button[aria-pressed=true],.tyDesk [aria-pressed=true]{color:var(--ty-chalk);background:color-mix(in srgb,var(--accent) 18%,var(--panel))}
+.tyDesk :is([data-btool=pen],[data-btool=undo],[data-btool=redo],[data-btool=export]){color:var(--ty-ink)}
+html[data-style] body:has(>#viewer[open]:is(.tyViewer,.refStudio))>header{background:var(--bg)!important}
+html[data-style] #viewer.tyViewer :is(.tyTop,.tyFoot){background:var(--panel)}
+html[data-style] #viewer .tySub{border-color:var(--ty-rule)}
+@media(max-width:660px){.tyFocus .fxCard .fxEntry{padding-right:32px}}
+@media(min-width:1800px){html[data-style=blue] .tyFocus .fxFilm{grid-template-rows:auto clamp(292px,calc(100svh - 532px),650px)}}
+
+/* Theme colours live in almond.css; this file sets component sizing. */
+html[data-theme=paper] .tyFocus .fxHero{background:#171917}
+#tyTheme{width:36px;height:36px;min-width:0;display:grid;place-items:center;padding:0;flex:none}
+#tyTheme:before{content:"";width:22px;height:22px;background:currentColor;mask:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjMgNVExMSAxMSAxNyAyMFEyMCAyNCAyOCAyMkMxOSAzNSAyIDI3IDQgMTVRNSA0IDIzIDVaTTI0IDlMMjQgMTVNMjEgMTJMMjcgMTIiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik01IDE0UTQgMjMgMTMgMjYiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==") center/contain no-repeat}
+html[data-theme=dark] #tyTheme:before{mask-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTEgMTZDMTAgOSAxOSA3IDIyIDEzUzE5IDI0IDE0IDIyUTExIDIxIDExIDE2Wk0xNSAyTDE2IDZNMjUgNkwyMiA5TTMwIDE1TDI2IDE2TTI2IDI1TDIzIDIyTTE3IDMwTDE2IDI2TTYgMjdMOSAyM00yIDE3TDYgMTdNNSA3TDggMTAiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik0xMSAxNlExMSAyMiAxNyAyMk0xNCAxNEwxNiAxMiIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+")}
+@media(max-width:1096px){
+ .bar #tyTheme{width:32px}
+ body>header .bar{gap:12px}
+ .bar .top-actions{gap:4px}
+}
+@media(max-width:760px){
+ html[data-theme=paper] body .bar #nav{background:var(--bg);border-color:var(--line)}
+ .bar #tyTheme{width:28px}
+}
+@media(max-width:420px){
+ body>header .bar{gap:4px}
+ .bar .top-actions,.bar .tfLaunch{gap:2px}
+ .bar .top-actions :is(button,#find,#prefs,#tyTheme,#compareDesk,.tySwitch){width:28px;min-width:0;padding-inline:0}
+}
+@media(max-width:349px){
+ .bar .top-actions :is(button,#find,#prefs,#tyTheme,#compareDesk,.tySwitch){width:25px}
+ .bar .top-actions,.bar .tfLaunch{gap:0}
+}
+/* Square paper chips, with a second offset pencil edge. */
+html[data-style] .tyFocus .fxSwatches{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-content:start;gap:clamp(8px,.76vw,12px);padding:0;min-height:0;
+}
+html[data-style] .tyFocus .fxSwatches:empty:before{content:"";aspect-ratio:1}
+html[data-style] .tyFocus .fxSwatch{
+ display:block;width:100%;max-width:none;aspect-ratio:1;height:auto;min-height:0;padding:0;
+ border-radius:11% 5% 13% 6%/5% 14% 7% 13%;transform:rotate(var(--turn));color:var(--ty-ink);
+}
+html[data-style] .tyFocus .fxSwatch:before{display:block;inset:3px -2px 2px 1px;border:1px solid var(--fx-tone);border-radius:22% 7% 16% 13%;opacity:.75}
+html[data-style] .tyFocus .fxSwatch[aria-pressed=true]:after{inset:-4px;border:1.7px solid currentColor;border-radius:14% 6% 14% 5% / 7% 15% 6% 12%}
+.tyFocus .fxSwatch:nth-child(1){--turn:-2deg}
+.tyFocus .fxSwatch:nth-child(2){--turn:1.3deg}
+.tyFocus .fxSwatch:nth-child(3){--turn:-1.4deg}
+.tyFocus .fxSwatch:nth-child(4){--turn:2deg}
+.tyFocus .fxSwatch:nth-child(5){--turn:-2deg}
+.tyFocus .fxSphere{display:block;padding:0;width:100%;cursor:pointer;background:#272723}
+.tyFocus .fxSphere:focus-visible{outline:2px solid var(--fx-accent);outline-offset:4px}
+.tyFocus .fxLight[aria-busy=true] canvas{opacity:0}
+.tyFocus .fxStudy{display:inline-flex;align-items:center;flex:none;gap:6px;color:var(--fx-muted);font-size:14px;line-height:20px}
+.tyFocus .fxStudy:after{content:"";width:20px;height:20px;background:currentColor;mask:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxN1ExNCAxNiAyOCAxNk0yMCA5TDI5IDE2TDIxIDI0IiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNMjYgMTZMOSAxNyIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+") center/contain no-repeat}
+.tyFocus .fxStudy:hover,.tyFocus .fxLight:has(.fxSphere:hover) .fxStudy{color:var(--fx-accent)}
+.tyFocus .fxRange span{white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+ .tyFocus .fxSwatch,.tyFocus .fxStudy:after,#tyTheme:before{transition:transform .16s ease,box-shadow .16s}
+ .tyFocus .fxLight:has(.fxSphere:hover) .fxStudy:after,.tyFocus .fxStudy:hover:after{transform:translateX(3px)}
+ #tyTheme:hover:before{transform:rotate(-12deg)}
+}
+@media(hover:hover){
+ html[data-style] .tyFocus .fxSwatch:hover{transform:translateY(-3px)}
+}
+@media(min-width:961px){
+ html[data-style=sage] body:has(#app>.tyFocus) :is(#app,.bar.shell){max-width:clamp(1120px,139svh,1592px)}
+ html[data-style=sage] .tyFocus{--fx-height:clamp(288px,min(42vw,calc(100svh - 512px)),756px);--fx-thumb:clamp(56px,8.3svh,100px);--fx-inset:16px}
+ html[data-style=sage] .tyFocus .fxGrid{grid-template-columns:minmax(0,2.24fr) minmax(244px,1fr)}
+ html[data-style=sage] .tyFocus .fxStrip{margin-top:20px}
+ html[data-style=sage] .tyFocus .fxSphere{aspect-ratio:540/252;height:auto}
+ html[data-style=sage] .tyFocus .fxAside{display:flex;align-items:stretch;justify-content:space-between;gap:24px}
+ html[data-style=sage] .tyFocus .fxLight{align-self:stretch}
+ html[data-style=sage] .tyFocus .fxRange{margin-top:4px}
+ html[data-style=sage] .tyFocus .shortcuts{margin-top:28px;padding-top:16px}
+ html[data-style=sage] .tyFocus .shortcuts .fastMain{min-height:64px;gap:8px;flex-direction:column;font-size:14px;line-height:20px;font-weight:550;padding:4px 12px}
+ html[data-style=sage] .tyFocus .shortcuts .fastMain .glyph{width:32px;height:32px}
+ html[data-style=sage] .tyFocus .fxBoards{margin-top:16px;padding-top:20px}
+}
+@media(min-width:961px) and (max-height:825px){
+ html[data-style=sage] .tyFocus{--fx-height:clamp(264px,calc(100svh - 438px),390px);--fx-inset:12px}
+ html[data-style=sage] .tyFocus .fxAside{gap:16px}
+ html[data-style=sage] .tyFocus .fxStrip{margin-top:16px}
+ html[data-style=sage] .tyFocus .fxSphere{aspect-ratio:auto;height:clamp(110px,16svh,136px)}
+ html[data-style=sage] .tyFocus .shortcuts{margin-top:20px;padding-top:8px}
+ html[data-style=sage] .tyFocus .shortcuts .fastMain{min-height:56px;gap:4px}
+ html[data-style=sage] .tyFocus .fxBoards{margin-top:8px;padding-top:12px}
+}
+@media(max-width:960px){
+ .tyFocus .fxStudy{font-size:12px;gap:4px}
+ .tyFocus .fxStudy:after{width:16px;height:16px}
+ .tyFocus .fxLight{align-self:stretch}
+}
+@media(max-width:660px){
+ html[data-style] .tyFocus .fxSwatches{gap:6px}
+ html[data-style] .tyFocus .fxSwatch[aria-pressed=true]:after{inset:-3px;border-width:1.5px}
+ .tyFocus .fxStudy{font-size:11px}
+ .tyFocus .fxLight .fxHead{margin-bottom:8px}
+ .tyFocus .fxHint{font-size:11px}
+ .tyFocus .fxColor{gap:12px}
+}
+@media(max-width:401px),(max-width:1050px) and (min-width:961px){
+ .tyFocus .fxStudy:after{display:none}
+}
+@media(max-width:350px){
+ html[data-style] .tyFocus .fxSwatches{gap:4px}
+}
+html[data-style=blue] .tyFocus .fxStudy{font-size:0;gap:0}
+html[data-style=blue] .tyFocus .fxStudy:after{display:block;width:16px;height:16px}
+
+html[data-theme=paper] .tyFocus .fxRange,html[data-theme=paper] .tyFocus .fxRange :is(output,span){color:var(--text)}
+html[data-theme=paper] body>header{border-bottom:1px solid var(--ty-rule)}
+
+/* Paper surfaces for library routes and interactive panels only. */
+html[data-theme=paper] {
+  #app:not(:has(>.tyFocus)), #panel, #viewer:not(.tyViewer) {
+    --paper-mark:color-mix(in srgb,var(--accent) 11%,var(--panel));
+    --paper-shade:0 3px 12px #1415160a;
+    color:var(--text);
+    & :is(.btn,.searchchip,kbd,.toggle,.empty,.pill){border-color:var(--line)}
+    & :is(.btn,.searchchip,.chips button,.toggle button,.pill){background:var(--panel);color:var(--text)}
+    & :is(.chips,.toggle) button:is(.active,[aria-pressed=true]), & :is(.btn,.pill,.searchchip,.chips button,.toggle button):hover{
+      background:var(--paper-mark);color:var(--accent);border-color:var(--accent)
+    }
+    & .btn.primary{color:#e7ddd0;background:var(--accent);border-color:transparent}
+    & .btn.primary:hover{background:#224f50}
+    & :is(.danger,.btn.danger){color:#a03823}
+    & :is(.plain:not(.floating),.sort,.meta,.tyHistory button){color:var(--muted)}
+    & :is(.plain:not(.floating),.tyHistory button):hover{color:var(--accent);background:var(--paper-mark)}
+    & .fav.on:not(.floating), & .pin.on, & .textbtn{color:var(--accent)}
+    & :is(.toggle,.chips button,.empty,.asset,.toolcard){box-shadow:inset 0 0 0 1px var(--line)}
+    & :is(.asset,.toolcard):hover{background:var(--panel);box-shadow:inset 0 0 0 1px var(--accent),var(--paper-shade)}
+    & :is(.openTool,.assetOpen):hover{color:var(--accent)}
+    & .frame:has(.filecover){background:var(--raise)}
+    & .frame .floating, & .asset>.floating{color:#fff;background:#141516bc}
+    & .floating.on svg{fill:#c6cca5;stroke:#c6cca5}
+    & .floating:hover{background:#141516}
+    & .libraryHead .searchAtlas, & .empty .tyNap{color:var(--accent)}
+    & :is(.workLink,.studioLink,.shotTitle){color:var(--text)}
+    & :is(.workLink,.studioLink,.shotTitle):hover{color:var(--accent)}
+  }
+  #app .openTool[data-id]>.glyph{color:color-mix(in srgb,var(--pen) 55%,#141516)}
+  #app .openTool[data-id]>.glyph::before{background:color-mix(in srgb,currentColor 10%,transparent)}
+
+  /* The archive's compact filters and its caption links share the paper ink. */
+  #app .axPage{
+    --ax:var(--accent);--axSoft:var(--muted);--surface:var(--panel);
+    & :is(.axTabs button,.axMeta small,.axMeta .axPerson,.axMeta>.plain,.axStats,.axBar #axCount,.axRail,.axPost,.axSide small){color:var(--muted)}
+    & .axTabs button:is(.sel,:hover), & .axMeta>.plain:is(.on,:hover){color:var(--accent)}
+    & .axMeta .axTitle{color:var(--text)}
+    & :is(.axDock #axFacets,.axDock #axFacets .axChips button,.axQuery,.axBar select,.axSide select,.axFilterLine select,.axReels button,.axChips summary,.axChips button,.tyModes,.axPicks){
+      color:var(--text);background:var(--panel);border-color:var(--line)
+    }
+    & :is(.axQuery svg,.axQuery button,.axQuery input::placeholder){color:var(--muted)}
+    & .axQuery input{color:var(--text)}
+    & .axQuery:focus-within{border-color:var(--accent)}
+    & .axBar button:not(.axQuery button,.axPicks button,.tyModes button){
+      background:var(--panel)!important;border-color:var(--line)!important;color:var(--text)
+    }
+    & .axPicks{background:var(--raise);box-shadow:none}
+    & .axPicks button[data-ax=pick]{background:none;color:var(--muted)}
+    & .axPicks button[data-ax=pick][aria-pressed=true]{background:var(--panel);color:var(--accent);box-shadow:0 1px 4px #14151618}
+    & .tyModes button{color:var(--text)}
+    & .tyModes button[aria-pressed=true]{color:var(--accent)}
+    & :is(.axBar button,.axBar select,.axReels button,.axChips button,.axFilterLine button):is(:hover,.on,.axHot,[aria-expanded=true]){
+      color:var(--accent)!important;border-color:var(--accent)!important;background-color:var(--paper-mark)!important
+    }
+    & :is(.axHero,.axThumb .axQty,.axCard .tyQuick){color:#fffaf3}
+    & .axCard .tyQuick:hover{color:#c6cca5}
+  }
+
+  /* Only recolour the standard grey desk mat. Preserve manual background
+     choices and never change the canvas pixels, stamps or image layers. */
+  #app .tyDesk{
+    & .tyPlane{background:var(--bg)}
+    & .tyPlane>canvas[style*="background-color: rgb(24, 24, 24)"]{
+      background-color:var(--bg)!important;
+      background-image:radial-gradient(circle,#31797b3d .75px,transparent .95px)
+    }
+    & :is(.tyBoardLine,.tyBoardTools,.tyBlank,.tyDeskBar){background:var(--panel);border-color:var(--line);box-shadow:var(--paper-shade)}
+    & :is(button:not(.tyPeek),.tyBoardLine,#tySelect){color:var(--text)}
+    & #tySelect{background:var(--panel);border-color:var(--line)}
+    & .tySep{background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat}
+    & :is([data-float=desktop],.tyBlank [data-btool=library]){background:var(--panel);border-color:var(--line);color:var(--accent)}
+    & .tyPeek{color:var(--accent)}
+    & button:not(.tyPeek):is(:hover,[aria-pressed=true],.tfLive){background:var(--paper-mark);color:var(--accent);border-color:var(--accent)}
+    & #boardInk{background:transparent}
+  }
+
+  /* Panels, picker, search, settings and tool details. */
+  & :is(#panel,#viewer:not(.tyViewer)){
+    background:var(--panel);color:var(--text);border-color:var(--line);box-shadow:0 16px 48px #14151625;
+    &::backdrop{background:#14151666}
+    & :is(.phead,.searchbar){background:var(--panel);border-color:var(--line)}
+    & :is(.pbody ol,.pbody label,.tyForm label,.axEditor label,.tyReviewNotice,.tySwitch,.refIdentity em,.cmd,.axCredit,.tyFile small){color:var(--muted)}
+    & .pbody .warn{color:var(--accent);background:var(--paper-mark);border-color:var(--line)}
+    & .info .toggle.modes{background:var(--panel)}
+    & :is(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),textarea,select,.cmd,.pbody .drop,#tyContact){
+      background:var(--bg);border-color:var(--line);color:var(--text)
+    }
+    & .searchbar input{background:transparent}
+    & :is(input,textarea)::placeholder{color:var(--muted)}
+    & :is(.tyPick button[aria-pressed=true],.quickrow:hover,.quickrow.focused,.tySwitch[aria-pressed=true],.drop.hot){background:var(--paper-mark);color:var(--accent)}
+    & :is(.tyFile b,.tyFile button,.queryStudio em,.queryOverview>span:first-child,#progress,#selection,.tyReviewNotice svg,.tyBack,.tfLive,#tyRisk){color:var(--accent)}
+    & :is(.axSource,.axRoundSource,.tfGrouping label,.tfTargets button){background:var(--bg);color:var(--text);border-color:var(--line)}
+    & :is(.axSource,.axRoundSource) :is(button,a,summary,.axStudyNote,.axAssetNote,.axRights b){color:var(--accent)}
+    & :is(.axSource,.axRoundSource) :is(dt,.axRights,.axCredit){color:var(--muted)}
+    & :is(.stage,.viewport,.visual,#study,.lightLarge,.mirrorStage){--muted:#c1c2bb;--panel:#1e201f;--accent:#c6cca5;color:#f8f5ef;color-scheme:dark}
+    & .visual #study .labtop .pill{color:#faf5ef;border-color:#67635e}
+    & .visual #study .labtop .pill.active{color:#e7ddd0;background:#2a6162}
+  }
+
+  /* Keep the image, histogram and sphere on neutral grounds. */
+  & :is(#viewer.refStudio,#panel.rfBigLight,#panel.rfGuide){
+    & .rfDesk :is(#rfDesign,#lkNotebook){background:var(--panel);border-color:var(--line)}
+    & #rfDesign :is(#rfAreaLabel,.lkBand span,small){color:var(--muted)}
+    & :is(.rfAside,.rfStudy,.rfDesk,.rfTools,.rfPhotoBar,.twLevels,.rfColors,.rfRigSlot,.rfRig,.rfLevels,.rfStudyNote){
+      color:var(--text);background:var(--panel);border-color:var(--line)
+    }
+    & :is(.twModes,.twBands,.rfSamples button,.twModes details>div,#twTrial,.rfPaintBox){
+      background:var(--bg);color:var(--text);border-color:var(--line)
+    }
+    &:is(#panel) :is(.rfLights>div,.rfPhases button){background:var(--bg);color:var(--text);border-color:var(--line)}
+    & :is(.rfStudyTabs,.twModes,.twBands,.rfPair,.rfLine,.rfRigBottom,.rfLights,.twSend,.twBoardShot,.twHueRow,.twSave,.rfSky,.rfSkyInfo,.twLevelActions) :is(button,summary,svg){color:var(--muted)}
+    & :is(.rfStudyTabs,.twModes,.twBands) :is(button,summary){background:none}
+    & :is(.twSend button,.twBoardShot button,.twHueRow button,.twSave button,#rfMatch,#twMark,#twCapture,#twPal,#rfPin,#twFloatLamp,#twBoardLamp,#twMiniProbe,#lkExport,#twTrial button){background:var(--raise);color:var(--text);border-color:var(--line)}
+    & :is(.twModes,.twBands,.rfPair,.rfLine,.rfLights,.twSend,.twBoardShot,.twHueRow) :is(button,summary):is(.active,:hover,[aria-pressed=true]), &:is(#panel) .rfPhases button:is(:hover,[aria-pressed=true]){
+      color:var(--accent);background:var(--paper-mark);border-color:var(--accent)
+    }
+    & :is(.rfRigParams,.rfNumbers,.twLevels,.twHeading,.rfSkyInfo,.rfStudy,.rfPhotoBar,.rfDetails,.rfValues,.rfLine,.rfSamples) :is(label,output,summary,small,em,span,p){color:var(--muted)}
+    & :is(.rfRig .rfRigParams label,.rfRigParams output,.rfNumbers label,.rfSkyInfo span,.twHelp,#rfEnvNote,#lkText,#rfSceneHint,#twLevelsText,#twRamp summary,.twLevels summary){color:var(--muted)}
+    & :is(.rfLine h3,.rfLine b,.rfAreaTitle b,.rfAreaNumbers b,.lkNoteHeader b,.rfValues button,#rfHex,#rfChannels,#rfCopyStops){color:var(--text)}
+    & :is(.refOps .rfGuideBtn,.twModes details small,#rfSample,#twAddColor,#rfPal button){color:var(--muted)}
+    & :is(#lkAdjust,.rfAreaTitle button,#rfPal button[aria-pressed=true],#rfPal button:hover,.refOps .rfGuideBtn:hover){color:var(--accent)}
+    & :is(.rfRigParams,.rfLights) input[type=color]::-webkit-color-swatch{border-color:var(--line)}
+    & :is(.rfFrame,.rfHist){color:#f5f2ed;--muted:#d0cdc7;--accent:#c6cca5}
+    & :is(.rfRigBottom,.rfLine,.rfDetails,#twRamp,.twLevels,.rfPhotoBar,.twBoardShot){border-color:var(--line)}
+    & #rfEnvironment, & #twSource{color:var(--text);background:var(--bg);border-color:var(--line)}
+  }
+
+  /* Dark photo overlays and detachable instruments have their own palette. */
+  & :is(#viewer.tyViewer,.tyFloat,.compareBoard,.rsViewport){
+    --text:#e7ddd0;--muted:#bdbdb9;--accent:#c6cca5;--ty-chalk:#c6cca5;--ty-ink:#e7ddd0;
+    --panel:#1d1f20;--bg:#141516;--raise:#282a2b;--line:#363b3a;
+    color:var(--text);color-scheme:dark
+  }
+  & #viewer.tyViewer :is(.tyName,.tyOps,.tyHistory,.tySide,.tyDock,.tySub) button{color:var(--text)}
+  & #viewer.tyViewer button:is([aria-pressed=true],:hover){color:var(--accent)}
+  & :is(#toast,.toast){color:#e7ddd0;background:#141516;border-color:#2a6162}
+}
+
+/* 灯光手记 · 首页常用工具。底色固定在按钮上，只有笔画随指针抬起。 */
+.tyFocus .shortcuts .fastMain[data-id] {
+  background-color: transparent;
+  color: inherit;
+  transition: color .16s, background-color .16s, transform .16s;
+}
+.tyFocus .shortcuts .fastMain[data-id="queue"] > .glyph { --tip: -6deg }
+.tyFocus .shortcuts .fastMain[data-id="lights"] > .glyph { --tip: 4deg }
+.tyFocus .shortcuts .fastMain[data-id="bs"] > .glyph { --tip: -4deg }
+.tyFocus .shortcuts .fastMain[data-id="aov"] > .glyph { --tip: 3deg }
+html[data-theme="paper"] .tyFocus .shortcuts .fastMain[data-id] > .glyph {
+  color: inherit;
+}
+html[data-theme="paper"] .tyFocus .shortcuts .fastMain[data-id] > .glyph::before {
+  inset: 17% -12% -3% 7%;
+  background-color: var(--tint, var(--accent));
+  border-radius: 60% 37% 51% 39%;
+}
+.tyFocus .shortcuts .fastMain[data-id] > .glyph::after {
+  transform: rotate(var(--tip, -5deg));
+  transition: transform .2s;
+}
+.tyFocus .shortcuts .fastMain[data-id]:focus-visible {
+  outline: 2px solid var(--fx-accent);
+  outline-offset: -2px;
+}
+.tyFocus .shortcuts .fastMain[data-id]:is(:focus-visible, :active) {
+  background-color: var(--fx-tool-soft);
+  color: var(--fx-accent);
+}
+@media (hover: hover) {
+  .tyFocus .shortcuts .fastMain[data-id]:hover {
+    background-color: var(--fx-tool-soft);
+    color: var(--fx-accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tyFocus .shortcuts .fastMain[data-id]:focus-visible > .glyph::after {
+    transform: rotate(6deg) translateY(-3px);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tyFocus .shortcuts .fastMain[data-id]:hover > .glyph::after {
+    transform: rotate(6deg) translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tyFocus .shortcuts .fastMain[data-id],
+  .tyFocus .shortcuts .fastMain[data-id] > .glyph::after {
+    transition: none;
+  }
+}
+
+/* The image toolbar now contains a single group of view controls. */
+#viewer.refStudio .rfPhotoBar{justify-content:center}
+#viewer.refStudio .refOps .rfGuideBtn{width:36px;height:36px;padding:0;justify-content:center;flex:none}
+#viewer.refStudio .rfPhotoBar .rfPair{gap:var(--space-4)}
+#viewer.refStudio .rfPhotoBar .rfPair button{min-height:28px}
+#viewer.refStudio #rfPal button{gap:0}
+#viewer.refStudio .rfAside .axSource>.axCredit{display:block;margin-block:var(--space-4)}
+#viewer.refStudio .rfAside .rfStudyTabs:has([data-study=light][aria-pressed=true]){margin-bottom:0}
+/* On narrow screens the tabs, art inspector and notebook move into the main column. */
+#viewer.refStudio .rfAside .rfStudy:not(:has(>*)){display:none}
+
+/* A single interval between the visible edges of each group. */
+.tyFocus .fxHint:empty{display:none}
+.tyFocus .fxHex{min-height:20px;font:500 14px/20px Consolas,monospace;color:var(--ty-ink);cursor:copy}
+.tyFocus .fxHex:hover{color:var(--fx-accent)}
+.tyFocus .fxGradient{
+ display:block;width:100%;height:24px;position:relative;margin:16px 0 0;
+ background:var(--ramp,transparent);border-radius:4px;box-shadow:inset 0 0 0 1px #8883;
+ cursor:crosshair;touch-action:pan-y
+}
+.tyFocus .fxGradient:after{
+ content:"";position:absolute;left:clamp(2px,var(--sample),calc(100% - 2px));width:2px;top:-2px;bottom:-2px;
+ border-radius:1px;background:#fff;box-shadow:0 0 0 1px #211d1bcc;opacity:0;transform:translateX(-50%);pointer-events:none
+}
+.tyFocus .fxGradient:is(:hover,:focus-visible):not(:disabled):after{opacity:1}
+.tyFocus .fxGradient:focus-visible{outline-offset:4px}
+.tyFocus .fxLight .fxHead{margin-top:0}
+.tyFocus .fxSphere{display:block;min-height:0}
+.tyFocus .shortcuts h2{margin:0}
+.tyFocus .fxLight .fxStudy{gap:8px}
+html[data-style] .tyFocus .fxSwatches{gap:12px}
+.tyFocus :is(.fxSwatch,.fxGradient,.fxHex){user-select:none}
+@media(min-width:961px){
+ html[data-style=sage] .tyFocus{
+  --fx-inset:16px;--fx-height:clamp(296px,calc(100svh - 556px),512px);
+  --fx-thumb:clamp(64px,round(down,8.25svh,4px),100px);
+  --side-space:32px;--tools-space:24px;--board-space:24px
+ }
+ html[data-style=sage] .tyFocus .fxAside{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:var(--side-space)}
+ html[data-style=sage] .tyFocus .fxLight{display:grid;grid-template-rows:auto minmax(144px,1fr);align-self:stretch}
+ html[data-style=sage] .tyFocus .fxSphere{height:100%;aspect-ratio:auto}
+ html[data-style=sage] .tyFocus .shortcuts{margin-top:32px;padding:var(--tools-space) 0;border-top:1px solid var(--fx-rule);align-items:center}
+ html[data-style=sage] .tyFocus .shortcuts .fastMain{min-height:72px;gap:8px;padding:4px 12px;font-size:14px;line-height:20px}
+ html[data-style=sage] .tyFocus .shortcuts .fastMain .glyph{width:36px;height:36px}
+ html[data-style=sage] .tyFocus .fxBoards{margin-top:0;padding-top:var(--board-space)}
+ html[data-style=sage] .tyFocus :is(.fxCard,.fxCreate){min-height:96px}
+ html[data-style=sage] .tyFocus .fxBoardHead{gap:8px}
+ html[data-style=sage] body:has(#app>.tyFocus){padding-bottom:32px}
+ html[data-style=sage] .tyFocus .fxStrip{margin-top:20px}
+}
+@media(min-width:961px) and (min-height:976px){
+ html[data-style=sage] .tyFocus{--side-space:40px;--tools-space:28px;--board-space:32px;--fx-height:clamp(340px,calc(100svh - 596px),496px)}
+ html[data-style=sage] #app:has(>.tyFocus){padding-top:32px}
+ html[data-style=sage] .tyFocus .fxBoards :is(.fxCard,.fxCreate){min-height:104px}
+}
+@media(min-width:961px) and (min-height:1080px){
+ html[data-style=sage] .tyFocus{--side-space:48px;--tools-space:32px}
+}
+@media(min-width:961px) and (max-height:860px){
+ html[data-style=sage] .tyFocus{--fx-height:clamp(272px,calc(100svh - 492px),368px);--fx-inset:12px;--tools-space:16px;--board-space:20px;--side-space:24px}
+ html[data-style=sage] .tyFocus .fxStrip{margin-top:16px}
+ html[data-style=sage] .tyFocus .shortcuts{margin-top:24px}
+ html[data-style=sage] .tyFocus .shortcuts .fastMain{min-height:64px;gap:8px}
+ html[data-style=sage] .tyFocus .shortcuts .fastMain .glyph{width:32px;height:32px}
+ html[data-style=sage] .tyFocus :is(.fxCard,.fxCreate){min-height:80px}
+ html[data-style=sage] .tyFocus .fxLight{grid-template-rows:auto minmax(124px,1fr)}
+}
+@media(min-width:961px) and (max-height:746px){
+ html[data-style=sage] .tyFocus{--fx-height:252px;--side-space:20px;--fx-thumb:56px;--board-space:16px}
+ html[data-style=sage] .tyFocus .fxLight{grid-template-rows:auto minmax(108px,1fr)}
+}
+@media(max-width:960px){
+ html[data-style] .tyFocus .fxSwatches{gap:8px}
+ .tyFocus .fxHex{font-size:12px}
+ .tyFocus .fxGradient{margin-top:12px;height:20px}
+ html[data-style=sage] .tyFocus .shortcuts{margin-top:24px;padding:16px 0}
+ html[data-style=sage] .tyFocus .fxBoards{margin-top:0;padding-top:20px}
+}
+@media(min-width:661px) and (max-width:960px){
+ html[data-style=sage] .tyFocus .fxAside{gap:24px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto}
+ html[data-style=sage] .tyFocus .fxLight{display:grid;grid-template-rows:auto minmax(104px,1fr)}
+ html[data-style=sage] .tyFocus .fxSphere{height:100%}
+ html[data-style=sage] .tyFocus .fxStrip{margin-top:16px}
+ html[data-style=sage] .tyFocus{--fx-height:clamp(256px,33vw,324px)}
+}
+@media(max-width:660px){
+ html[data-style] .tyFocus .fxSwatches{gap:8px}
+ .tyFocus .fxColor{display:flex;align-self:start;gap:0}
+ .tyFocus .fxColor .fxHead{margin:0 0 12px}
+ .tyFocus .fxGradient{margin-top:12px;height:20px}
+ .tyFocus .fxLight .fxStudy{gap:4px}
+ .tyFocus .fxLight .fxHead{margin-bottom:12px}
+ .tyFocus .fxAside{grid-template-rows:auto auto;align-items:stretch}
+ html[data-style=sage] .tyFocus .fxLight,html[data-style=film] .tyFocus .fxLight{display:flex;flex-direction:column;align-self:stretch}
+ html[data-style=sage] .tyFocus .fxSphere,html[data-style=film] .tyFocus .fxSphere{flex:1;min-height:68px;height:auto;aspect-ratio:auto}
+ html[data-style=sage] .tyFocus .shortcuts{margin-top:16px;padding:12px 0}
+ html[data-style=sage] .tyFocus .fxBoards{margin-top:0;padding-top:16px}
+ html[data-style=blue] .tyFocus .fxColor{display:grid;grid-template-columns:1fr 1.35fr;gap:8px}
+ html[data-style=blue] .tyFocus .fxColor .fxHead{grid-row:span 2;margin:0}
+ html[data-style=blue] .tyFocus .fxGradient{margin:0;height:16px}
+}
+@media(max-width:460px){
+ html[data-style] .tyFocus .fxSwatches{gap:8px}
+ .tyFocus .fxGradient{margin-top:12px;height:16px}
+ .tyFocus .fxColor .fxHead{gap:4px}
+}
+@media(max-width:359px){
+ html[data-style] .tyFocus .fxSwatches{gap:4px}
+ .tyFocus .fxHead h2{font-size:14px}
+}
+@media(max-width:660px) and (max-height:784px){
+ html[data-style=sage] .tyFocus .shortcuts{padding:8px 0}
+ html[data-style=sage] .tyFocus .fxBoards{padding-top:12px}
+}
+html[data-style=blue] .tyFocus .fxLight .fxHead{grid-row:1/-1;align-self:center}
+html[data-theme=dark] #tyTheme:before{mask-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjMgNVExMSAxMSAxNyAyMFEyMCAyNCAyOCAyMkMxOSAzNSAyIDI3IDQgMTVRNSA0IDIzIDVaTTI0IDlMMjQgMTVNMjEgMTJMMjcgMTIiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik01IDE0UTQgMjMgMTMgMjYiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==");background:var(--ty-key)}
+html[data-theme=paper] #tyTheme:before{mask-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjMgNVExMSAxMSAxNyAyMFEyMCAyNCAyOCAyMkMxOSAzNSAyIDI3IDQgMTVRNSA0IDIzIDVaTTI0IDlMMjQgMTVNMjEgMTJMMjcgMTIiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik01IDE0UTQgMjMgMTMgMjYiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
+
+/* Single-film contact sheet. The same controls stay on each thumbnail in
+   all three layouts, including the compact layout that hides .axMeta. */
+.axUnified .axStill { position:relative; line-height:0 }
+.axUnified .axStill > .axThumb { display:block; width:100% }
+.axUnified .axStill .axScene {
+  position:absolute; inset:auto 0 0; pointer-events:none;
+  overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  padding:28px 48px 12px 12px; text-align:left;
+  font-size:13px; line-height:20px; color:#fff;
+  background:linear-gradient(transparent,#121212c9);
+  opacity:0; transition:opacity .16s;
+}
+.axUnified .axStill > [data-ax=cover] {
+  position:absolute; right:8px; bottom:8px; z-index:1;
+  width:28px; height:28px; color:white; background:#181a1bd9;
+  border-radius:6px; transition:opacity .16s, color .16s;
+}
+.axUnified .axStill > [data-ax=cover].axChosen { color:#f0ce8e }
+.axUnified .axStill > .axStar { opacity:0 }
+.axUnified .axStill:is(:hover,:focus-within) :is(.axStar,.axScene,.tyQuick) { opacity:1 }
+.axUnified .axStill > [data-ax=cover]:hover { color:#ffddaa }
+.axUnified #axCount:empty { display:none }
+@media (min-width:1001px) {
+  .axUnified .axNarrowTotal { display:none }
+}
+@media (hover:none) {
+  .axUnified .axStill > .axStar { opacity:1 }
+  .axUnified .axStill .axScene { display:none }
+}
+@media (prefers-reduced-motion:reduce) {
+  .axUnified .axStill .axScene,.axUnified .axStill > [data-ax=cover] { transition:none }
+}
+
+/* Use one navigation cue and one signal per active lamp. */
+#viewer.refStudio :is(.rfStudyTabs,.rfPhases){background:none;border:0;box-shadow:none;padding:0;gap:4px}
+#viewer.refStudio .rfStudyTabs button{position:relative;min-height:36px;box-shadow:none;background:none;color:var(--muted)}
+#viewer.refStudio .rfStudyTabs button:is(.active,[aria-pressed=true]){color:var(--accent);background:none}
+#viewer.refStudio .rfStudyTabs button.active::after{content:'';position:absolute;inset:auto 24% 0;height:2px;background:currentColor;border-radius:100% 24% 24% 100%;transform:rotate(-1deg)}
+#viewer.refStudio .rfPhases button[aria-pressed]{border:0;color:var(--muted);background:none;box-shadow:none;gap:8px}
+#viewer.refStudio .rfPhases button[aria-pressed=true]{color:var(--text)}
+#viewer.refStudio .rfPhases button[aria-pressed=true] i{box-shadow:none}
+#viewer.refStudio .rfRig .rfLights>div{border:0;padding:4px;background:none;box-shadow:none}
+#viewer.refStudio .rfLights input[type=color]{cursor:pointer}
+#viewer.refStudio .rfStudyTabs button:hover,#viewer.refStudio .rfPhases button:is(:hover,:focus-visible),#viewer.refStudio .rfRig .rfLights>div:is(:hover,:focus-within,:has(button.active)){color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#viewer.refStudio .tyFacts{margin:0 0 16px}
+#viewer.refStudio .tyFacts summary{font-size:13px;line-height:20px;min-height:28px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;color:var(--muted)}
+#viewer.refStudio .tyFacts summary::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin-right:4px}
+#viewer.refStudio .tyFacts[open] summary::after{transform:rotate(225deg)}
+#viewer.refStudio .tyFacts summary:hover{color:var(--accent)}
+#viewer.refStudio #rfMatch,#panel.rfBigLight #rfMatch{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:32px;padding-inline:12px}
+#viewer.refStudio .rfRigBottom,#panel.rfBigLight .rfRigBottom{margin:0;padding:0;border:0;gap:8px}
+#viewer.refStudio .rfRigBottom button,#panel.rfBigLight .rfRigBottom button{display:flex;justify-content:center;align-items:center;gap:4px;min-height:32px;flex:1 1 0;padding:4px}
+#viewer.refStudio .twSend{margin:16px 0 4px}
+#viewer.refStudio .twSend button{min-height:32px}
+#viewer.refStudio .twSend button:first-child:not(:hover){background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--text)}
+#viewer.refStudio .tyFacts p{overflow-wrap:anywhere;line-height:20px;font-size:12px;color:var(--muted)}
+/* Leave the lighting sample unobstructed until the user inspects or moves it. */
+:is(#viewer.refStudio,#panel.rfBigLight) .rfRig:not(:has(.rfRigParams input:is(:active,:focus-visible))) .rfSphere:not(:hover,:focus-within,:active) span:not(.rfLampAlert){opacity:0}
+@media(hover:hover){
+ :is(#viewer.refStudio,#panel.rfBigLight) .rfSphere:not(:hover,:focus-within,:active) small{opacity:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .rfSphere :is(span,small){transition:opacity .14s ease-out}
+}
+
+/* The almond blossom study. Paint colours are fixed, the two papers
+   assign them to different jobs. Never tint source pixels or light values. */
+:root {
+ --blossom:#e7ddd0;--bud:#c6cca5;--leaf:#5d968b;--bark:#54614d;--sky:#31797b;--pine:#2a6162;
+ --night:#141516;
+}
+html[data-theme=dark] {
+ color-scheme:dark;
+ --bg:var(--night);--text:var(--blossom);--accent:var(--bud);--muted:#b1b8b2;
+ --panel:#1d1f20;--raise:#282a2b;--line:#323436;--ty-rule:#363b3a;
+ --symbol:var(--bud);--logo:var(--bud);--focus-ink:var(--bud);--on-accent:var(--night);
+ --action-over:var(--blossom);--soft:#242728;
+ --card-tint:var(--panel);
+ --dash:#505752;
+ --stroke-1:var(--bud);--stroke-2:var(--blossom);--stroke-3:#9ec6b8;--stroke-4:#91bfbe;
+ --tint-1:var(--bark);--tint-2:var(--bark);--tint-3:var(--pine);--tint-4:var(--sky);
+ --tool-wash:48%; --dot-ink:var(--leaf);--yarn-tip:var(--blossom);--yarn-glow:var(--leaf);
+}
+html[data-theme=paper] {
+ color-scheme:light;
+ --bg:#e7ddd0;--text:#262d25;--accent:var(--bark);--muted:#51594d;
+ --panel:color-mix(in srgb,var(--bg) 74%,white);--raise:color-mix(in srgb,var(--bg) 88%,var(--bark));--line:color-mix(in srgb,var(--bg) 77%,var(--bark));--ty-rule:var(--line);
+ --symbol:var(--bark);--logo:var(--bark);--focus-ink:var(--bark);--on-accent:#f7f7ee;
+ --action-over:#404f3b;--soft:color-mix(in srgb,var(--leaf) 14%,var(--bg));
+ --card-tint:color-mix(in srgb,var(--bark) 6%,var(--bg));
+ --dash:color-mix(in srgb,var(--bark) 57%,var(--bg));
+ --stroke-1:#244c4e;--stroke-2:#404e3c;--stroke-3:#284b41;--stroke-4:#21484b;
+ --tint-1:var(--sky);--tint-2:var(--bud);--tint-3:var(--leaf);--tint-4:var(--pine);
+ --tool-wash:27%;--dot-ink:var(--sky);--yarn-tip:var(--bark);--yarn-glow:var(--leaf);
+}
+html[data-theme=paper][data-paper=bud]{--bg:#c6cca5;--muted:#384233;--text:#262e25;--focus-ink:#404f3b}
+html[data-theme=paper][data-paper=ivory]{--bg:#e7ddd0}
+html[data-theme] {
+ --ty-ink:var(--text);--ty-thread:var(--logo);--ty-key:var(--accent);--ty-chalk:var(--symbol);
+ scrollbar-color:var(--dash) var(--bg);accent-color:var(--accent);
+}
+html[data-theme] body{color:var(--text)}
+html[data-theme] body>header{border-color:var(--ty-rule)}
+html[data-theme] .bar .tg-home {--tg-line:var(--logo);--tg-ink:var(--bg)}
+html[data-theme] .bar .tg-home :is(.tg-cat,.tg-word,.tg-word svg,.tg-word svg path){color:var(--logo)}
+html[data-theme] .tg-home .tg-toy{color:var(--logo)}
+html[data-theme] .tg-cat.tg-over{background:var(--soft)}
+html[data-theme] #tg-tray :is(.tg-square,.tg-tabs button,.tg-bottom button){color:var(--muted)}
+html[data-theme] #tg-tray :is(.tg-tabs button[aria-pressed=true],.tg-tabs button:hover,.tg-bottom button:first-child,.tg-bottom .tg-animate,.tg-bottom button:hover){color:var(--accent)}
+html[data-theme] #tg-tray .tg-hot,html[data-theme] #tg-tray .tg-plus:disabled{background:var(--soft);color:var(--accent)}
+html[data-theme] #tg-tray .tg-plus:hover{background:var(--accent);color:var(--on-accent)}
+html[data-theme] .bar #nav a:not([aria-current]){color:var(--muted)}
+html[data-theme] .bar #nav a:is([aria-current],:hover){color:var(--focus-ink)}
+html[data-theme] .bar #nav a[aria-current]::after{background-color:var(--focus-ink)}
+html[data-theme] .bar .top-actions :is(.plain,.tySwitch){color:var(--symbol)}
+html[data-theme] .bar .top-actions :is(.import,#compareDesk,#refExit){color:var(--focus-ink);background:var(--soft);border-color:transparent}
+html[data-theme] .bar .top-actions :is(.import,#compareDesk,#refExit):hover{color:var(--on-accent);background:var(--accent)}
+@media(max-width:760px){html[data-theme] body .bar #nav{background:var(--bg);border-color:var(--line)}}
+html[data-theme] .tyFocus{--fx-accent:var(--focus-ink);--fx-muted:var(--muted);--fx-rule:var(--ty-rule);color:var(--text)}
+html[data-theme] .tyFocus :is(.fxHead h2,.fxBoardHead h2,.shortcuts h2){color:var(--text)}
+html[data-theme] .tyFocus :is(.fxHead h2,.fxBoardHead h2)::before{background-color:var(--symbol)}
+html[data-theme] .tyFocus .fxAdd{background:var(--accent);color:var(--on-accent)}
+html[data-theme] .tyFocus .fxAdd:hover:not(:disabled){background:var(--action-over);color:var(--on-accent)}
+html[data-theme] .tyFocus .fxAdd[aria-pressed=true]{color:var(--focus-ink);background:var(--soft)}
+html[data-theme] .tyFocus .shortcuts{--fx-tool-soft:var(--soft)}
+html[data-theme] .tyFocus .shortcuts .fastMain[data-id]{color:var(--text)}
+html[data-theme] .tyFocus .shortcuts .fastMain[data-id]:is(:hover,:focus-visible,:active){color:var(--focus-ink)}
+html[data-theme] :is(.fastMain,.openTool)[data-id]:is([data-id=queue],[data-id=rig])>.glyph{--pen:var(--stroke-1);--tint:var(--tint-1)}
+html[data-theme] :is(.fastMain,.openTool)[data-id]:is([data-id=lights],[data-id=matte])>.glyph{--pen:var(--stroke-2);--tint:var(--tint-2)}
+html[data-theme] :is(.fastMain,.openTool)[data-id]:is([data-id=bs],[data-id=startup])>.glyph{--pen:var(--stroke-3);--tint:var(--tint-3)}
+html[data-theme] :is(.fastMain,.openTool)[data-id]:is([data-id=aov],[data-id=portable])>.glyph{--pen:var(--stroke-4);--tint:var(--tint-4)}
+html[data-theme] #app :is(.fastMain,.openTool)[data-id]>.glyph{color:var(--pen,var(--symbol))}
+html[data-theme] #app :is(.fastMain,.openTool)[data-id]>.glyph::before{
+ background-color:color-mix(in srgb,var(--tint,var(--leaf)) var(--tool-wash),transparent)
+}
+html[data-theme=paper] #app :is(.fastMain,.openTool)[data-id=lights]>.glyph::before{--tool-wash:90%}
+html[data-theme] #app :is(.fastMain,.openTool)[data-id]:is(:hover,:focus-visible)>.glyph{color:var(--focus-ink)}
+html[data-theme] .tyFocus .fxCard{background:var(--card-tint);box-shadow:inset 0 0 0 1px var(--line)}
+html[data-theme] .tyFocus .fxCard::before{
+ background-image:radial-gradient(color-mix(in srgb,var(--dot-ink) 32%,transparent) .8px, transparent 1px)
+}
+html[data-theme] .tyFocus .fxEntry{color:var(--text)}
+html[data-theme] .tyFocus .fxCreate{color:var(--focus-ink);border-color:var(--dash)}
+html[data-theme] .tyFocus .fxCreate:hover,html[data-theme] .tyFocus .fxCard:has(.fxEntry:hover){background:var(--soft);color:var(--focus-ink)}
+html[data-theme] .tyFocus .fxCreate:hover{border-color:var(--accent)}
+html[data-theme] .tyFocus .nap .tyPeek,html[data-theme] .tyDesk .tyPeek{color:var(--logo)}
+html[data-theme] .tyFocus .nap .tyPeek i{background:var(--card-tint)}
+html[data-theme] .tyNap img{filter:none}
+html[data-theme] #app .tyDesk .tyPlane>canvas[style*="background-color: rgb(24, 24, 24)"]{
+ background-color:var(--bg)!important;
+ background-image:radial-gradient(circle,color-mix(in srgb,var(--dot-ink) 28%,transparent) .75px,transparent .95px)
+}
+html[data-theme] .tyDesk :is(.tyBlank,.tyBoardLine,.tyBoardTools,.tyDeskBar){background:var(--panel);border-color:var(--line)}
+html[data-theme] .tyDesk .tyBlank :is(h2,button:not(.tyPeek)){color:var(--text)}
+html[data-theme] .tyDesk .tyBlank button[data-btool=library]{color:var(--accent)}
+html[data-theme] #app .axUnified{--axSoft:var(--muted);--surface:var(--panel)}
+html[data-theme] #app .axUnified .axChosen,html[data-theme] #app .axUnified .axStill [data-ax=cover]:hover{color:var(--bud)}
+html[data-theme] :is(#viewer,#panel) :is(.rfRig,.rfAside) .rfPhases button[aria-pressed=true] i{background-color:var(--accent);border-color:var(--accent)}
+html[data-theme] :is(#viewer,#panel) :is(.rfRig,.rfAside) :is(button,summary):hover{color:var(--accent)}
+html[data-theme] :is(#viewer,#panel) .rfRig :is(#twFloatLamp,#twBoardLamp,#rfMatch){background-color:var(--soft);color:var(--accent)}
+html[data-theme] #viewer.refStudio .rfStudyTabs button.active{color:var(--accent)}
+html[data-theme] :is(#viewer,#panel) .rfRig input[type=range]{accent-color:var(--accent)}
+html[data-theme=dark] :is(#viewer.refStudio,#panel.rfBigLight) :is(.rfAside,.rfStudy,.rfDesk,.rfTools,.rfPhotoBar,.twLevels,.rfColors,.rfRigSlot,.rfRig,.rfLevels,.rfStudyNote,.axSource){color:var(--text);background-color:var(--panel);border-color:var(--line)}
+html[data-theme=dark] .refStudio :is(.rfPhases,.rfStudyTabs){background:none}
+html[data-theme=dark] #app .empty,html[data-theme=dark] .toolcard{background-color:var(--panel);border-color:var(--line)}
+html[data-theme=dark] .btn.primary{color:var(--on-accent);background:var(--accent)}
+
+/* Only the button clips the image. The stage repaints at its larger native
+   resolution through the existing ResizeObserver, with the shadow in view. */
+html[data-style] .tyFocus .fxSphere{
+ appearance:none;overflow:hidden;isolation:isolate;border:0;border-radius:8px;
+ background:transparent;box-shadow:none
+}
+html[data-style=sage] .tyFocus .fxSphere canvas{
+ inset:-16% auto auto -20%;width:140%;height:140%;border-radius:0;pointer-events:none
+}
+@media(min-width:961px){
+ /* Constrain the two columns together when a tall window outgrows its width. */
+ html[data-style=sage] .tyFocus .fxFilm{
+  grid-template-rows:auto minmax(min(var(--fx-height),calc(23vw + 104px)),1fr) auto
+ }
+}
+@media(min-width:961px) and (min-height:976px){
+ /* Share the space recovered from the image row across the existing gaps. */
+ html[data-style=sage] #app:has(>.tyFocus){
+  --fx-room:clamp(0px,calc(100svh - 23vw - 700px),144px);
+  --fx-extra:calc(var(--fx-room) / 7);
+  padding-top:calc(32px + var(--fx-extra))
+ }
+ html[data-style=sage] .tyFocus{
+  --tools-space:calc(clamp(28px,100svh - 1048px,32px) + var(--fx-extra));
+  --board-space:calc(32px + var(--fx-extra))
+ }
+ html[data-style=sage] .tyFocus .shortcuts{margin-top:var(--board-space)}
+ html[data-style=sage] .tyFocus .fxBoards :is(.fxCard,.fxCreate){min-height:calc(104px + var(--fx-room) / 5)}
+}
+
+/* Observation only. The same controls move into the enlarged preview. */
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  max-width:800px;
+  margin-inline:auto;
+  padding:16px 20px 20px;
+  container:lightRig / inline-size;
+}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfPhases {margin:4px 0 8px}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfSphere {
+  width:100%;
+  height:auto;
+  aspect-ratio:3/2;
+  max-height:clamp(168px,calc(26dvh - 32px),244px);
+  margin:0;
+  border-radius:8px;
+  overflow:hidden;
+}
+/* The original pointer calculations use the untransformed canvas size.
+   Keep that size and the renderer intact. Crop only the outer ground. */
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfSphere #rfBall {
+  transform:scale(1.48);
+  transform-origin:50% 38%;
+  border-radius:0;
+}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfSphere:has(#rfBall:focus-visible) {
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfSky {margin:16px 0 8px;gap:8px}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfLights {margin:0;gap:4px}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfRigParams {
+  margin-top:12px;
+  gap:4px;
+}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>label {
+  height:28px;
+  gap:8px;
+  grid-template-columns:72px minmax(0,1fr) 52px;
+}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRigParams input[type=range] {height:24px}
+/* Main light, fill and rim, then exposure. The HDR rotation row is optional. */
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>:is(.rfKey-bounce,.rfKey-ev) {margin-top:8px}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>.rfKey-rotation {margin-bottom:8px}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig>.twSend {margin:16px 0 4px;gap:8px}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig>.twSend button {min-height:32px}
+/* Fit the enlarged canvas within the renderer's 1260 × 850 buffer at 1.65×. */
+#panel.rfBigLight {width:min(802px,95vw)}
+#panel.rfBigLight>.rfRig>.rfSphere:has(#rfBall) {
+  aspect-ratio:5/4;
+  max-height:clamp(248px,48dvh,480px);
+}
+@media(max-width:920px) {
+  #viewer.refStudio .rfRigSlot>.rfRig>.rfSphere {max-height:clamp(208px,34dvh,336px)}
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>label {height:36px}
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRigParams input[type=range] {height:32px}
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig :is(.rfPhases,.twSend,.rfRigBottom,.rfSky) button,
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfSky select {min-height:36px}
+}
+@media(max-width:600px) {
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig {padding:12px 16px 16px}
+}
+@media(max-width:360px) {
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig {padding-inline:12px}
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfLights>div {gap:4px;padding-inline:0}
+}
+@container lightRig (min-width:552px) {
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfRigParams {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px 24px;
+  }
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>:is(.rfKey-bounce,.rfKey-ev) {margin-top:0}
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>.rfKey-rotation {grid-column:1/-1;margin-bottom:0}
+}
+
+/* Only the work name opens the album. Leave the shot label and counter plain. */
+#viewer :is(.tyName,.refIdentity) .tyAlbumLink {
+ color:inherit;cursor:pointer;text-decoration:underline;
+ text-underline-offset:3px;text-decoration-thickness:1px;
+ text-decoration-color:color-mix(in srgb,var(--accent) 55%,transparent);
+}
+#viewer :is(.tyName,.refIdentity) .tyAlbumLink:is(:hover,:focus-visible) {
+ color:var(--accent);text-decoration-color:currentColor
+}
+#viewer :is(.tyName,.refIdentity) .tyAlbumLink:focus-visible {outline:1px solid currentColor;outline-offset:-1px}
+/* Keep the original sources, study tabs and sampled colours in one place. */
+#viewer.refStudio .rfGrid {--study-x:20px}
+#viewer.refStudio .rfAside {scroll-padding-block:calc(var(--pin-h,0px) + 8px) 12px; overflow-anchor:none}
+#viewer.refStudio .rfPinned {
+ position:sticky;inset-block-start:0;z-index:3;
+ min-width:0;background:var(--panel);border-bottom:1px solid var(--line);
+}
+#viewer.refStudio .rfPinned .axSource {
+ padding-inline:var(--study-x);max-height:22dvh;overflow:auto;scrollbar-width:thin;
+}
+#viewer.refStudio .rfPinned .rfStudyTabs {margin:0;padding:8px var(--study-x)}
+#viewer.refStudio .rfPinned .rfStudyTabs button {font-size:12px;line-height:16px}
+#viewer.refStudio .rfPinned .rfColors {margin:0;padding:12px var(--study-x) 16px;border:0;border-top:1px solid var(--line)}
+#viewer.refStudio .rfPinned #rfPal {margin:8px 0 0}
+#viewer.refStudio .rfPinned #rfPal button::before {height:36px}
+#viewer.refStudio .rfPinned .rfLine h3 {font-size:16px;line-height:24px}
+#viewer.refStudio .rfAside :is(.rfStudy,.rfPaletteTools) {padding:16px var(--study-x);border-bottom:1px solid var(--line)}
+#viewer.refStudio .rfAside .rfAreaTitle {margin-top:0}
+#viewer.refStudio #rfDesign .twHeading[hidden] ~ #twThree {margin-top:0}
+#viewer.refStudio #twRamp {border:0;margin:0}
+#viewer.refStudio .twBoardShot {grid-template-columns:minmax(0,1fr);padding:16px var(--study-x);border-color:var(--line)}
+#viewer.refStudio .twBoardShot:has(#twInk:not([hidden])) {grid-template-columns:auto 1fr;gap:8px}
+#viewer.refStudio .twBoardShot #twCapture {min-height:32px}
+@media(max-width:920px) {
+ #viewer.refStudio .rfGrid {--study-x:16px;flex:none}
+ #viewer.refStudio .rfPinned {top:var(--head-h,0px);z-index:5}
+ #viewer.refStudio .refHead {z-index:6}
+ #viewer.refStudio .rfPinned .rfStudyTabs {padding-block:4px}
+ #viewer.refStudio .rfPinned .axSource {padding-block:8px}
+ #viewer.refStudio .rfPinned .rfColors {padding-block:8px 12px}
+ #viewer.refStudio .rfPinned #rfPal {margin-top:4px}
+ #viewer.refStudio .rfPinned #rfPal button::before {height:32px}
+ #viewer.refStudio .rfDesk {scroll-margin-top:calc(var(--head-h) + var(--pin-h))}
+ #viewer.refStudio .rfGrid :is(.rfAside,.rfDesk) :is(button,textarea,input,select,canvas,summary){scroll-margin-top:calc(var(--head-h) + var(--pin-h) + 8px)}
+}
+@media(max-width:360px){
+ #viewer.refStudio .rfGrid {--study-x:12px}
+ #viewer.refStudio .rfPinned .rfLine h3 {font-size:14px}
+}
+@media(max-height:760px){
+ #viewer.refStudio .rfPinned .rfStudyTabs {padding-block:4px}
+ #viewer.refStudio .rfPinned .rfColors {padding-block:8px 12px}
+ #viewer.refStudio .rfPinned #rfPal {margin-top:4px}
+ #viewer.refStudio .rfPinned #rfPal button::before {height:28px}
+}
+@media(min-width:520px) and (max-width:920px) and (max-height:520px){
+ #viewer.refStudio .rfPinned:has(.rfColors:not([hidden])) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+ #viewer.refStudio .rfPinned .rfColors {grid-column:2;grid-row:1/3;padding-block:8px;border-top:0}
+ #viewer.refStudio .rfPinned .axSource {max-height:56px;padding-block:4px;border-bottom:0}
+ #viewer.refStudio .rfPinned .rfStudyTabs {padding-block:0}
+}
+@media(max-width:760px) and (max-height:440px){
+ #viewer.refStudio .refHead {position:relative}
+ #viewer.refStudio .rfGrid {--head-h:0px!important}
+}
+
+#viewer .axSource .tyRights{display:block!important;white-space:normal;overflow-wrap:anywhere;line-height:1.45;font-size:.8125rem;color:var(--muted);margin-top:4px}

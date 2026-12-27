@@ -63,23 +63,29 @@ const ATYBoard=(()=>{
     `<div class="compareEmpty">${ic('PanelsTopLeft',30)}<b>挑两张图，放在一起看</b><p>点素材卡片上的对照图标，或把调过色阶的画面、白球试光加入这里。拖动顶栏可以移动小窗。</p><div><a href="#ref">参考图库</a><a href="#hdri">HDRI 素材</a></div></div>`}`;
   apply();sync();bound()
  }
+ function record(old){
+  const after=stack.slice();
+  function set(list){stack=list.slice();reset();updateStore();sync();if(stack.length)show();else hide()}
+  HistoryTY.push('对照台',()=>set(old),()=>set(after),'shelf')
+ }
  function add(id){
+  const old=stack.slice();
   const a=item(id);if(!a)return;
   const i=find(id);if(i>=0)stack.splice(i,1);
   stack.splice(Math.min(1,stack.length),0,{id:a.id});
-  reset();updateStore();show();bounce(trigger)
+  reset();updateStore();show();record(old);bounce(trigger)
  }
- function snapshot(title,canvas){
+ function snapshot(title,canvas){const old=stack.slice();
   const small=document.createElement('canvas'),s=Math.min(1,1500/Math.max(canvas.width,canvas.height));
   small.width=Math.max(1,Math.round(canvas.width*s));small.height=Math.max(1,Math.round(canvas.height*s));
   small.getContext('2d').drawImage(canvas,0,0,small.width,small.height);
   stack.splice(Math.min(1,stack.length),0,{title,src:small.toDataURL('image/jpeg',.93)});
-  reset();show()
+  reset();show();record(old)
  }
  function bound(){
   if(big||root.hidden||!root.style.left)return;
   const rect=root.getBoundingClientRect();
-  root.style.left=Math.max(3,Math.min(rect.left,innerWidth-rect.width-4))+'px';
+  root.style.left=Math.max(4,Math.min(rect.left,innerWidth-rect.width-4))+'px';
   root.style.top=Math.max(4,Math.min(rect.top,innerHeight-rect.height-4))+'px'
  }
  function init(){
@@ -89,13 +95,13 @@ const ATYBoard=(()=>{
   document.addEventListener('click',ev=>{
    const b=ev.target.closest('[data-board-id]');if(!b)return;
    const i=find(b.dataset.boardId);
-   if(i>=0){stack.splice(i,1);updateStore();if(open)stack.length?show():hide()}
+   if(i>=0){const old=stack.slice();stack.splice(i,1);record(old);updateStore();if(open)stack.length?show():hide()}
    else add(b.dataset.boardId);
    bounce(b)
   });
   root.addEventListener('click',ev=>{
    const b=ev.target.closest('[data-board]');if(!b)return;
-   const i=+b.dataset.idx;
+   const i=+b.dataset.idx,old=stack.slice();
    const from=b.dataset.board==='expand'&&!reduce()?root.getBoundingClientRect():null;
    switch(b.dataset.board){
     case 'hide':hide();return;
@@ -107,7 +113,7 @@ const ATYBoard=(()=>{
     case 'pick':if(i<2)return;[stack[1],stack[i]]=[stack[i],stack[1]];reset();break;
     case 'swap':[stack[0],stack[1]]=[stack[1],stack[0]];break;
    }
-   updateStore();if(!stack.length)return hide();show();
+   if(['delete','pick','swap'].includes(b.dataset.board))record(old);updateStore();if(!stack.length)return hide();show();
    if(from){
     const to=root.getBoundingClientRect(),x=from.left-to.left+(from.width-to.width)/2,y=from.top-to.top+(from.height-to.height)/2;
     const f=(ratio,scale)=>'translate('+x*ratio+'px,'+y*ratio+'px) scale('+scale+')';

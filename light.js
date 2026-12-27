@@ -27,8 +27,24 @@ const ATYLab=(()=>{
   let resolve,reject;const promise=new Promise((r,j)=>{resolve=r;reject=j});pending.set(id,{resolve,reject,promise});
   if(window.ATY_LIGHTS?.[id]){install({...window.ATY_LIGHTS[id]});return promise}
   const tag=document.createElement('script');tag.src='/baked/'+id+'.js';
-  tag.onerror=()=>{pending.delete(id);reject(Error('该素材没有可用的试光数据'));tag.remove()};tag.onload=()=>tag.remove();document.head.append(tag);
+  tag.onerror=()=>{pending.delete(id);reject(Error('该素材没有可用的试光数据'));tag.remove()};tag.onload=()=>{
+   tag.remove();
+   if(pending.get(id)?.promise===promise){pending.delete(id);reject(Error('试光数据无法读取'))}
+  };document.head.append(tag);
   return promise
+ }
+ // Boards and history store a library ID and rotation only. The decoded light
+ // arrays belong to this cache and never go into localStorage.
+ function available(a){
+  return a?.type==='hdri'&&!isDeleted(a)&&(!a.custom||a.hasLight)
+ }
+ function environments(){
+  return [...state.imports,...CATALOG].filter(a=>a.type==='hdri').map(a=>item(a.id)).filter(available).sort((a,b)=>rank(a)-rank(b))
+ }
+ function environment(id){
+  const a=item(id);
+  if(!available(a))return Promise.reject(Error('该环境光不可用，请重新选择'));
+  return load(a.id)
  }
  const transfer=Uint8ClampedArray.from({length:8192},(_,i)=>255*(i/8191<=.0031308?12.92*i/8191:1.055*(i/8191)**(1/2.4)-.055));
  function display(dst,out,buf){
@@ -398,7 +414,7 @@ const ATYLab=(()=>{
    if(!lights[0]||selected.length===2&&!lights[1]){notify('光照数据正在载入');return}
    const out=document.createElement('canvas'),ctx=out.getContext('2d'),tw=selected.length===2?850:1280;
    out.width=tw*selected.length;out.height=790;ctx.fillStyle='#15161a';ctx.fillRect(0,0,out.width,out.height);
-   ctx.fillStyle='#ff975f';ctx.font='bold 23px sans-serif';ctx.fillText('TY    /    HDRI',28,46);
+   ctx.fillStyle='#99b59f';ctx.font='bold 23px sans-serif';ctx.fillText('TY    /    HDRI',28,46);
    ctx.fillStyle='#f9f9fa';ctx.font='21px sans-serif';ctx.fillText('白球试光     ·     粗糙度 0.50     /     '+angle+'°     /     '+ev.toFixed(1)+' EV     /     '+toggle.textContent,258,46);
    selected.forEach((a,i)=>{
     const layer=document.createElement('canvas');Object.defineProperties(layer,{clientWidth:{value:tw},clientHeight:{value:620}});
@@ -456,12 +472,31 @@ const ATYLab=(()=>{
    if(w!==W||h!==H)init(W,H);
    const yaw=rig.az*rad,el=rig.el*rad,cone=rig.soft*rad;
    const lx=Math.sin(yaw)*Math.cos(el),ly=Math.sin(el),lz=Math.cos(yaw)*Math.cos(el);
-   const rx=-Math.sign(lx||1)*.50,ry=.36,rz=-.7877;
+   // Rotate around the camera axis, keeping the rim width and backlight angle
+   // fixed. The previous world directions project to roughly ±34° from up.
+   const rimAz=rig.rimAz??(lx<0?34:-34),legacyRim=Math.abs(rimAz)===34;
+   const rimDepth=.36*si-.7877*co,rimRadius=Math.hypot(.5,.36*co+.7877*si);
+   const rimUp=rimRadius*Math.cos(rimAz*rad);
+   const rx=legacyRim?Math.sign(rimAz)*.5:rimRadius*Math.sin(rimAz*rad);
+   const ry=legacyRim ? .36 : rimUp*co+rimDepth*si,rz=legacyRim ? -.7877 : rimDepth*co-rimUp*si;
    const key=tint(rig.colors[0]),fill=tint(rig.colors[1]),rim=tint(rig.colors[2]);
    // Enabled bits follow the four switches. Colours keep their existing [key, sky, rim, bounce] order.
    const enabled=rig.enabled??15,base=1.34*2**rig.ev,ks=enabled&2?base:0,fs=enabled&1?base*2**(-rig.ratio):0,rs=enabled&8?base*rig.rim/100:0;
    const bounce=tint(rig.colors[3]||'#ffffff'),bs=enabled&4?base*(rig.bounce||0)/100:0;
-   const phi=(rig.bounceAz??-65)*rad,bx=Math.sin(phi)*.965,bz=Math.cos(phi)*.965;
+   // 15° was baked into the old fill. Keep the original rounded vector there
+   // so an untouched saved study retains its exact lighting.
+   const phi=(rig.bounceAz??-65)*rad,elevation=rig.bounceEl??15;
+   const planar=elevation===15 ? .965 : Math.cos(elevation*rad);
+   const bx=Math.sin(phi)*planar,by=elevation===15 ? .26 : Math.sin(elevation*rad),bz=Math.cos(phi)*planar;
+   // At 70% this is the original cosine lobe. Focus below 70% around the
+   // brightest visible normal, even for light from below or behind the ball.
+   // Above 70% wrap the full lobe around the sphere, so even a light
+   // directly behind the ball can spill onto the visible hemisphere.
+   const range=Math.max(1,Math.min(100,rig.bounceRange??70));
+   const back=range<70?Math.min(0,by*si+bz*co):0;
+   const peak=Math.sqrt(Math.max(0,bx*bx+by*by+bz*bz-back*back));
+   const focus=4*Math.max(0,70-range)/(range+7),falloff=focus/(1-2*back);
+   const wrap=Math.max(0,range-70)/40,wrapScale=1/(1+wrap),spill=.16/Math.sqrt(1+focus);
    const hdr=enabled&1?rig.hdr:null;
    if(hdr){
     const id=[hdr.id,w,h,rig.rotation].join('/');
@@ -474,7 +509,7 @@ const ATYLab=(()=>{
    const width=Math.sin(cone),power=2/(model.roughness**4+width**2*.7),buf=[0,0,0],dst=frame.data;
    for(let i=0,p=0;i<w*h;i++,p+=6){
     const x=geo[p],y=geo[p+1],z=geo[p+2],dot=x*lx+y*ly+z*lz;
-    let k,b,r;
+    let k,b,r,add;
     if(geo[p+5]){
      const v=geo[p+3],reflection=2*v*dot-ly*si-lz*co;
      const spec=Math.max(0,reflection)**(power*.56)*.011*power;
@@ -483,15 +518,18 @@ const ATYLab=(()=>{
      // An open upper hemisphere lights upward-facing surfaces most.
      // A small neutral ground return keeps downward normals readable.
      b=fs*model.base*(rig.skyDome?(.59+.41*y)*geo[p+4]:((.84+.16*y)*geo[p+4]+.06));
-     r=rs*model.base*Math.max(0,rx*x+ry*y+rz*z)*(.7+.65*(1-v))
+     r=rs*model.base*Math.max(0,rx*x+ry*y+rz*z)*(.7+.65*(1-v));
+     let incidence=Math.max(0,(bx*x+by*y+bz*z+wrap*peak)*wrapScale);
+     if(falloff&&incidence)incidence/=(1+falloff*(peak-incidence))**2;
+     add=bs*model.base*(incidence*(.48+.52*clip(.5-dot)))
     }else{
      const gap=Math.acos(Math.min(1,Math.max(-1,dot)))-geo[p+3];
      const t=clip(.5+gap/(2*cone)),shadow=t*t*(3-2*t);
      k=ks*model.base*ly*shadow;
      b=fs*model.base*geo[p+4]*(rig.skyDome?.67:1);
-     r=rs*.10*geo[p+4]
+     r=rs*.10*geo[p+4];
+     add=bs*model.base*(geo[p+4]*spill)
     }
-    const add=bs*model.base*(geo[p+5]?Math.max(0,bx*x+.26*y+bz*z)*(.48+.52*clip(.5-dot)):geo[p+4]*.16);
     for(let c=0;c<3;c++){
      const ambient=hdr?fs*layer[i*3+c]:fill[c]*b;
      buf[c]=key[c]*k+ambient+bounce[c]*add+rim[c]*r
@@ -502,5 +540,5 @@ const ATYLab=(()=>{
   }
   return {draw}
  }
- return {install,attach,configure,reference,load};
+ return {install,attach,configure,reference,load,environments,environment,available};
 })();

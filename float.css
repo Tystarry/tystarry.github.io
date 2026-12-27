@@ -1,0 +1,632 @@
+/* Small tools for the board and the image viewer */
+.tfLaunch{display:flex;gap:var(--space-4)}
+@media(min-width:1200px){.bar #find span{display:block}}
+.onDesk .tfLaunch{display:none}
+.tySwitch{width:36px;height:36px;flex:none;color:#c7ceca;border-radius:7px}
+.tySwitch:hover{color:#c1d8c6;background:#ffffff0b}
+.tySwitch[aria-pressed=true],button.tfLive,.tyFloat .tfGrip button.tfLive{color:#b2d2b9;background:#324238}
+.tyDeskBar .tySwitch{width:auto}
+.tyDesk .tyDeskBar{column-gap:var(--inline-gap);row-gap:var(--control-gap);padding-inline:var(--page-edge)}
+.tyDeskBar select{height:40px}
+.tyDeskBar .tySep{margin:0;width:var(--control-gap);background:linear-gradient(#ffffff1f,#ffffff1f) center/1px 100% no-repeat}
+.tyDeskBar [data-float=desktop],.tyDeskBar [data-btool=export]{margin-left:var(--control-gap)}
+.tyDesk .tyBoardTools,.tyDesk .tyBoardLine{gap:var(--inline-gap);border:0;outline:1px solid #ffffff17;outline-offset:-1px}
+.tyDesk .tyBoardTools :is([data-btool=pen],[data-btool=crop],[data-btool=group],[data-btool=fit]){margin-left:var(--control-gap)}
+.tyDesk .tyBoardTools input{width:32px;height:32px}
+.tyDeskBar [data-float=desktop]{border:1px solid #445248;color:#b6cebc}
+.tyDeskBar .tyEnd{gap:var(--space-4)}
+.tySwitch:focus-visible,.tyFloat :focus-visible{outline-offset:-2px}
+.fav svg,.fav.on svg{fill:none;stroke:none;overflow:visible}
+.fav.on{color:var(--accent)}
+.fav .tyPrint,.fav.on .tyHeart{opacity:0;transform:scale(.4) rotate(-14deg)}
+.fav.on .tyPrint,.fav .tyHeart{opacity:1;transform:none}
+.fav .tyPrint,.fav .tyHeart{transform-box:view-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ .fav .tyPrint,.fav.on .tyHeart{transition:transform .115s ease-in,opacity .095s ease-in}
+ .fav.on .tyPrint,.fav .tyHeart{transition:transform .21s .075s cubic-bezier(.22,1.8,.5,1),opacity .12s .075s ease-out}
+}
+#tyUp{position:fixed;bottom:28px;right:var(--space-24);z-index:15;display:flex;flex-direction:column;gap:0;width:44px;height:52px;background:#202823f7;color:#aecbb5;border-radius:23px 23px 16px 16px;border:1px solid #4d6053;box-shadow:0 4px 16px #080b0959;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(9px)}
+#tyUp.tfUp{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+#tyUp:hover{background:#314237;color:#d6ebdb}
+#tyUp svg:first-child{margin:-4px 0 -4px}
+#tyUp svg:last-child{width:32px;height:24px}
+#tyUp:hover .tyEyes,.tyPeek.tfPurr .tyEyes{display:none}
+#tyUp:hover .tySmile,.tyPeek.tfPurr .tySmile{display:block}
+.tyDesk .tyPeek,.tyDesk .tyPeek:hover{pointer-events:auto;overflow:visible;color:var(--accent);padding:0;background:none;display:block;isolation:isolate;touch-action:manipulation}
+.tyPeek>span{position:absolute;inset:0;transition:transform .27s ease-out;transform-origin:50% 95%;z-index:-1}
+.tyPeek:before{position:absolute;content:"";height:24px;top:44px;background:#1d2020;left:0;right:0}
+.tyPeek i{background:#1d2020}
+.tyPeek .tyEyes,#tyUp .tyEyes{transform-origin:center;transform-box:fill-box}
+@media(prefers-reduced-motion:no-preference){
+ #tyUp{transition:transform .22s,opacity .2s,visibility .21s,background .16s}
+ #tyUp.tfUp svg:first-child{animation:tfArrow 3.9s ease-in-out infinite}
+ #tyUp.tfGo svg:last-child{animation:tfJump .44s ease-in-out}
+ .tyDesk .tyPeek .tyEyes,#tyUp .tyEyes{animation:tfBlink 6.7s 1.1s infinite}
+ .tyPeek:not(.tfPurr) svg{animation:peek .62s ease-out both,tfCurious 10.4s ease-in-out 1s infinite}
+ .tyPeek.tfPurr svg{animation:tfJump .68s ease-in-out}
+ .tyPeek.tfPurr i:last-child{animation:tfWave .76s ease-in-out}
+ @keyframes tfCurious{0%,45%,74%,100%{transform:none}52%{transform:translateY(7px) rotate(-4deg)}60%,64%{transform:translateY(-3px) rotate(4deg)}}
+ @keyframes tfWave{22%,65%{transform:translate(3px,-10px) rotate(21deg)}46%{transform:translate(-3px,-9px) rotate(-19deg)}}
+ @keyframes tfArrow{0%,75%,100%{transform:none}88%{transform:translateY(-3px)}}
+ @keyframes tfBlink{0%,3%,100%{transform:scaleY(1)}1.5%{transform:scaleY(.06)}}
+ @keyframes tfJump{0%,100%{transform:none}18%{transform:translateY(3px) scaleY(.93)}48%{transform:translateY(-8px) rotate(-5deg)}76%{transform:translateY(1px) rotate(2deg)}}
+}
+/* A non-sizing edge lets 8 × 28px swatches and 7 × 8px gaps fit a 312px module. */
+.tyFloat{position:fixed;inset:auto;display:flex;flex-direction:column;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);background:#202322;color:#e3e8e4;outline:1px solid #474e49;outline-offset:-1px;box-shadow:0 12px 42px #0006,0 2px 6px #0004;border-radius:12px;isolation:isolate;overflow:hidden;user-select:none;font-weight:400;font-size:12px;line-height:16px;overscroll-behavior:contain;letter-spacing:normal;text-align:left}
+.tfGrip,.tfGrip strong,.tfFoot,.tfActions,.tfOrb span{display:flex;align-items:center}
+.tfGrip,.tfFoot,.tfActions{flex:none}
+.tfGrip{height:40px;gap:var(--inline-gap);cursor:grab;padding:0 var(--group-gap) 0 var(--space-16);background:#252927;touch-action:none;box-shadow:inset 0 -1px #ffffff0e}
+.tfMoving .tfGrip{cursor:grabbing}
+.tfGrip strong{gap:var(--control-gap);flex:1;font-weight:550;font-size:16px;line-height:24px;min-width:0}
+.tfGrip strong svg{color:var(--accent)}
+.tfGrip strong span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.tyFloat.tfFold{height:40px!important}
+.tfFold>:not(.tfGrip){display:none}
+.tfFold [data-fcmd=fold] svg{transform:rotate(180deg)}
+.tyFloat.tyFloat button{border:0;min-width:28px;min-height:28px;font-size:12px;line-height:16px;padding:var(--space-4);border-radius:6px;color:#bdc6c0;background:transparent;gap:var(--space-4)}
+.tyFloat.tyFloat button:hover{background:#ffffff0f;color:#e4ede6}
+.tf-board{width:368px;height:300px;min-width:min(260px,calc(100vw - 16px))}
+.tfSheet{position:relative;min-height:0;flex:1;background:#171918;touch-action:none;cursor:grab}
+.tfSheet:active{cursor:grabbing}
+.tfSheet.tfDrop{outline:2px solid var(--accent);outline-offset:-3px}
+.tfSheet canvas,.tfEmpty{position:absolute;inset:0;width:100%;height:100%}
+.tfEmpty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:var(--control-gap);color:#9cac9f;font-size:12px;line-height:16px;pointer-events:none;background:radial-gradient(#ffffff12 .9px,transparent 1px) 0 0/20px 20px}
+.tfEmpty svg{width:48px;height:40px}
+.tfFoot{height:40px;gap:var(--inline-gap);padding:0 var(--control-gap) 0 var(--space-16);box-shadow:inset 0 1px #ffffff0d;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px;line-height:16px}
+.tfCount{flex:1}
+.tfFoot [data-fcmd=fit]{width:52px}
+.tfSize{margin-left:var(--control-gap);align-self:flex-end;width:20px;height:24px;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 56%,#858f87 57% 61%,transparent 62% 69%,#858f87 70% 74%,transparent 75%) bottom right/16px 16px no-repeat}
+.tf-light{width:348px}
+.tf-light .tfActions{box-shadow:inset 0 1px #ffffff0d}
+.tyFloat.tf-light .tfActions button{font-size:12px;line-height:16px;min-height:36px}
+.tfBody{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.tfOrb{position:relative;flex:none;height:clamp(136px,22vh,192px);height:clamp(136px,round(down,22vh,4px),192px);width:100%;background:#181918}
+.tfOrb canvas{width:100%;height:100%;cursor:ew-resize;display:block;touch-action:none}
+.tfOrb canvas:is([data-axis=az],[data-axis=bounceAz]){cursor:move}
+.tfOrb canvas[aria-disabled=true]{cursor:default;touch-action:pan-y}
+.tfOrb span{position:absolute;bottom:var(--control-gap);left:var(--space-16);gap:var(--inline-gap);font-size:12px;line-height:16px;pointer-events:none;color:#fff;background:#0006;padding:var(--inline-gap) var(--control-gap);border-radius:4px;opacity:0}
+.tfOrb:hover span,.tfOrb:focus-within span{opacity:1}
+
+.tfLightBar{flex:none;padding:var(--group-gap) var(--space-16);box-shadow:inset 0 -1px #ffffff14}
+.tfColors{display:grid;grid-template-columns:1fr 1fr;gap:var(--inline-gap) var(--control-gap)}
+.tfColors [data-lamp]{display:flex;align-items:center;min-width:0;padding-left:var(--space-8);height:36px;border-radius:7px}
+.tfColors [data-lamp]:hover{background:#ffffff06}
+.tfColors [data-lamp]:has([aria-pressed=true]){background:#34463b}
+.tyFloat .tfColors [data-light]{flex:1;color:#e1e7e3;justify-content:flex-start;padding:var(--space-4) var(--space-8);white-space:nowrap;font-size:16px;line-height:24px;background:transparent}
+.tyFloat .tfColors .off [data-light]{color:#a4aca6}
+.tyFloat .tfColors [data-light][aria-pressed=true]{color:#d8eddd;font-weight:600}
+.tyFloat .tfColors [role=switch]{padding:0;flex:none;width:44px;height:36px}
+.tfColors [role=switch] i{width:32px;height:20px;border-radius:12px;background:#505651;padding:var(--inline-gap);display:block}
+.tfColors [role=switch] i:before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#dce2dc}
+.tfColors [aria-checked=true] i{background:#c6cca5}
+.tfColors [aria-checked=true] i:before{margin-left:var(--space-12);background:#122223}
+.tyFloat .tfColors input[type=color],.tyFloat .tfColors [data-fcmd=mapTint]{display:block;flex:none;width:16px;height:16px;min-width:0;min-height:0;cursor:pointer;border:0;padding:0;border-radius:50%;overflow:hidden;background:#212522 var(--hdrImg,none) center / cover no-repeat}
+.tfColors [data-tint]:hover,.tfColors [data-fcmd=mapTint]:hover{outline:1px solid #edfff1;outline-offset:1px}
+.tfColors input::-webkit-color-swatch-wrapper{padding:0}
+.tfColors input::-webkit-color-swatch{border:none}
+.tyFloat .tfColors input:disabled{opacity:.32;cursor:not-allowed;outline:0}
+.tfSettings{position:relative;padding:0 var(--space-16);overflow-x:hidden;touch-action:pan-y;scrollbar-width:thin}
+.tfSettings [data-controls]{display:grid;grid-template-columns:44px minmax(0,1fr);padding:var(--space-12) 0;align-items:start}
+.tfSettings [data-controls]>:not(.tfGroupName){grid-column:2}
+.tfGroupName{grid-row:1 / span 3;font-weight:550;color:#e1e8e3;font-size:12px;line-height:36px;position:sticky;top:0}
+.tfSettings .tfCurrent .tfGroupName{color:#c6cca5}
+.tfSettings .tfMuted .tfGroupName{color:#8d9691}
+.tfOverview [data-controls]+[data-controls],.tfExposure{box-shadow:inset 0 1px #ffffff13}
+.tfExposure{padding:var(--space-12) 0}
+.tfSettings .tfZero:enabled+output{color:#eac493}
+.tfSettings label:not(.sort){margin:0;display:grid;grid-template-columns:44px minmax(0,1fr) 52px;gap:var(--space-8);align-items:center;height:36px;color:#c0cac3;font-size:12px;line-height:16px;white-space:nowrap}
+.tfSettings .tfExposure label:not(.sort){grid-template-columns:84px minmax(0,1fr) 52px;color:#e1e8e3}
+.tfSettings:not(.tfOverview){display:flex;flex-direction:column;height:216px}
+.tfSettings:not(.tfOverview) [data-controls]{display:block;flex:none}
+.tfSettings:not(.tfOverview) .tfGroupName{display:none}
+.tfSettings:not(.tfOverview) .tfExposure{flex:none;margin-top:auto}
+.tfSettings:not(.tfOverview) label:not(.sort){height:40px;grid-template-columns:64px minmax(0,1fr) 60px;gap:var(--control-gap);font-size:16px;line-height:24px}
+.tfSettings:not(.tfOverview):has([data-controls="3"]:not([hidden])) :is([data-controls],.tfExposure){padding-block:var(--space-8)}
+.tfSettings:not(.tfOverview):has([data-controls="3"]:not([hidden])) label:not(.sort){height:36px}
+.tfSettings:not(.tfOverview) .tfStep img{display:block;width:32px;height:20px;object-fit:cover;border-radius:3px}
+.tfSettings:not(.tfOverview) .tfEnvironment:has(.tfStep[hidden]){justify-content:space-between}
+.tfSettings:not(.tfOverview) .tfEnvironment:has(.tfStep[hidden]):before{content:"环境来源";font-size:16px;line-height:24px;color:#c0cac3}
+.tfSettings output{font-variant-numeric:tabular-nums;text-align:right;color:#e3e8e4}
+.tfSettings input[type=range]{appearance:none;cursor:pointer;width:100%;min-width:0;margin:0;height:24px;touch-action:none;background:linear-gradient(to right,#96b29d var(--amount),#454b47 var(--amount)) center/100% 4px no-repeat}
+.tfSettings input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:100%;background:#c6cca5;box-shadow:0 0 0 1px #1c291f30}
+.tfSettings label:has(input:disabled){opacity:.62;filter:grayscale(1);cursor:not-allowed}
+.tfSettings label input:disabled,.tf-light button:disabled{cursor:not-allowed}
+
+.tfActions{gap:var(--control-gap);padding:var(--group-gap) var(--space-16) var(--space-16)}
+.tyFloat .tfActions button{flex:1;min-height:32px}
+.tyFloat .tfActions [data-fcmd=add]{background:#96b29d;color:#142018;font-weight:600}
+.tyFloat .tfActions [data-fcmd=add]:hover{background:#abc6b1;color:#101611}
+@media(max-width:1390px){
+ .bar{gap:var(--space-16)}.bar .top-actions{gap:var(--space-8)}.bar nav{gap:var(--space-16)}
+ .bar #find{width:clamp(156px,16vw,236px)}.bar #find kbd{display:none}
+}
+@media(max-width:1199px){
+ .bar #find{width:36px;min-width:36px;justify-content:center;padding:0}.bar #find span,.bar #compareDesk span,.bar .import span{display:none}
+ .bar .import{padding:var(--space-8) var(--space-12)}
+}
+@media(max-width:1030px){
+ .bar nav{gap:var(--space-12)}.bar,.bar .top-actions{gap:var(--space-4)}.bar .brand{gap:var(--space-4)}
+ .bar .tySwitch{width:32px}.bar .brand svg{width:32px}.tyEnd{gap:var(--space-4)}
+ .tyDeskBar .tyEnd button{padding-inline:var(--space-4)}
+}
+@media(max-width:930px){
+ .tyDeskBar .tyEnd .tySwitch span{display:none}
+ .refHead .refOps{gap:var(--space-4)}.refHead .refOps [data-action=edit],.refHead .refOps [data-action=remove],.refHead .refOps [data-action=download]{display:none}
+}
+@media(max-width:830px) and (min-width:761px){
+ .bar nav a{font-size:12px;line-height:16px}.bar nav{gap:var(--space-12)}.bar .top-actions{gap:var(--space-4)}
+}
+@media(max-width:760px){
+ .bar nav{gap:0}
+ #tyUp{bottom:calc(80px + env(safe-area-inset-bottom));right:12px;width:40px;height:48px}
+ .tyDeskBar .tyEnd{gap:var(--space-4);justify-content:space-between;width:100%;flex-wrap:wrap}
+ .tyDeskBar .tyEnd .tySwitch span{display:inline}
+ .tyViewer .tyOps{flex:none}.tyViewer .tyOps button{width:32px}
+ .refHead .tyBack{font-size:0;gap:0}
+ .refHead .tyHistory{display:none}
+ #viewer.assetview .phead .actions,#viewer.toolview .phead .actions{gap:var(--space-4)}
+}
+@media(max-width:540px){
+ .refStudio .refHead{flex-wrap:wrap;gap:var(--space-4);padding:var(--space-4) var(--space-8)}
+ .refHead .refIdentity,.refHead .refOps{flex-basis:100%;width:100%;justify-content:space-between}
+ .refHead .refIdentity h2{flex:1;font-weight:500;font-size:12px;line-height:16px}
+ .refHead .refIdentity em,.refHead .refOps .tyHistory{display:flex}
+ .refHead .tyBack{font-size:12px;line-height:16px}
+ .refHead .refOps button{min-width:28px;padding:var(--space-4);width:auto}
+ .refHead .refOps .btn{width:auto}
+ .tyViewer .tyTop{align-items:flex-start;flex-wrap:wrap;gap:var(--space-4)}
+ .tyViewer .tyName{max-width:100%;width:100%;gap:var(--space-4)}
+ .tyViewer .tyName small{display:inline;margin-left:auto}
+ .tyViewer .tyOps{margin-left:auto}
+ .tyDeskBar .tyEnd .tySwitch span{display:none}
+ #viewer.assetview .phead,#viewer.toolview .phead{flex-wrap:wrap;gap:var(--space-4);padding:var(--space-8) var(--space-12)}
+ #viewer.assetview .phead .actions:last-child,#viewer.toolview .phead .actions:last-child{margin-left:auto}
+ #viewer.assetview .phead button{width:28px}
+}
+@media(max-width:385px){.bar .top-actions{gap:var(--space-4)}.bar .brand{font-size:16px;line-height:24px;gap:var(--space-4)}.bar .brand svg{width:28px}.bar .top-actions button{padding-inline:var(--space-4);min-width:28px;width:28px}.bar .top-actions #find{min-width:28px}.bar #compareDesk{font-size:0;gap:0}.refHead .refOps .btn{min-height:28px;padding:var(--space-4)}.tyDeskBar select{max-width:120px}}
+@media(print){.tyFloat,#tyUp{display:none!important}}
+
+
+.refHead .refIdentity>svg{display:none}
+.rfLine>button,.rfLine>.rfPair{margin-right:0}
+@media(max-width:370px){
+ .tyDeskBar [data-btool=upload],.tyDeskBar [data-btool=library]{font-size:0;gap:0}
+ .tyDeskBar select{max-width:none}
+ .tyDesk .tyBoardTools{width:calc(100vw - 12px);gap:0;padding-inline:var(--space-4)}
+ .tyDesk .tyBoardTools button{min-width:24px;padding:var(--space-4)}
+ .tyDesk .tyBoardTools input{width:24px}
+}
+@media(min-width:541px) and (max-width:760px){
+ .tyDeskBar .tyEnd{justify-content:flex-end;gap:var(--space-4)}
+}
+@media(max-height:620px){
+ .tf-light:not(.tfModule) .tfOrb{height:clamp(76px,23dvh,124px)}
+ .tf-light{max-height:calc(100dvh - 32px)}
+}
+
+
+/* The environment can be a solid swatch or a library map. */
+.tfEnvironment,.tfSource,.tfStep{display:flex;align-items:center;gap:var(--space-4)}
+.tfEnvironment{gap:var(--space-8);min-height:36px;margin-bottom:var(--space-4)}
+.tfSource{padding:var(--space-4);gap:var(--space-4);border-radius:6px;background:#171918}
+.tyFloat .tfSource button{padding:var(--space-4) var(--space-8);min-height:28px;color:#aaaead;font-size:12px;line-height:16px;white-space:nowrap}
+.tyFloat .tfSource button[aria-pressed=true],.tfPicker .btn[aria-pressed=true]{background:#34453a;color:#bed9c6}
+
+.tfStep{flex:1;min-width:0;padding:var(--space-4);background:#171918;border-radius:6px}
+.tyFloat .tfStep button{flex:none;min-width:24px;padding:var(--space-4)}
+.tyFloat .tfStep [data-fcmd=hdrSelect]{flex:1;min-width:0;justify-content:flex-start;gap:var(--space-4);color:var(--text)}
+.tfStep img{display:none}
+.tfStep span{font-size:12px;line-height:16px;flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tfStep.tfError span{color:#efb9b5}
+.tfPicker section{grid-template-columns:repeat(auto-fill,minmax(min(160px,43%),1fr));gap:var(--space-12);padding:var(--space-4) var(--space-8) var(--space-8) var(--space-4);align-content:start;min-height:min(280px,48dvh)}
+.tfPicker section button{position:relative;text-align:left;color:var(--text)}
+.tfPicker section button:hover{background:#ffffff0d}
+.tfPicker section button svg{position:absolute;right:8px;top:8px;padding:var(--space-4);width:20px;height:20px;background:#b5d3b8;color:#17231b;border-radius:50%}
+.tfPicker section img{aspect-ratio:2;border-radius:5px}
+.tfPicker section span{padding:var(--space-4)}
+.tfPicker section p{grid-column:1/-1;text-align:center;padding:var(--space-52) var(--space-4)}
+.tfPicker .btn{flex:none;min-height:36px;font-size:12px;line-height:16px;padding:var(--space-4) var(--space-12)}
+.tfPicker small{margin-left:var(--space-8);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:500px){
+ .tfPicker{padding:0 var(--space-12) var(--space-16)}.tfPicker .btn{padding-inline:var(--space-8)}.tfPicker small{display:none}
+ .tfPicker section{gap:var(--space-8);grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+
+/* Docked tools retain their state and move together. */
+.tfRack{position:fixed;display:flex;align-items:flex-start;gap:var(--group-gap);padding:var(--inline-gap);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;pointer-events:none;background:transparent;border:0;filter:drop-shadow(0 5px 12px #0005)}
+.tfRack.tfOverflow{pointer-events:auto}
+@media(max-width:1040px){.tfRack{pointer-events:auto}}
+.tfRack .tyFloat{pointer-events:auto;outline-color:#536658;position:relative;inset:auto!important;flex:none;box-shadow:none;max-height:calc(100dvh - 44px);max-width:calc(100vw - 36px)}
+.tfGrouping label:not(.sort),.tfTargets button{display:flex;justify-content:flex-start;align-items:center;gap:var(--space-12);color:#dce7df;margin:0 0 var(--space-8);background:#272b2a;padding:var(--space-12) var(--space-16);border-radius:7px;cursor:pointer;width:100%;font-size:16px;line-height:24px}
+.tfGrouping input,.tfTargets small{margin-left:auto}
+.tfSamples{display:flex;gap:var(--space-4);flex:1;min-width:0}
+.tfSamples i{height:16px;flex:1;max-width:24px;border-radius:3px}
+.tfGrouping label svg,.tfTargets svg{color:var(--accent)}
+.tfGrouping input{width:16px;height:16px}
+.tfGrouping .bottom{justify-content:flex-end}
+.tfGrip button[aria-pressed=true],.tyFloat .tfGrip button[aria-pressed=true]{color:var(--accent);background:#304038}
+.tyFloat .tfGrip button{padding:var(--space-4);min-width:28px}
+.tf-palette{width:312px}
+.tf-palette.tfFold{height:auto!important}
+.tf-palette:not(.tfModule){width:calc(312px * var(--tfZoom,1))}
+.tf-palette:not(.tfModule)>:is(.tfGrip,.tfPal,.tfActions){zoom:var(--tfZoom,1)}
+.tf-palette .tfGrip strong[data-zoom]::after{content:attr(data-zoom);font-variant-numeric:tabular-nums;font-weight:400;font-size:12px;line-height:16px;color:var(--accent)}
+.tf-palette>.tfSize{position:absolute;right:4px;bottom:4px;width:20px;height:20px;z-index:1;border-radius:0 0 9px 0;clip-path:polygon(0 90%,90% 0,100% 0,100% 100%,0 100%);background:none;color:#96ab9e}
+.tf-palette>.tfSize::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 52%,currentColor 53% 57%,transparent 58% 65%,currentColor 66% 70%,transparent 71%)}
+.tf-palette>.tfSize:hover,.tf-palette>.tfSize:focus-visible,.tf-palette>.tfSize:active{color:#d1efda}
+.tfPal{padding:var(--group-gap) var(--space-16)}
+.tfRead,.tfHex,.tfLink{display:flex;align-items:center;gap:var(--space-8)}
+.tfRead{height:32px;margin-bottom:var(--space-12);gap:var(--space-4)}
+.tfHex{height:100%;min-width:0;background:#171a19;border-radius:6px;gap:var(--space-4);padding:var(--space-4);box-shadow:inset 0 0 0 1px #ffffff12}
+.tfHex:focus-within{box-shadow:inset 0 0 0 1px var(--accent)}
+.tfRead input[type=color]{flex:none;width:24px;height:24px;background:none;border:0;padding:0;border-radius:4px;overflow:hidden;cursor:pointer}
+.tfRead input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.tfRead input[type=color]::-webkit-color-swatch{border:none}
+.tfRead input[type=text]{min-width:0;width:72px;height:24px;padding:0;border:none;background:none;outline:none;text-align:center;font:16px/24px Consolas,monospace;color:#e8efea}
+.tyFloat .tfRead button{padding:0;flex:none;width:32px;height:32px}
+.tyFloat .tfHex button{width:24px;height:24px;min-width:24px;min-height:24px;color:#a5afa9}
+.tyFloat .tfRead [data-fcmd=sample]{width:32px;height:32px;margin-left:var(--space-4);color:#b8d7c1;background:#314138}
+.tyFloat .tfRead [data-fcmd=sample]:hover{color:#e3f3e7;background:#425a4a}
+.tfRead [data-fcmd=sample] svg{width:20px;height:20px}
+.tfRead [data-fcmd=delColor]{margin-left:auto}
+.tfRead button:disabled{opacity:.35}
+.tfSwatches,.tfLink .tfChips{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--space-8)}
+.tyFloat .tfSwatches button,.tyFloat .tfChips button{width:100%;min-width:0;min-height:0;aspect-ratio:1;padding:0;border-radius:5px;box-shadow:inset 0 0 0 1px #ffffff14}
+.tyFloat .tfSwatches button{height:28px;aspect-ratio:auto}
+.tyFloat .tfChips button:hover,.tyFloat .tfSwatches button:hover{outline:1px solid #e8f4e894;outline-offset:1px}
+.tyFloat .tfSwatches button[aria-pressed=true]{outline:2px solid #dfede3;outline-offset:1px}
+.tf-palette .tfActions{padding-top:0}
+.tyFloat.tf-palette .tfActions button{height:32px;min-height:32px;background:#2c302e}
+.tyFloat.tf-palette .tfActions button:hover{background:#373e39}
+.tyFloat.tf-palette .tfActions [data-fcmd=palBoard]{background:#33463b;color:#c0dec8}
+.tyFloat.tf-palette .tfActions [data-fcmd=palBoard]:hover{background:#40594b;color:#e3f3e7}
+.tfLink{padding-top:var(--group-gap)}
+.tfLink .tfChips{flex:1}
+.tfLink .tfChips button{max-height:24px}
+.tyFloat .tfLink [data-fcmd=unlink]{padding:var(--space-4);min-width:24px;min-height:24px;color:#a0aaa4}
+.tfLink .tfChips button:disabled{opacity:1;outline:0}
+.tfLink .tfChips button[aria-pressed=true]:enabled{outline:1px solid #dfede3;outline-offset:2px}
+.tyPlane{overflow:hidden}
+.tyPlane .tfModule{position:absolute;left:0;top:0;right:auto;bottom:auto;width:312px;max-width:none;max-height:none;transform-origin:center;z-index:1;box-shadow:0 6px 14px #0003;}
+.tyPlane .tfModule.tf-light{height:656px}
+.tyPlane .tfModule.tfSelected{outline-color:#aecfb4;box-shadow:0 0 0 1px #97b49e}
+.tyPlane .tfModule .tfBody{flex:1}
+.tyPlane .tfModule .tfOrb{height:156px;overflow:clip}
+.tyPlane .tfModule:has(.tfLink[hidden]) .tfOrb{height:192px}
+.tyPlane .tfModule:has(.tfSettings:not(.tfOverview)) .tfOrb{height:200px}
+.tyPlane .tfModule:has(.tfSettings:not(.tfOverview)):has(.tfLink:not([hidden]) [data-paint="8"]) .tfOrb{height:168px}
+.tyPlane .tfModule:has(.tfSettings:not(.tfOverview)):has(.tfLink[hidden]) .tfOrb{height:236px}
+.tyPlane .tfModule .tfOrb canvas{position:absolute;inset:calc(50% - 104px) 0 auto;height:224px;background:none}
+.tyPlane .tfModule:has(.tfSettings:not(.tfOverview)) .tfOrb canvas{inset:0;height:100%}
+@media(max-width:520px){
+ .tyDesk .tyBoardTools :is([data-btool=pen],[data-btool=crop],[data-btool=group],[data-btool=fit]){margin-left:var(--inline-gap)}
+ .tyDesk .tyBoardTools input{width:28px}
+}
+@media(max-width:392px){
+ .tyDesk .tyBoardTools{gap:0;width:max-content}
+ .tf-light:not(.tfModule) .tfGrip strong{font-size:12px;line-height:16px}
+}
+@media(max-width:368px){
+ .tf-light:not(.tfModule) .tfGrip strong svg{display:none}
+ .tf-light:not(.tfModule) .tfGrip button{min-width:24px}
+ .tyDesk .tyBoardTools button{min-width:24px}
+}
+@media(max-height:520px){
+ .tf-light:not(.tfModule) .tfColors [data-lamp]{height:32px}
+ .tf-light:not(.tfModule) .tfColors [role=switch]{height:28px}
+ .tf-light:not(.tfModule) .tfLightBar{padding-block:var(--space-4)}
+ .tf-light:not(.tfModule) .tfLink{padding-top:var(--space-4)}
+ .tf-light:not(.tfModule) .tfChips button{max-height:16px;aspect-ratio:auto;height:16px}
+ .tf-light:not(.tfModule) .tfActions{padding-block:var(--space-4)}
+ .tyFloat.tf-light:not(.tfModule) .tfActions button{min-height:32px}
+ .tf-light:not(.tfModule) .tfOrb{height:clamp(52px,calc(100dvh - 300px),96px)}
+}
+.tfCorner{position:absolute;bottom:0;right:0;width:16px;height:16px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#7e9285 50%)}
+.tfSelected .tfCorner{background:linear-gradient(135deg,transparent 40%,#aecfb4 40%)}
+@media(min-width:761px) and (max-width:910px){
+ .bar nav a{font-size:12px;line-height:16px}.bar nav{gap:var(--space-8)}.bar .top-actions,.tfLaunch{gap:var(--space-4)}
+ .bar .top-actions button{width:28px;min-width:28px;padding:var(--space-4)}
+}
+@media(max-width:1250px){.tyDeskBar .tyEnd .tySwitch span{display:none}}
+@media(max-width:460px){
+ .tyDeskBar [data-btool=upload],.tyDeskBar [data-btool=library]{font-size:0;gap:0}
+ .tyDeskBar select{max-width:none}
+ .tyDesk .tyEnd{gap:0}.tyEnd button{padding-inline:var(--space-4)!important}
+ .tyDesk .tyEnd .tySwitch{min-width:28px}
+ .tyViewer .tyOps button{min-width:24px;width:28px}
+ .tyViewer .tyOps{gap:0}
+ .bar .top-actions{gap:var(--space-4)}.bar .brand{gap:var(--space-4)}
+}
+@media(max-width:359px){
+ .bar .brand svg{width:24px}.bar .brand{font-size:16px;line-height:24px}
+ .refHead .refOps button{min-width:24px;padding-inline:var(--space-4)}
+ .refHead .refOps .tyHistory{display:none}
+ .tyDesk .tyEnd [data-float=desktop]{font-size:0;gap:0}
+}
+@media(max-width:400px){#viewer.assetview .phead button{width:28px}.refHead .refOps .tySwitch{width:24px}}
+
+
+/* Reference workspace: one primary view, contextual controls and a shared notebook. */
+.refStudio .rfGrid{grid-template-columns:minmax(0,1fr) clamp(340px,30vw,400px)}
+.refStudio .rfAside{background:#1c201f}
+.refStudio .rfAside .rfStudy{background:#1e2220}
+.refStudio .rfStudyTabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);padding:var(--space-4);border-radius:9px;background:#131614}
+.refStudio .rfStudyTabs button{font-size:12px;line-height:16px;min-height:32px;color:#bac5bf}
+.refStudio .rfStudyTabs button.active{background:#304337;box-shadow:none;color:#c3deca}
+.refStudio .rfTools{position:relative;padding:var(--space-8) var(--space-12);background:#191d1b;gap:var(--space-8);z-index:3}
+.twModes,.twBands,.twPicker,.twHeading,.twHueRow,.twSend,#lkPast,#twReadout,#twReadout>div,.twValue,.twSave>div,.twLevels summary,#twRamp summary{display:flex;align-items:center;gap:var(--space-8);min-width:0}
+.twModes,.twBands{padding:var(--space-4);background:#101212;border-radius:8px;gap:var(--space-4)}
+.twModes button,.twModes summary,.twBands button,#twMiniProbe,#twMark,.twHueRow button,#lkPast button,#lkExport,.twBoardShot button,.twSend button,#twTrial button,#twReadout button,.twSave button{display:inline-flex;gap:var(--space-4);align-items:center;justify-content:center;padding:var(--space-4) var(--space-8);font-size:12px;line-height:16px;border-radius:6px;background:transparent;color:#bec9c2;white-space:nowrap;cursor:pointer}
+.twModes button:hover,.twModes summary:hover,.twBands button:hover,#twMiniProbe:hover,#twMark:hover,.twHueRow button:hover,#lkPast button:hover,#lkExport:hover,.twBoardShot button:hover,.twSend button:hover,#twTrial button:hover,#twReadout button:hover,.twSave button:hover{background:#ffffff10;color:#e1efe5}
+.twModes button.active,.twModes summary.active,.twBands button.active,#twMiniProbe.active,.twHueRow button.active,.rfPair #twProbe.active{background:#34483b;color:#c0e1c8}
+.twColor{width:8px;height:8px;border-radius:50%;background:#b98986}
+.twBands button{flex:1}
+.twModes details{position:relative}
+.refStudio summary{cursor:pointer;list-style:none}
+.refStudio summary::-webkit-details-marker{display:none}
+.twModes details>div{position:absolute;top:calc(100% + 8px);right:0;z-index:9;width:204px;border:1px solid #48524a;padding:var(--space-4);background:#232825;border-radius:9px;box-shadow:0 8px 28px #0006}
+.twModes details button{display:flex;width:100%;justify-content:space-between;padding:var(--space-8) var(--space-12)}
+.twModes details small{font-size:12px;line-height:16px;color:#a1b1a7}
+.twModes details[open] summary svg{transform:rotate(180deg)}
+.twHeading{justify-content:space-between;margin:var(--space-12) 0;font-size:16px;line-height:24px}
+.twHeading span,.twHelp,#twLevelsText,.twLevels summary,#twRamp summary,#twHue label{font-size:12px;line-height:16px;color:#a9b7ae}
+.twHelp,.refStudio #lkText,.refStudio #rfSceneHint{display:block!important;font-size:12px;color:#aebeb4;line-height:20px;margin:var(--space-8) 0 var(--space-4)}
+.twHelp[hidden]{display:none!important}
+.refStudio #lkInspector{background:none;box-shadow:none;padding:0;margin:var(--space-8) 0 var(--space-12)}
+#lkInspector #lkHeader{display:none}
+#lkInspector #lkMini{margin:0}
+#twThree{margin:var(--space-12) 0}
+#twThree .rfAreaTitle button{color:#afc9b6}
+#twThree .rfAreaTitle b{font-size:12px;line-height:16px;color:#cdd6d0}
+#twThree .rfAreaNumbers{font-size:12px;line-height:16px}
+#twHue input[type=color]{border:0;width:32px;height:28px;background:none;padding:0}
+#twHue label{display:grid;align-items:center;grid-template-columns:72px 1fr 44px;gap:var(--space-4);margin:var(--space-12) 0}
+#twHue input[type=range]{width:100%;min-width:0}
+#twHue output{text-align:right}
+#twAutoHue{margin-left:auto}
+#twMiniProbe,#twMark,.twSend button,.twBoardShot button,.twHueRow button,#lkExport,#twTrial button,#lkPast button,.twSave button{background:#2b312e}
+#twMiniProbe,#twMark{margin-top:var(--space-12);min-width:calc(50% - 4px)}
+#twMiniProbe{margin-right:var(--space-4)}
+#twScope{font-variant-numeric:tabular-nums}
+.twLevels{background:#191d1b;flex:none;position:relative;container-type:inline-size}
+.twLevels summary,#twRamp summary{padding:var(--space-12) var(--space-16);font-size:12px;line-height:16px;gap:var(--space-8);color:#ced7d1}
+.twLevels summary{min-height:44px;white-space:nowrap;font-weight:600}
+.twLevels[open] summary{margin-right:212px}
+.twLevels summary svg:first-child{color:var(--accent)}
+#twLevelsText{font-weight:400;font-variant-numeric:tabular-nums}
+#twRamp summary svg{margin-left:auto}
+.twLevels[open] summary svg:last-of-type,#twRamp[open] summary svg{transform:rotate(180deg)}
+.refStudio .twLevels .rfLevels{padding-top:0;background:transparent}
+.refStudio .twLevels .rfHist{margin-top:var(--space-4)}
+.twLevelActions{position:absolute;top:0;right:16px;height:44px}
+.twLevelActions button{font-size:12px;line-height:16px}
+@container(max-width:520px){.twLevels[open] #twLevelsText{display:none}}
+@container(max-width:380px){
+ .twLevels summary{padding-inline:var(--space-12);gap:var(--space-4)}
+ .twLevels[open] summary{margin-right:180px}
+ .twLevels[open] .twHistTitle{display:none}
+ .twLevelActions{right:8px;gap:0}
+ .twLevelActions button{padding-inline:var(--space-4)}
+}
+.twEffects{margin-bottom:var(--space-12)}
+.twEffects button{font-size:12px;line-height:16px}
+#twRamp{border-top:1px solid #ffffff10;margin-top:var(--space-12)}
+#twRamp summary{padding:var(--space-12) 0}
+#twRamp .rfLine h3{font-size:12px;line-height:16px}
+#twRamp .rfLine h3 small{display:none}
+#twRamp .rfPair button{font-size:12px;line-height:16px;padding:var(--space-4)}
+#twRamp .rfLine{flex-wrap:wrap}
+.refStudio #rfPal button{font-size:12px;line-height:16px}
+.refStudio #twPal,.refStudio #rfMatch{color:#b3d2bd}
+.rfPhotoBar .twPicker{gap:var(--space-4)}
+.refStudio .rfPhotoBar{padding:var(--space-8) var(--space-12);flex-wrap:wrap;background:#191d1b}
+.twPicker select{font:inherit;font-size:12px;line-height:16px;border:1px solid #434e46;padding:var(--space-4);border-radius:6px;background:#212822;color:#c7dacc}
+#twAddColor{padding:var(--space-4);color:#b3d2bd}
+#twReadout{justify-content:space-between;padding:var(--space-8) var(--space-12);background:#232b26;flex:none;flex-wrap:wrap;border-bottom:1px solid #ffffff12;font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
+#twReadout small{font-size:12px;line-height:16px;color:#b1c1b7;display:block}
+#twReadout button{font-size:12px;line-height:16px;padding:var(--space-4)}
+#twReadout>div button{background:#36453b}
+.twValue i{width:28px;height:28px;border-radius:5px;box-shadow:0 0 0 1px #ffffff1c inset}
+.twValue span{text-align:left;font:12px/16px Consolas,monospace}
+#lkNotebook{padding:var(--space-12) 0;background:none;box-shadow:none}
+#lkNotebook textarea{font-size:16px;border-color:#39453e;padding:var(--space-12);margin:var(--space-12) 0;line-height:24px;background:#171b19}
+.twQuickNote textarea{display:block}
+.twQuickNote small{display:block;font-size:12px;text-align:left;line-height:20px;color:#a9b7ae;padding:var(--space-8);border-top:1px solid #ffffff14}
+#lkPast{flex-wrap:wrap;margin-top:var(--space-16)}
+#lkPast small{width:100%}
+.twBoardShot{padding:var(--space-12) var(--space-20);border-bottom:1px solid #ffffff0d}
+.twBoardShot button{width:100%}
+.twSend{margin:var(--space-12) 0 var(--space-8)}
+.twSend button{flex:1;font-size:12px;line-height:16px}
+.twSend button:first-child,#twTrial button{color:#c1dfca;background:#34483b}
+.twSave button{display:flex;justify-content:flex-start;padding:var(--space-12) var(--space-16);width:100%;margin-top:var(--space-8);gap:var(--space-12)}
+.twSave i{flex:1;height:44px;border-radius:6px}
+.twSave>div{margin-bottom:var(--space-20)}
+#twTrial{display:flex;background:#151b17;gap:var(--space-12);margin-bottom:var(--space-12);padding:var(--space-12);border-radius:9px;font-size:12px;line-height:16px;align-items:center}
+#twTrial canvas{width:36%;border-radius:6px}
+#twTrial small{display:block;color:#b5c4ba;margin:var(--space-4) 0;font-size:12px;line-height:16px}
+#twTrial button{padding:var(--space-4) var(--space-8);font-size:12px;line-height:16px}
+.refStudio .rfRigBottom button{font-size:12px;line-height:16px;padding:var(--space-4)}
+.refStudio .rfDesk .rfTools .rfPair button{font-size:12px;line-height:16px;gap:var(--space-4);padding-inline:var(--space-4)}
+.refStudio #rfPreviewExit:not([hidden]){display:inline-flex;gap:var(--space-8);align-items:center}
+.refStudio .rfAside .rfDetails h3{font-size:12px;line-height:16px}
+@media(min-width:921px) and (max-height:730px){.twLevels[open] .rfLevels{max-height:24dvh;overflow:auto}}
+@media(max-width:1190px){
+ .twModes button,.twModes summary{font-size:12px;line-height:16px;padding:var(--space-4) var(--space-8)}
+ .refStudio .rfTools .rfPair button svg{display:none}
+}
+@media(max-width:920px){
+ .refStudio .rfStudyTabs{border-radius:0}
+ .refStudio .rfDesk #lkNotebook{padding:var(--space-16)}
+ .refStudio .rfDesk #rfDesign{background:#1c201f;padding:var(--space-8) var(--space-16) var(--space-16)}
+ .refStudio .rfDesk #rfDesign .twHeading{margin:var(--space-4) 0 var(--space-8)}
+ .twModes{flex:auto;justify-content:space-around}
+ .refStudio .rfDesk .rfTools{padding:var(--space-8)}
+}
+@media(max-width:600px){
+ .refStudio .rfDesk .rfTools .twModes{width:100%;gap:0}
+ .twModes>button,.twModes summary{font-size:12px;line-height:16px;gap:var(--space-4);padding:var(--space-4)}
+ .twModes .twColor{display:none}
+ .refStudio .rfDesk .rfTools .rfPair{justify-content:space-evenly}
+ .refStudio .rfPhotoBar{justify-content:center;gap:var(--space-4)}
+ .refStudio .twPicker{font-size:12px;line-height:16px}
+ #twReadout{justify-content:center}
+ .twDelta{font-size:12px;line-height:16px}
+ #twReadout .twValue{padding:var(--space-4)}
+ .twValue i{width:20px}
+ .twValue span{font-size:12px;line-height:16px}
+ .twModes summary svg{display:inline}
+}
+@media(max-width:368px){
+ .twModes>button,.twModes summary{font-size:12px;line-height:16px;padding:var(--space-4)}
+ .refStudio .rfDesk .rfTools{padding-inline:var(--space-4)}
+ .refStudio .rfColors h3 svg{display:none}
+ .twBands button{font-size:12px;line-height:16px;padding-inline:var(--space-4)}
+}
+
+.twBoardShot{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-8)}
+.twBoardShot #twMark{margin:0}
+.twBoardShot:has(#twInk:not([hidden])){grid-template-columns:1fr auto 1fr;gap:var(--space-4)}
+.twBoardShot:has(#twInk:not([hidden])) button{font-size:12px;line-height:16px;padding-inline:var(--space-4)}
+.twBoardShot #twCapture{color:#c2dfcc;background:#34463a}
+.refStudio #twReadout{min-height:64px}
+.refStudio #twReadout small{line-height:24px}
+.refStudio .rfTools:has(+.rfFrame) .twModes{flex-shrink:0}
+#twThree .rfAreaTitle{margin-top:var(--space-8)}
+#twThree .rfAreaTitle small{color:#99aa9f}
+#twThree .rfAreaTitle button{padding:var(--space-4)}
+#twThree{margin-bottom:0}
+#twThree .rfAreaBar{height:8px}
+@media(max-width:1090px){.refStudio #twReadout{min-height:108px}}
+@media(max-width:600px){.refStudio #twReadout{min-height:112px}}
+.twGuide{max-width:620px}
+.twGuide h3{margin:var(--space-20) 0 var(--space-4);color:#b9d6c2;font-size:16px;line-height:24px}
+.twGuide h3:first-child{margin-top:0}
+.twGuide p{font-size:16px;line-height:24px;color:#cad1cd;margin:0 0 var(--space-8)}
+
+/* Matched corners, measured from the outer edges after layout.
+   d includes the stroke. R-d up to .5R, then .5R through 1.25R;
+   interpolate to the standalone radius by 2R. Only touch the facing
+   corners. The smallest affected side is 20px, above twice its radius. */
+
+/* R 6, d 4. In the hex field, 1px of the 4px is the inset stroke. */
+.toggle>button:first-child,
+.tyFloat .tfSource>button:first-child,
+.tyFloat .tfHex>input[type=color],
+.tyFloat .tfStep>button:first-child{
+ border-top-left-radius:3px;border-bottom-left-radius:3px
+}
+.toggle.modes>button:last-child,.libraryHead .toggle>button:last-child,
+.tyFloat .tfSource>button:last-child,
+.tyFloat .tfHex>button:last-child,
+.tyFloat .tfStep>button:last-child{
+ border-top-right-radius:3px;border-bottom-right-radius:3px
+}
+/* R 10, d 4 (1 + 3) on the gallery switch, d 5 (1 + 4) in the viewer. */
+.axPage.axUnified .axPicks>button[data-ax=pick]:first-child{border-top-left-radius:6px;border-bottom-left-radius:6px}
+.axPage.axUnified .axPicks>button[data-ax=pick]:last-child{border-top-right-radius:6px;border-bottom-right-radius:6px}
+.tyViewer .tyOps>.tyHistory>button:first-child,
+.tyViewer .tyDock>button:first-child{border-top-left-radius:5px;border-bottom-left-radius:5px}
+.tyViewer .tyOps>button:last-child{border-top-right-radius:5px;border-bottom-right-radius:5px}
+@media(min-width:761px){
+ .tyViewer .tyDock>button:last-child{border-top-right-radius:5px;border-bottom-right-radius:5px}
+}
+@media(max-width:760px){
+ .tyViewer .tyDock>[data-op=fit]+button:not([data-op=more]){border-top-left-radius:5px;border-bottom-left-radius:5px}
+}
+/* The two image modes have different standalone thumbnail radii. */
+.axUnified #axGrid:not([data-style="2"]) .axThumb .axQty{border-bottom-right-radius:3.1111px}
+@media(max-width:760px){.grid .frame .spec{border-top-left-radius:3.2222px}}
+.axUnified .axViewControls .tyModes>button:first-child{border-top-left-radius:4.5px!important;border-top-right-radius:4.5px!important}
+.tyPick section button>img:first-child{border-top-left-radius:2.5px;border-top-right-radius:2.5px}
+.tyFloat .tfColors [data-lamp]>[role=switch]{border-top-right-radius:7px;border-bottom-right-radius:7px}
+
+/* R 14. The icon tile has B 11. At d 24, t = (24 - 17.5) / 10.5. */
+.toolcard .openTool>.glyph{border-top-left-radius:9.4762px}
+.toolcard>.fav{border-top-right-radius:7px}
+@media(max-width:960px){.toolcard .openTool>.glyph{border-top-left-radius:7px}}
+
+/* Menus and study tabs. The mobile tabs are flush and square. */
+@media(min-width:921px){
+ .refStudio .rfStudyTabs>button:first-child{border-top-left-radius:5px;border-bottom-left-radius:5px}
+ .refStudio .rfStudyTabs>button:last-child{border-top-right-radius:5px;border-bottom-right-radius:5px}
+ .refStudio .twModes>button:first-child{border-top-left-radius:4px;border-bottom-left-radius:4px}
+ .refStudio .twModes>details:last-child>summary{border-top-right-radius:4px;border-bottom-right-radius:4px}
+}
+.twModes details>div>button:first-child{border-top-left-radius:4.5px;border-top-right-radius:4.5px}
+.twModes details>div>button:last-child{border-bottom-left-radius:4.5px;border-bottom-right-radius:4.5px}
+.refStudio :is(#rfAmbientChip,#rfShadowChip)>i{border-top-left-radius:4.5px;border-bottom-left-radius:4.5px}
+.refStudio .rfSphere>span{border-top-left-radius:5px}
+
+/* R 18. Outer spacing includes the dialog's 1px border. */
+#panel.tyImport:has(#progress:empty) #submitImport{border-bottom-left-radius:8.6667px}
+#panel.searchBox #hits>.queryOverview:last-child{border-bottom-left-radius:9px;border-bottom-right-radius:9px}
+@media(min-width:961px){#panel.searchBox .searchbar kbd{border-top-right-radius:8.5556px}}
+@media(max-width:960px){#panel.tyImport:has(#progress:empty) #submitImport{border-bottom-left-radius:9px}}
+
+@media(max-width:850px){#viewer.toolview .pbody>.actions.bottom:not(:has(a[download]))>.btn.primary:first-child{border-bottom-left-radius:9px}}
+/* A reference is a workspace under the live site navigation, not a timed overlay. */
+#refExit{display:none}
+body:has(>#viewer[open]:is(.tyViewer,.refStudio)){
+ --ref-h:calc(100dvh - var(--header-height) - var(--nav-height));
+}
+body:has(>#viewer[open]:is(.tyViewer,.refStudio))>header{
+ position:sticky;top:0;z-index:100;background:#171819!important
+}
+body:has(>#viewer[open]:is(.tyViewer,.refStudio)) .bar :is(.import,#prefs,.tyMainHist){display:none}
+body:has(>#viewer[open]:is(.tyViewer,.refStudio)) .bar .tfLaunch{display:flex}
+body:has(>#viewer[open]:is(.tyViewer,.refStudio)) #refExit{
+ display:inline-flex;width:auto;height:40px;min-height:0;padding:0 16px 0 12px;gap:4px;
+ font-size:14px;font-weight:600;line-height:20px;border-radius:8px;flex:none;white-space:nowrap;
+}
+#viewer[open]:is(.tyViewer,.refStudio){
+ position:fixed;inset:var(--header-height) 0 var(--nav-height);z-index:30;
+ height:var(--ref-h);width:100%;max-width:none;max-height:none;margin:0;
+ border:none;border-radius:0;box-shadow:none;animation:none;overscroll-behavior:contain;
+}
+#viewer:is(.tyViewer,.refStudio)>:is(.tfRack,.tyFloat){max-height:calc(var(--ref-h) - 16px)}
+#viewer:is(.tyViewer,.refStudio) .tfRack .tyFloat{max-height:calc(var(--ref-h) - 40px)}
+#viewer:is(.tyViewer,.refStudio) :is(.tyOps,.refOps)>.tySwitch{display:none}
+#viewer.tyViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+#viewer.tyViewer .tyTop{
+ grid-area:1/1;position:relative;padding:6px var(--page-edge);gap:12px;flex-wrap:nowrap;
+ background:#191b1c;box-shadow:inset 0 -1px #ffffff0d;align-items:center
+}
+#viewer.tyViewer .tyOps{border:none;box-shadow:none;background:none;padding:0;flex:none}
+#viewer.tyViewer .tyName{min-width:0;width:auto;max-width:none;text-shadow:none;gap:6px}
+#viewer.tyViewer .tyName>span{font-size:14px;line-height:20px}
+#viewer.tyViewer .tyName small{margin-inline-start:4px}
+#viewer.tyViewer .tyField{grid-area:2/1;position:relative;min-width:0}
+#viewer.tyViewer .tyField canvas{position:absolute;inset:0}
+#viewer.tyViewer .tyFoot{grid-area:3/1;position:relative;bottom:0;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:#191b1c}
+#viewer.tyViewer .tySub{position:absolute;bottom:calc(100% + 8px);max-height:calc(var(--ref-h) - 128px);overflow:auto}
+#viewer.tyViewer.idle :is(.tyTop,.tyFoot,.tySides){display:none}
+#viewer.refStudio .refHead{padding-inline:var(--page-edge)}
+body:has(>#viewer[open]) #tyUp{display:none}
+@media(max-width:1040px){
+ body:has(>#viewer[open]:is(.tyViewer,.refStudio)) .bar .top-actions{gap:4px}
+ body:has(>#viewer[open]:is(.tyViewer,.refStudio)) #refExit{height:36px;padding-inline:8px;font-size:13px;gap:2px}
+}
+@media(max-width:760px){
+ body:has(>#viewer[open]:is(.tyViewer,.refStudio)) #refExit{min-width:0;height:34px;padding-inline:8px;font-size:12px}
+ #viewer.tyViewer .tyTop{padding:4px 8px;gap:4px}
+ #viewer.tyViewer .tyName>span{font-size:12px}
+ #viewer.tyViewer .tyFoot{padding-block:4px}
+ #viewer.refStudio .refHead{padding-inline:8px}
+ #viewer.tyViewer .tyOps button{min-width:28px;width:32px}
+ #viewer.tyViewer .tySides{top:49%;bottom:auto}
+}
+@media(max-width:560px){
+ #viewer.tyViewer .tyName small{display:none}
+ #viewer.tyViewer .tyOps .tyHistory:not(:has(button:enabled)){display:none}
+ #viewer.tyViewer .tyOps button{min-width:28px;width:28px}
+}
+@media(max-width:400px){
+ body:has(>#viewer[open]:is(.tyViewer,.refStudio)) .bar .top-actions #compareDesk{display:none}
+ #viewer.tyViewer .tyOps .tyHistory{display:none}
+}
+@media(max-width:359px){
+ body:has(>#viewer[open]:is(.tyViewer,.refStudio)) #refExit{padding-inline:6px}
+ body:has(>#viewer[open]:is(.tyViewer,.refStudio)) #refExit svg{width:16px}
+}
