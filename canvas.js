@@ -279,7 +279,7 @@ const Boards=(()=>{
    <button data-btool="removeBoard" title="删除参考板" aria-label="删除参考板" ${list.includes(b)?'':'disabled'}>${ic('Trash2',15)}</button><span class="tySep"></span>
    <button data-btool="library" title="从图库选择" aria-label="从图库选择">${ic('Images',16)}图库</button><button data-btool="upload" title="本机图片" aria-label="本机图片">${ic('FolderOpen',16)}本机图片</button>
    <input hidden id="boardInput" type="file" multiple accept="image/png,image/jpeg,image/webp,image/avif">
-   <div class="tyEnd">${FloatTY.switches(false)}<span class="tySep"></span>${HistoryTY.buttons()}<button data-btool="export">${ic('Download',16)}导出</button></div></div>
+   <div class="tyEnd">${FloatTY.switches(false)}<button type="button" data-float="desktop" aria-label="桌面置顶" title="桌面置顶" aria-pressed="false">${ic('Monitor',16)}<span>桌面置顶</span></button><span class="tySep"></span>${HistoryTY.buttons()}<button data-btool="export">${ic('Download',16)}导出</button></div></div>
    <div class="tyPlane"><canvas aria-label="自由参考板"></canvas>
     <div class="tyBlank"><button type="button" class="tyPeek" aria-label="逗逗小猫" title="逗逗小猫">${boardPeek()}</button><h2>拖入图片</h2>
       <button data-btool="library" title="从图库选择" aria-label="从图库选择">从图库选择 ${ic('ChevronRight',15)}</button></div>

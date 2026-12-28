@@ -6,6 +6,15 @@
  const mix=(a,b,u)=>a+(b-a)*u
  const blend=(a,b,u)=>a.map((v,i)=>mix(v,b[i],u))
  const tone=(a,b,t)=>'rgb('+blend(a,b,t).map(Math.round).join(',')+')'
+ // Start before the gallery scripts and resolve the same theme as the workbench.
+ if(document.currentScript?.hasAttribute('data-ty-intro')&&!document.documentElement.dataset.theme){
+  const opt=new URLSearchParams(location.search),root=document.documentElement
+  let theme=opt.get('theme')
+  if(theme!=='dark'&&theme!=='paper')try{theme=localStorage.getItem('aty_studio_2.theme')}catch{}
+  root.dataset.theme=theme==='paper'?'paper':'dark'
+  if(['bud','ivory'].includes(opt.get('paper')))root.dataset.paper=opt.get('paper')
+  root.dataset.style=['film','blue'].includes(opt.get('style'))?opt.get('style'):'sage'
+ }
  // Share the live workbench palette with its header and navigation.
  const ui=getComputedStyle(all.documentElement)
  function swatch(name,fallback){
@@ -1578,6 +1587,7 @@
    if(staged)restore()
    fitPaper()
    cv.width=pagePaper.width;cv.height=pagePaper.height
+   if(stop&&!ended)frame(cv,elapsed)
   }
   resize()
   const block=ev=>ev.preventDefault()
@@ -1690,6 +1700,17 @@
   }
   stop=finish
   let elapsed=0,lastTick=startAt
+  // Hold the fully drawn cat before the throw if the UI is still arriving.
+  // Keep the original timeline on a warm load. A failed image never blocks entry.
+  let holding=false,releasing=false,uiAt=0
+  const holdAt=1.77
+  function ready(now){
+   if(preview)return true
+   const main=all.getElementById('app')
+   if(!main?.firstElementChild)return all.readyState!=='loading'
+   if(!uiAt)uiAt=now
+   return !main.querySelector('.fxLight[aria-busy="true"]')||now-uiAt>=1500
+  }
   const run=now=>{
    if(ended)return
    // Absorb startup stalls gradually. Do not turn every dropped frame
@@ -1698,6 +1719,23 @@
    const debt=Math.max(0,(lastTick-startAt)*.001-elapsed)
    elapsed+=Math.min(.067,dt+Math.min(debt,.135*dt))
    lastTick=now
+   if(!releasing&&elapsed>=holdAt){
+    if(!ready(now)){
+     if(!holding){
+      holding=true;elapsed=holdAt
+      try{drawing(holdAt)}catch{finish();return}
+      clearTimeout(end);end=setTimeout(finish,15000)
+     }
+     elapsed=holdAt;startAt=now-holdAt*1000
+     tick=requestAnimationFrame(run);return
+    }
+    releasing=true
+    if(holding){
+     elapsed=holdAt;startAt=now-holdAt*1000
+     clearTimeout(end);end=setTimeout(finish,(finishAt-holdAt)*1000+480)
+     restore()
+    }
+   }
    if(now-startAt>=(passAt+.12)*1000&&elapsed<passAt)elapsed=passAt
    if(elapsed>=finishAt){finish();return}
    try{drawing(elapsed);tick=requestAnimationFrame(run)}catch{finish()}
@@ -1721,7 +1759,9 @@
    try{history.replaceState(history.state,'',url)}catch{}
   }
   const nav=performance.getEntriesByType('navigation')[0]?.type
-  if(nav==='reload'||nav==='back_forward')seen()
+  const [route,query]=location.hash.slice(1).split('?'),args=new URLSearchParams(query)
+  const direct=(route==='atlas'&&(args.get('help')==='1'||args.has('study')))||(route==='hdri'&&args.has('light'))
+  if(direct||nav==='reload'||nav==='back_forward')seen()
   else play(demo,!demo&&!preview)
  }
 })()

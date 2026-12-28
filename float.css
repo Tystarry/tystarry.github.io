@@ -630,3 +630,12 @@ body:has(>#viewer[open]) #tyUp{display:none}
  body:has(>#viewer[open]:is(.tyViewer,.refStudio)) #refExit{padding-inline:6px}
  body:has(>#viewer[open]:is(.tyViewer,.refStudio)) #refExit svg{width:16px}
 }
+
+/* Match the full board and the viewer's compact controls. */
+.tyDeskBar [data-float=desktop]{white-space:nowrap;flex:none}
+.tyDeskBar [data-float=desktop][aria-pressed=true]{background:#344338;color:#d2e6c9;border-color:currentColor}
+.tyFloat.tf-board .tfGrip{gap:4px;padding-inline:12px 8px}
+@media (max-width:960px) and (min-width:761px),(max-width:459px){
+ .tyDeskBar [data-float=desktop] span{display:none}
+ .tyDeskBar [data-float=desktop]{gap:0}
+}

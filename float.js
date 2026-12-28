@@ -147,7 +147,7 @@ const FloatTY=(()=>{
  }
  function boardPanel(){
   const el=makePanel('board','悬浮参考板',
-   act('edit','ArrowUpRight','打开完整参考板')+``,
+   act('edit','ArrowUpRight','打开完整参考板')+`<button type="button" data-float="desktop" aria-label="桌面置顶" title="桌面置顶" aria-pressed="false">${ic('Monitor',16)}</button>`,
    `<div class="tfSheet"><canvas aria-label="参考板缩略图"></canvas><div class="tfEmpty">${TY.cat()}<span>拖入图库图片</span></div></div>
    <div class="tfFoot"><span class="tfCount"></span>${act('out','ZoomOut','缩小')}<button data-fcmd="fit" title="显示全部">100%</button>${act('in','ZoomIn','放大')}<div class="tfSize" title="拖动调整大小"></div></div>`);
   const sheet=$('.tfSheet',el),canvas=$('canvas',el),ctx=canvas.getContext('2d'),title=$('.tfGrip strong span',el),fit=$('[data-fcmd=fit]',el);
@@ -179,9 +179,196 @@ const FloatTY=(()=>{
    if(k==='fit')reset();if(k==='in')magnify(1.3);if(k==='out')magnify(1/1.3);
    if(k==='edit'){show('board',false);Trail.go('#desk')}
   });
-  function status(){}
+  // Keep pixels in this visitor's browser. No native helper or remote board service.
+  let screenBoard=null,opening=false;
+  const hasDocumentPip=()=>window.top===window && typeof window.documentPictureInPicture?.requestWindow==='function';
+  const hasVideoPip=()=>!!(HTMLCanvasElement.prototype.captureStream &&
+    ((document.pictureInPictureEnabled&&HTMLVideoElement.prototype.requestPictureInPicture)||HTMLVideoElement.prototype.webkitSetPresentationMode));
+  function status(){
+   const current=screenBoard,live=!!current;
+   const label=live?(current.kind==='popup'?'关闭独立窗口':'取消置顶'):'桌面置顶';
+   for(const b of $$('button[data-float=desktop]')){
+    b.disabled=opening;
+    b.classList.toggle('tfLive',live);
+    b.setAttribute('aria-pressed',String(live));
+    b.setAttribute('aria-label',label);
+    b.title=opening?'正在打开参考板…':live?label:'桌面置顶';
+    const caption=b.querySelector('span');
+    if(caption&&caption.textContent!==label)caption.textContent=label
+   }
+  }
+  function detach(ref,close=false){
+   if(!ref)return;
+   if(screenBoard===ref)screenBoard=null;
+   ref.cleanup?.();
+   if(close&&ref.win&&!ref.win.closed)ref.win.close();
+   status()
+  }
+  function paintPinned(frame){
+   if(!screenBoard)return;
+   if(screenBoard.win?.closed){detach(screenBoard);return}
+   screenBoard.paint(frame)
+  }
+  function installViewer(win,kind){
+   const doc=win.document,style=doc.createElement('style');
+   doc.documentElement.lang='zh-CN';doc.title='TY · 桌面参考板';
+   style.textContent=`
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;overflow:hidden}
+    body{--paper:#1e201f;--ink:#ebece6;--accent:#c6cca5;--hover:#343a34;--rule:#ffffff15;
+      color:var(--ink);background:var(--paper);font:14px/1.35 system-ui,"Microsoft YaHei UI",sans-serif;
+      display:flex;flex-direction:column;user-select:none}
+    body.paper{--ink:#35382f;--paper:#e7ddd0;--accent:#54614d;--hover:#d4ccbd;--rule:#342a1c20}
+    section{position:relative;flex:1;min-height:0;overflow:hidden;background:#191a1b;touch-action:none}
+    canvas{display:block;width:100%;height:100%}
+    canvas[data-pan]{cursor:grab}canvas[data-pan]:active{cursor:grabbing}
+    header{display:flex;flex:none;align-items:center;gap:4px;padding:4px 8px;height:40px;border-top:1px solid var(--rule)}
+    header>svg{height:18px;width:18px;flex:none;margin-inline:4px;color:var(--accent)}
+    strong{font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1;min-width:0}
+    button{display:grid;place-items:center;color:var(--ink);height:32px;min-width:32px;flex:none;padding:0;background:transparent;border:none;border-radius:6px;cursor:pointer}
+    button:hover{color:var(--accent);background:var(--hover)}
+    :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+    [data-cmd=fit]{min-width:52px;font-variant-numeric:tabular-nums;font-size:14px;color:var(--accent)}
+    aside{display:grid;position:absolute;inset:0;place-content:center;justify-items:center;gap:12px;text-align:center;color:var(--accent);background:var(--paper);pointer-events:none}
+    aside svg{width:60px;height:44px} [hidden]{display:none!important}
+    p{margin:0;padding:8px 12px;color:var(--ink);border-top:1px solid var(--rule);font-size:14px}
+    @media(max-width:290px){header{gap:0;padding-inline:4px}header>svg{display:none}}
+    @media(max-height:170px){header{height:32px;padding-block:0}aside{gap:4px}aside svg{display:none}}
+   `;
+   doc.head.append(style);
+   const button=(cmd,label,content)=>'<button type="button" data-cmd="'+cmd+'" title="'+label+'" aria-label="'+label+'">'+content+'</button>';
+   doc.body.innerHTML='<section><canvas aria-label="参考板画面" tabindex="0"></canvas><aside>'+TY.cat()+'<span>正在打开参考板…</span></aside></section>'+
+    '<header>'+ic(kind==='popup'?'PanelTop':'Pin',16)+'<strong></strong>'+
+    button('out','缩小',ic('ZoomOut',16))+button('fit','显示全部','100%')+button('in','放大',ic('ZoomIn',16))+'</header>';
+   if(kind==='popup'){
+    const tip=doc.createElement('p');
+    tip.textContent='此浏览器仅打开独立窗口。使用新版 Chrome 或 Edge 可直接置顶。';
+    if(/Windows/i.test(navigator.userAgent))tip.textContent+=' 已安装 PowerToys 时，可按 Win + Ctrl + T 置顶此窗口。';
+    doc.body.append(tip)
+   }
+   const cv=doc.querySelector('canvas'),g=cv.getContext('2d'),empty=doc.querySelector('aside');
+   const name=doc.querySelector('strong'),fit=doc.querySelector('[data-cmd=fit]');
+   let frame=null,z=1,x=0,y=0,drag=null;
+   function render(){
+    const w=cv.clientWidth,h=cv.clientHeight;
+    if(!w||!h||win.closed)return;
+    const scale=Math.min(win.devicePixelRatio||1,2,4096/Math.max(w,h));
+    const pw=Math.max(1,Math.round(w*scale)),ph=Math.max(1,Math.round(h*scale));
+    if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
+    g.setTransform(pw/w,0,0,ph/h,0,0);g.fillStyle=TY.colors[frame?.bg]||'#151617';g.fillRect(0,0,w,h);
+    fit.textContent=Math.round(z*100)+'%';cv.toggleAttribute('data-pan',z>1);
+    if(!frame?.count)return;
+    const image=frame.image,k=Math.min(w/image.width,h/image.height)*z,mw=image.width*k,mh=image.height*k;
+    const edgeX=Math.max(0,(mw-w)/2),edgeY=Math.max(0,(mh-h)/2);
+    x=bound(x,-edgeX,edgeX);y=bound(y,-edgeY,edgeY);
+    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+    g.drawImage(image,(w-mw)/2+x,(h-mh)/2+y,mw,mh)
+   }
+   function fitAll(){z=1;x=0;y=0;render()}
+   function scaleBy(amount,u=0,v=0){
+    if(!frame?.count)return;
+    const next=bound(z*amount,1,16);
+    x=u+(x-u)*next/z;y=v+(y-v)*next/z;z=next;render()
+   }
+   function paint(next){
+    const reset=frame?.id!==next.id||frame?.count!==next.count;
+    frame=next;name.textContent=next.name;name.title=next.name;doc.title='TY · '+next.name;
+    empty.hidden=!!next.count;
+    empty.querySelector('span:last-child').textContent='在工作台添加参考图';
+    for(const b of doc.querySelectorAll('button'))b.disabled=!next.count;
+    reset?fitAll():render()
+   }
+   function theme(){doc.body.classList.toggle('paper',document.documentElement.dataset.theme==='paper')}
+   theme();const themeChange=new MutationObserver(theme);
+   themeChange.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+   const size=new win.ResizeObserver(render);size.observe(cv);
+   cv.addEventListener('wheel',ev=>{
+    ev.preventDefault();const r=cv.getBoundingClientRect();
+    scaleBy(Math.exp(-ev.deltaY*(ev.deltaMode?16:1)*.0018),ev.clientX-r.left-r.width/2,ev.clientY-r.top-r.height/2)
+   },{passive:false});
+   cv.onpointerdown=ev=>{
+    if(ev.button!==0||z<=1)return;
+    drag={id:ev.pointerId,x:ev.clientX-x,y:ev.clientY-y};cv.setPointerCapture(ev.pointerId)
+   };
+   cv.onpointermove=ev=>{if(ev.pointerId!==drag?.id)return;x=ev.clientX-drag.x;y=ev.clientY-drag.y;render()};
+   cv.onlostpointercapture=()=>{drag=null};cv.ondblclick=fitAll;
+   doc.querySelector('[data-cmd=in]').onclick=()=>scaleBy(1.3);
+   doc.querySelector('[data-cmd=out]').onclick=()=>scaleBy(1/1.3);fit.onclick=fitAll;
+   win.addEventListener('keydown',ev=>{
+    if(ev.altKey||ev.metaKey||ev.ctrlKey)return;
+    if(['+','=','-','0','Escape'].includes(ev.key)){
+     ev.preventDefault();
+     if(ev.key==='Escape')win.close();else if(ev.key==='0')fitAll();else scaleBy(ev.key==='-'?1/1.3:1.3)
+    }
+   });
+   const ref={kind,win,paint,cleanup(){size.disconnect();themeChange.disconnect()}};
+   win.addEventListener('pagehide',()=>detach(ref),{once:true});
+   return ref
+  }
+  // When only video PiP is available, draw a local, silent stream from the same board.
+  async function openVideo(){
+   const source=document.createElement('canvas'),ctx=source.getContext('2d');
+   source.width=1600;source.height=1000;
+   const video=document.createElement('video');
+   video.muted=true;video.autoplay=true;video.playsInline=true;video.disableRemotePlayback=true;
+   video.setAttribute('aria-hidden','true');video.style.cssText='position:fixed;left:-10px;top:0;width:1px;height:1px;pointer-events:none';
+   const stream=source.captureStream(8);video.srcObject=stream;document.body.append(video);
+   let cleaned=false;
+   function paint(frame){
+    const w=source.width,h=source.height;ctx.fillStyle=TY.colors[frame?.bg]||'#191a1b';ctx.fillRect(0,0,w,h);
+    if(frame?.image){const img=frame.image,k=Math.min(w/img.width,h/img.height);ctx.drawImage(img,(w-img.width*k)/2,(h-img.height*k)/2,img.width*k,img.height*k)}
+    else{ctx.font='40px system-ui';ctx.fillStyle='#d8dfca';ctx.textAlign='center';ctx.fillText('TY · 参考板',w/2,h/2)}
+   }
+   const ref={kind:'video',paint,cleanup(){
+    if(cleaned)return;cleaned=true;
+    if(document.pictureInPictureElement===video)document.exitPictureInPicture().catch(()=>{});
+    if(video.webkitPresentationMode==='picture-in-picture')try{video.webkitSetPresentationMode('inline')}catch{}
+    video.pause();video.srcObject=null;stream.getTracks().forEach(t=>t.stop());video.remove()
+   }};
+   let timeout,warm;
+   try{
+    paint(!dirty&&snapshot);const playing=video.play();paint(!dirty&&snapshot);warm=setInterval(()=>paint(!dirty&&snapshot),135);
+    await Promise.race([playing,new Promise((_,fail)=>{timeout=setTimeout(()=>fail(new Error('timeout')),2300)})]);
+    if(document.pictureInPictureEnabled&&video.requestPictureInPicture)await video.requestPictureInPicture();
+    else video.webkitSetPresentationMode('picture-in-picture');
+    video.addEventListener('leavepictureinpicture',()=>detach(ref),{once:true});
+    video.addEventListener('webkitpresentationmodechanged',()=>{if(video.webkitPresentationMode!=='picture-in-picture')detach(ref)});
+    return ref
+   }catch(e){ref.cleanup();throw e}finally{clearTimeout(timeout);clearInterval(warm)}
+  }
+  function openPopup(){
+   const win=window.open('','_blank','popup,width=520,height=420,resizable=yes');
+   if(!win)throw Error('popup blocked');
+   try{return installViewer(win,'popup')}catch(e){win.close();throw e}
+  }
+  function fallback(){
+   pop(panelHead('打开桌面参考板','Monitor')+'<div class="pbody"><p>浏览器没有打开置顶窗口。请在新版 Chrome 或 Edge 中直接打开本站，允许画中画后重试。</p><div class="actions bottom"><button class="btn primary" id="tyPinPop">独立窗口</button><button class="btn" id="tyPinMini">页内悬浮</button></div></div>');
+   $('#tyPinMini',panel).onclick=()=>{panel.close();show('board',true)};
+   $('#tyPinPop',panel).onclick=()=>{panel.close();launch(true)}
+  }
+  async function launch(popupOnly=false){
+   if(opening)return;
+   if(screenBoard){detach(screenBoard,true);return}
+   opening=true;status();
+   try{
+    if(!popupOnly&&hasDocumentPip()){
+     const win=await window.documentPictureInPicture.requestWindow({width:500,height:370});
+     try{screenBoard=installViewer(win,'pip')}catch(e){win.close();throw e}
+    }else if(!popupOnly&&hasVideoPip())screenBoard=await openVideo();
+    else screenBoard=openPopup();
+    if(screenBoard.win?.closed){detach(screenBoard);return}
+    if(snapshot&&!dirty)paintPinned(snapshot);else update()
+   }catch(err){
+    if(screenBoard)detach(screenBoard,true);
+    if(popupOnly){show('board',true);notify('请允许弹出窗口，已开启页内悬浮')}
+    else fallback()
+   }finally{opening=false;status()}
+  }
+  window.addEventListener('pagehide',()=>detach(screenBoard,true));
+
+
   async function update(){
-   if(busy||!visible.has('board'))return;
+   if(busy||(!screenBoard&&!visible.has('board')))return;
    busy=true;const token=revision;
    try{
     const frame=dirty||!snapshot?await Boards.thumbnail(2600):snapshot;
@@ -192,6 +379,7 @@ const FloatTY=(()=>{
     $('.tfEmpty',el).hidden=!!frame.count;$('.tfCount',el).textContent=frame.count+' 项';
     sheet.style.background=frame.count?TY.colors[frame.bg]:'';
     diff?reset():draw();
+    paintPinned(frame);
     
    }catch(err){notify(err.message||'无法更新桌面参考板')}
    finally{
@@ -199,8 +387,8 @@ const FloatTY=(()=>{
     if(token===revision){status()}else{clearTimeout(timer);timer=setTimeout(update,70)}
    }
   }
-  function changed(){dirty=true;revision++;clearTimeout(timer);if(visible.has('board'))timer=setTimeout(update,95)}
-  return {changed,status,open(){if(dirty)update();else draw()}}
+  function changed(){dirty=true;revision++;clearTimeout(timer);if(visible.has('board')||screenBoard)timer=setTimeout(update,95)}
+  return {changed,status,launch,open(){if(dirty)update();else draw()}}
  }
 
 
@@ -935,6 +1123,7 @@ const FloatTY=(()=>{
   document.addEventListener('click',ev=>{
    const k=ev.target.closest('button[data-float]')?.dataset.float;
    
+   if(k==='desktop')mini.launch();
    if(k==='board'||k==='light'||k==='palette')show(k,!visible.has(k))
   });
   new MutationObserver(sync).observe(view,{childList:true,attributes:true,attributeFilter:['open']});
