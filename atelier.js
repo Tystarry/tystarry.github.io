@@ -229,7 +229,11 @@ const TY=(()=>{
  function viewer(a,back=false,openTool="",resume=null){
   if(!back)Trail.enter(a.id);
   const session=HistoryTY.session(),d=Atlas.meta(a),marksKey='sketch.'+a.id;
-  let data={mono:false,flip:false,bg:read('neutral',document.documentElement.dataset.theme==='paper'?3:1),grid:0,strokes:read(marksKey,[]),z:1,x:0,y:0,turn:Number(a.turn||0)},mode='',gesture=null,stroke=null,drawMode='笔',ink=read('ink','#c0d7b1'),frame,ready=false,closed=false;
+  // Only the image viewer uses the paper mat. The board has its own palette.
+  const mats=colors.slice();
+  mats[3]='var(--viewer-light-grey,'+colors[3]+')';
+  const selectedMat=()=>data.bg??(document.documentElement.dataset.theme==='paper'?3:1);
+  let data={mono:false,flip:false,bg:read('neutral',null),grid:0,strokes:read(marksKey,[]),z:1,x:0,y:0,turn:Number(a.turn||0)},mode='',gesture=null,stroke=null,drawMode='笔',ink=read('ink','#c0d7b1'),frame,ready=false,closed=false;
   let pins=read('quickTools',['pick','mono','grid','art','light','bg']);
   const ratios=[['原幅',0],['1∶1',1],['4∶3',4/3],['16∶9',16/9],['2.39∶1',2.39],['9∶16',9/16]];
   
@@ -247,7 +251,7 @@ const TY=(()=>{
   const matrix=()=>{const t=new DOMMatrix();return t.translate(field.clientWidth/2+data.x,field.clientHeight/2+data.y).rotate(data.turn).scale(scale()*(data.flip?-1:1),scale()).translate(-image.width/2,-image.height/2)};
   function renderPhoto(){
    frame=null;if(closed)return;
-   field.style.background=colors[data.bg];if(!ready)return;
+   if(!ready)return;
    const dpi=Math.min(2,devicePixelRatio),w=field.clientWidth,h=field.clientHeight;
    if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)}
    ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -278,9 +282,17 @@ const TY=(()=>{
    if(q('[data-op=fit] span'))q('[data-op=fit] span').textContent=tyRelativeZoom(data.z)
   }
   function redraw(){if(!frame)frame=requestAnimationFrame(renderPhoto)}
+  function updateMat(){
+   const index=selectedMat();
+   field.style.background=mats[index];
+   qa('[data-bg]').forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+  }
+  const matTheme=new MutationObserver(updateMat);
+  matTheme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  abort.signal.addEventListener('abort',()=>matTheme.disconnect(),{once:true});
   function update(){
    qa('[data-op]').forEach(b=>{const id=b.dataset.op;b.classList.toggle('selected',mode===id||id==='mono'&&data.mono||id==='flip'&&data.flip||id==='grid'&&!!data.grid||id==='frame'&&(!!data.frame||data.safe)||id==='ruler'&&!!data.ruler||id==='vanish'&&!!data.vanish.length||id==='inkView'&&data.hideInk||id==='safe'&&data.safe)});
-   qa('[data-bg]').forEach((b,i)=>b.setAttribute('aria-pressed',i===data.bg));
+   updateMat();
    qa('[data-grid]').forEach((b,i)=>b.setAttribute('aria-pressed',i===data.grid));
    qa('[data-frame]').forEach((b,i)=>b.setAttribute('aria-pressed',i===data.frame));
    field.dataset.tool=mode;redraw()
@@ -302,7 +314,7 @@ const TY=(()=>{
   }
   function panelFor(next){
    mode=next;sub.hidden=!next;sub.innerHTML='';
-   if(next==='bg')sub.innerHTML=colors.map((c,i)=>`<button data-bg="${i}" title="${['纯黑','深灰','中灰','浅灰','白色'][i]}" aria-label="${['纯黑','深灰','中灰','浅灰','白色'][i]}"><i style="background:${c}"></i></button>`).join('');
+   if(next==='bg')sub.innerHTML=mats.map((c,i)=>`<button data-bg="${i}" title="${['纯黑','深灰','中灰','浅灰','白色'][i]}" aria-label="${['纯黑','深灰','中灰','浅灰','白色'][i]}"><i style="background:${c}"></i></button>`).join('');
    if(next==='pick')sub.innerHTML='<button id="tySample"><i></i><span>点击画面取色</span></button>';
    if(next==='draw')sub.innerHTML=`<input type="color" value="${ink}" aria-label="笔触颜色" id="tyInk">${['笔','直线','箭头','矩形','椭圆'].map(n=>`<button data-nib="${n}" aria-pressed="${drawMode===n}">${n}</button>`).join('')}${op('inkView','Eye','隐藏或显示标记',false)}${op('clear','Trash2','清除标记',false)}`;
    if(next==='frame')sub.innerHTML=ratios.map(([n,r],i)=>`<button data-frame="${i}">${n}</button>`).join('')+op('safe','Scan','安全框');

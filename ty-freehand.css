@@ -1095,15 +1095,27 @@ html[data-theme=dark] :is(#viewer.refStudio,#panel.rfBigLight) :is(.rfAside,.rfS
 html[data-theme=dark] .refStudio :is(.rfPhases,.rfStudyTabs){background:none}
 html[data-theme=dark] #app .empty,html[data-theme=dark] .toolcard{background-color:var(--panel);border-color:var(--line)}
 
-/* Only the button clips the image. The stage repaints at its larger native
-   resolution through the existing ResizeObserver, with the shadow in view. */
-html[data-style] .tyFocus .fxSphere{
- appearance:none;overflow:hidden;isolation:isolate;border:0;border-radius:8px;
+/* Home only. Keep the 70% core opaque, taper alpha across each outer 15%.
+   The mask is on the canvas so keyboard focus and the hit area are intact. */
+html[data-style] .tyFocus .fxSphere {
+ appearance:none;overflow:hidden;isolation:isolate;border:0;border-radius:0;
  background:transparent;box-shadow:none
 }
-html[data-style=sage] .tyFocus .fxSphere canvas{
- inset:-16% auto auto -20%;width:140%;height:140%;border-radius:0;pointer-events:none
+html[data-style] .tyFocus .fxSphere canvas {
+ inset:0;width:100%;height:100%;border-radius:0;pointer-events:none;
+ /* Match the renderer's integer viewport and avoid fractional relayout on image changes. */
+ width:round(nearest,100%,1px);height:round(nearest,100%,1px);
+ --fade:transparent 0%,rgb(0 0 0 / .074) 2.5%,rgb(0 0 0 / .259) 5%,rgb(0 0 0 / .5) 7.5%,
+        rgb(0 0 0 / .741) 10%,rgb(0 0 0 / .926) 12.5%,#000 15%,#000 85%,
+        rgb(0 0 0 / .926) 87.5%,rgb(0 0 0 / .741) 90%,rgb(0 0 0 / .5) 92.5%,
+        rgb(0 0 0 / .259) 95%,rgb(0 0 0 / .074) 97.5%,transparent 100%;
+ -webkit-mask-image:linear-gradient(to right,var(--fade)),linear-gradient(to bottom,var(--fade));
+ -webkit-mask-composite:source-in;
+ mask-image:linear-gradient(to right,var(--fade)),linear-gradient(to bottom,var(--fade));
+ mask-composite:intersect;
+ mask-mode:alpha
 }
+
 @media(min-width:961px){
  /* Constrain the two columns together when a tall window outgrows its width. */
  html[data-style=sage] .tyFocus .fxFilm{
@@ -1371,11 +1383,6 @@ html[data-theme] {
  & #app .tyFocus :is(.fxHero,.fxThumb,.fxThumb img,.fxHero img){border-radius:3px}
  & #app .tyFocus .fxThumb[aria-pressed=true]::after{border-radius:5px}
  & #app .tyFocus .fxHero{background:var(--canvas-surround)}
- & #app .tyFocus .fxSphere{border-radius:7px}
- & #app .tyFocus .fxSphere::after {
-  content:'';pointer-events:none;position:absolute;inset:0;
-  background:radial-gradient(ellipse 53% 86% at 50% 48%,transparent 44%,rgba(14,15,16,.12) 68%,rgba(14,15,16,.33) 100%)
- }
  & #app .tyFocus .shortcuts .toolsList {gap:clamp(6px,1vw,16px)}
  & #app .tyFocus .shortcuts .fast+.fast::before{content:none}
  & #app .tyFocus .shortcuts .fastMain[data-id] {
@@ -1764,3 +1771,47 @@ html[data-theme] #app .axPage .axDock .axBar button:not(.axQuery button,.axPicks
 }
 html[data-theme] #app .tyDesk .tyDeskBar #tySelect {padding-block:0;line-height:normal;background:var(--bg-elevated);color:var(--text-primary)}
 
+/* One strip of paper for the app bar and the image toolbar. No tint on art. */
+html[data-theme=paper] {
+ --view-paper:#f6f5f1;
+ --view-mat:#e2e0da;
+}
+html[data-theme=paper] body:has(>#viewer[open]:is(.tyViewer,.refStudio))>header {
+ background:var(--view-paper)!important;
+ border-bottom:1px solid rgba(32,31,27,.085);
+ box-shadow:none;backdrop-filter:none
+}
+html[data-theme=paper] #viewer[open]:is(.tyViewer,.refStudio) {
+ --canvas-surround:var(--view-mat);
+ --viewer-light-grey:var(--view-mat)
+}
+html[data-theme=paper] #viewer[open].tyViewer :is(.tyTop,.tyFoot),
+html[data-theme=paper] #viewer[open].refStudio :is(.refHead,.rfDesk .rfTools) {
+ background:var(--view-paper);border-block:0;box-shadow:none
+}
+html[data-theme=paper] #viewer[open].tyViewer .tyField{background:var(--view-mat)}
+/* Put the matte behind the entire thumbnail. Its image must be transparent
+   wherever object-fit:contain leaves unused space. */
+html[data-theme=dark] {--gallery-mat:#141416}
+html[data-theme=paper] {--gallery-mat:var(--view-mat)}
+html[data-theme] .axUnified #axGrid:not(.axFilmGrid) .axCard .axThumb {
+ background:var(--gallery-mat);box-shadow:none
+}
+html[data-theme] .axUnified #axGrid .axCard .axThumb img {background:transparent}
+html[data-theme] .axUnified #axGrid:not(.axFilmGrid) .axCard:not(.axStack) .axThumb:is(:hover,:focus-visible) img {
+ transform:none;opacity:1
+}
+/* A warm charcoal fade for light-mode film albums only. */
+html[data-theme=paper] .axUnified .axHero.axCinema {
+ background:#262523
+}
+html[data-theme=paper] .axUnified .axHero.axCinema .axBackdrop::after {
+ background:linear-gradient(90deg,#262523 20%,#262523f5 33%,#262523a3 49%,#26252336 67%,#26252300 80%),
+            linear-gradient(0deg,#2625235c,transparent 56%)
+}
+@media(max-width:760px){
+ html[data-theme=paper] .axUnified .axHero.axCinema .axBackdrop::after{
+  background:linear-gradient(90deg,#262523 0%,#262523eb 16%,#262523a8 52%,#26252329),
+             linear-gradient(0deg,#26252399,transparent 80%)
+ }
+}
