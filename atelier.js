@@ -61,7 +61,99 @@ const TY=(()=>{
   return a.corpus.includes(w)||normal(extra[a.id]||'').includes(w)
  }
  const cat=()=>$('.brand svg').outerHTML;
- function asleep(){return '<button type="button" class="tyNap" aria-label="切换小猫姿势" title="切换小猫姿势"><img src="'+tyPoses[2]+'" data-pose="2" alt=""></button>'}
+ // The saved-page cat keeps one drawing. Its wrists move independently of the planted body.
+ function pawCat(){
+  return `<button type="button" class="tyNap" aria-label="让小猫挥爪" title="让小猫挥爪">
+   <svg class="tyPawCat" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 122" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <path class="armL" d="M25 118 Q26 102 23 84 C17 67 6 44 11 22 C14 6 24 5 29 10 C37 17 28 37 38 58" stroke-width="2.85"/>
+    <path class="armR" d="M103 118 Q104 102 112 86 C118 73 131 51 125 40 C121 32 110 33 106 42 C100 56 99 67 90 74" stroke-width="2.82"/>
+    <g class="pawHead">
+     <path class="ears" d="M39 37 Q37 23 41 16 Q43 13 57 26 C67 23 79 25 87 30 Q98 22 103 23 Q106 26 101 42" stroke-width="2.8"/>
+     <path class="chin" d="M40 61 C47 75 68 83 85 77" stroke-width="2.85"/>
+     <path class="eyes" d="M52 49 Q56 46 59 52 M82 54 Q86 51 89 56" stroke-width="2.86"/>
+     <path class="nose" d="M65 56 l3.5 2 3.5 -1 M68.5 58 l-3.5 3.5 M68.5 58 l2.5 4" stroke-width="2.85"/>
+     <path class="brow" d="M64 25 l0 7 M72 26 l-1 10 M80 27 l-2 7" stroke-width="3.08"/>
+    </g>
+    <path class="padL" d="M16 22 l0 1 M21 18 l0 1 M26 22 l0 1 M19 29 Q21 25 23 29 L20 29" stroke-width="2.68"/>
+    <path class="padR" d="M112 48 l-1 1 M117 44 l0 1 M121 50 l0 1 M113 54 q2 -4 4 1 l-3 -1" stroke-width="2.74"/>
+    <path class="floor" d="M11 118 Q33 117 66 118 T119 118" stroke-width="1.90"/>
+    <path class="stripes" d="M110 91 q-5 2 -10 1 M107 100 q-4 2 -8 1" stroke-width="2.79"/>
+   </svg></button>`
+ }
+ function animatePaws(button){
+  if(!button)return;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const part=name=>button.querySelector('.'+name);
+  const armL=part('armL'),armR=part('armR'),padL=part('padL'),padR=part('padR');
+  const head=part('pawHead'),ears=part('ears'),stripes=part('stripes');
+  const pi=Math.PI,round=n=>Math.round(n*100)/100;
+  const pulse=(t,c,w)=>Math.abs(t-c)>=w?0:.5+.5*Math.cos(pi*(t-c)/w);
+  const move=(path,d)=>path.setAttribute('d',d);
+  // Rotate the end of each foreleg about its wrist. The same rigid transform holds its toes.
+  function wrist(pad,x,y,dx,dy,degrees){
+   const a=degrees*pi/180,c=Math.cos(a),s=Math.sin(a);
+   const u=x+dx-c*x+s*y,v=y+dy-s*x-c*y;
+   pad.setAttribute('transform','matrix('+[c,s,-s,c,u,v].join(' ')+')');
+   return (i,j)=>round(i*c-j*s+u)+' '+round(i*s+j*c+v)
+  }
+  function draw(t,tap){
+   const q=t%5.6,breath=Math.sin(t*pi/1.4);
+   const greet=pulse(tap,.31,.31)+pulse(tap,.88,.31);
+   const follow=pulse(tap,.49,.31)+pulse(tap,1.06,.31);
+   const blend=Math.max(0,Math.min(1,tap/.17,(1.53-tap)/.28));
+   const sway=Math.sin(t*pi/2.8)*(1-blend);
+   const a=(pulse(q,.67,.42)+.75*pulse(q,1.34,.4))*(1-blend)+1.27*greet;
+   const b=(pulse(q,3.08,.46)+.74*pulse(q,3.8,.42))*(1-blend)+1.4*follow;
+   const spring=pulse(tap,.11,.11)*2.6-3.2*pulse(tap,.42,.29)-2.2*pulse(tap,1,.3)+.8*pulse(tap,1.29,.16);
+   const lift=breath*1.2+spring;
+   const L=wrist(padL,21,39,-4*a+.75*sway,lift-2*a,-13*a+1.4*sway);
+   const R=wrist(padR,112,59,4*b+.75*sway,lift-6*b,14*b+1.4*sway);
+   const shoulder=round(lift*.52),hip=round(.45*sway-.48*breath);
+   move(armL,'M25 118 Q26 102 '+(23+hip)+' '+(84+shoulder)+
+     ' C'+round(17-2*a)+' '+(67+shoulder)+' '+L(6,44)+' '+L(11,22)+
+     ' C'+L(14,6)+' '+L(24,5)+' '+L(29,10)+
+     ' C'+L(37,17)+' '+L(28,37)+' '+round(38+.7*sway)+' '+round(58+lift));
+   move(armR,'M103 118 Q104 102 '+(112+hip)+' '+(86+shoulder)+
+     ' C'+round(118+2*b)+' '+(73+shoulder)+' '+R(131,51)+' '+R(125,40)+
+     ' C'+R(121,32)+' '+R(110,33)+' '+R(106,42)+
+     ' C'+R(100,56)+' '+R(99,67)+' '+round(90+.7*sway)+' '+round(74+lift));
+   stripes.setAttribute('transform','translate('+hip+' '+shoulder+')');
+   const tilt=-3.6*pulse(q,1.1,1.04)+3.1*pulse(q,3.59,1.1)-2.4*greet+2.4*follow;
+   head.setAttribute('transform','translate('+round(sway)+' '+round(lift-.72*(a+b))+') rotate('+round(tilt)+' 68 56)');
+   const flick=pulse(q,4.64,.13)+.6*pulse(q,4.94,.12)+pulse(tap,1.34,.11);
+   move(ears,'M39 37 Q37 23 41 16 Q43 13 57 26 C67 23 79 25 87 30 Q'+round(98+flick)+' '+round(22+4*flick)+' '+round(103+3*flick)+' '+round(23+4*flick)+' Q'+round(106+2*flick)+' '+round(26+3*flick)+' 101 42')
+  }
+  const start=performance.now();
+  let tapped=-Infinity,id=0,last=-Infinity;
+  function frame(now){
+   if(!button.isConnected)return;
+   if(reduced.matches){draw(0,Infinity);return}
+   if(now-last>=1000/48){
+    draw((now-start)*.001,(now-tapped)*.001);
+    last=now
+   }
+   id=requestAnimationFrame(frame)
+  }
+  function play(){
+   cancelAnimationFrame(id);
+   if(reduced.matches){draw(0,Infinity);return}
+   id=requestAnimationFrame(frame)
+  }
+  const unmount=new MutationObserver(()=>{
+   if(button.isConnected)return;
+   cancelAnimationFrame(id);
+   reduced.removeEventListener('change',play);
+   unmount.disconnect()
+  });
+  unmount.observe(button.closest('#app'),{childList:true});
+  reduced.addEventListener('change',play);
+  button.addEventListener('click',()=>{
+   if(performance.now()-tapped<1450)return;
+   tapped=performance.now();play()
+  });
+  play()
+ }
+
  function purr(){
   const c=$('.brand');if(!c||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   c.classList.remove('purr');void c.offsetWidth;c.classList.add('purr');setTimeout(()=>c.classList.remove('purr'),930)
@@ -76,11 +168,6 @@ const TY=(()=>{
   $('.top-actions .tyHistory').classList.add('tyMainHist');HistoryTY.sync();
   document.addEventListener('click',ev=>{
    const del=ev.target.closest('[data-delete-board]');if(del){Boards.removeBoard(del.dataset.deleteBoard);return}
-   const cat=ev.target.closest('.tyNap');
-   if(cat){
-    const pet=cat.querySelector('img');if(pet){pet.dataset.pose=String((+pet.dataset.pose+1)%3);pet.src=tyPoses[+pet.dataset.pose]}cat.classList.remove('stir');void cat.offsetWidth;cat.classList.add('stir');
-    clearTimeout(cat.sleep);cat.sleep=setTimeout(()=>cat.classList.remove('stir'),1700);return
-   }
    const b=ev.target.closest('[data-addart]');if(b)Boards.add(b.dataset.addart);
    const n=ev.target.closest('[data-startboard]');if(n){Boards.choose(n.dataset.startboard);location.hash='#desk'}
   });
@@ -317,6 +404,6 @@ const TY=(()=>{
    if(s.type==='箭头'){const t=Math.atan2(v-y,u-x);for(const d of [-.55,.55]){ctx.moveTo(u,v);ctx.lineTo(u-s.w*6*Math.cos(t+d),v-s.w*6*Math.sin(t+d))}}}
   ctx.stroke();ctx.restore()
  }
- return {init,noteText,writeNote,purr,asleep,start,match,flat,withNotes,layout,layoutButtons,viewer,help,quick,cat,markLine,colors}
+ return {init,noteText,writeNote,purr,pawCat,animatePaws,start,match,flat,withNotes,layout,layoutButtons,viewer,help,quick,cat,markLine,colors}
 })();
 
