@@ -14,27 +14,27 @@ header .top-actions :is(#find,#compareDesk,[data-float="board"],[data-float="lig
 :is(.fastMain,.openTool)[data-id]>.glyph::after{content:"";position:absolute;inset:0;background-color:currentColor;mask:var(--drawing) center/contain no-repeat;transform:rotate(var(--tip))}
 :is(.fastMain,.openTool)[data-id]>.glyph>svg{display:none}
 #app .toolcard .openTool .glyph{width:44px;height:44px;margin-left:0}
-:is(.fastMain,.openTool)[data-id="queue"] > .glyph{--pen:#cbbaf3;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSAxM0wyNiAxMkwyNyAyN1ExNiAyNyA2IDI4TDUgMTNMMyA4TDI1IDJMMjcgN0w1IDEzWk04IDdMMTIgMTFNMTYgNUwxOSA5TTIyIDRMMjQgN00xNCAxN0wxNCAyNEwyMSAyMFoiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik02IDE2TDcgMjdMMTQgMjdNNiAxM0wyMyA4IiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=");--tip:-7deg}
-:is(.fastMain,.openTool)[data-id="lights"] > .glyph{--pen:#edc782;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSAxM0wxOCA3UTIzIDExIDIyIDE3TDEwIDIyUTQgMjAgNSAxM1pNMTggN1ExNCAxNCAyMiAxN001IDE0TDIgMTNMMyAyMEw3IDE5TTkgMjFRMTIgMjYgMTcgMjJMMjAgMTlNMTQgMjNMMTQgMjhNOSAyOUwyMCAyOE0yMyA3TDI2IDNNMjQgMTFMMzAgOU0yNSAxNUwyOSAxNiIgc3Ryb2tlLXdpZHRoPSIxLjg1Ii8+PHBhdGggZD0iTTYgMTRRNyAxOSAxMCAyME0xNyAxMFExNiAxMyAyMCAxNiIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+");--tip:4deg}
-:is(.fastMain,.openTool)[data-id="bs"] > .glyph{--pen:#9bd3bf;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSA4UTE1IDMgMjYgNlEzMCAyMiAxOCAyOFE0IDI2IDUgOFpNOCAxM1ExMSAxMSAxNCAxM00yMCAxMlEyMiAxMCAyNSAxMk0xMSAxNEwxMiAxNE0yMiAxM0wyMyAxM00xNyA5TDE2IDE4TDE5IDE4TTEyIDIwUTE2IDI1IDIyIDIwTTIgN0wyIDNMOCAyTTI1IDI5TDMwIDI4TDMwIDIzIiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNNiAxM1E2IDIzIDE0IDI2TTE5IDIyTDIxIDIxIiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=");--tip:-4deg}
-:is(.fastMain,.openTool)[data-id="aov"] > .glyph{--pen:#a8c9f6;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMiAxMEwxNiAzTDMwIDlMMTYgMTdaTTUgMTRMMiAxNkwxNiAyM0wyOSAxNUwyNiAxM001IDIwTDMgMjJMMTcgMjlMMjkgMjFMMjYgMTlNMTIgOUwxNiA3TDIwIDkiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik0zIDEwTDE0IDE2TTE4IDI3TDI3IDIyIiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=");--tip:5deg}
-:is(.fastMain,.openTool)[data-id="startup"] > .glyph{--pen:#edac9b;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjQgNFExNyAyIDE0IDhMMTMgMTRMMyAyNFEyIDI4IDcgMjlMMTggMThRMjcgMTkgMjkgMTBMMjMgMTNMMTkgOUwyNCA0Wk02IDI1TDcgMjRNNiA0TDkgOE0zIDExTDcgMTIiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik02IDI4TDE3IDE3TTE4IDZMMTUgMTAiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==");--tip:-3deg}
-:is(.fastMain,.openTool)[data-id="rig"] > .glyph{--pen:#c1d597;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjQgM1EyNyAyIDI4IDZMMTcgMThMMTMgMTVaTTEyIDE0TDE5IDIwUTE0IDI5IDMgMjhMNiAyM0wyIDI0UTcgMjEgOCAxN1pNMTAgMjBRMTAgMjQgNyAyNU0xMyAyMUwxMSAyNU00IDZMOSA2TTYgM0w3IDEwIiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNMTkgMjBRMTYgMjYgOCAyN00xOSAxNUwyNiA2IiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=");--tip:6deg}
-:is(.fastMain,.openTool)[data-id="matte"] > .glyph{--pen:#efaebb;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxM0MzIDIgMjAgMSAyMSAxM1M1IDI3IDMgMTNaTTEwIDE5QzEwIDggMjggNCAyOSAxOFMxMSAzMSAxMCAxOVpNMTEgMTZMMTYgMTJNMTIgMjBMMjAgMTNNMTYgMjFMMjAgMTgiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik0zIDEzUTQgMjEgMTAgMjJNMTMgMjVRMTggMzAgMjUgMjYiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==");--tip:-5deg}
-:is(.fastMain,.openTool)[data-id="portable"] > .glyph{--pen:#e9c395;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAxMEwxNiA0TDI5IDEwTDI4IDI0TDE2IDI5TDQgMjRaTTQgMTBMMTYgMTVMMjkgMTBNMTYgMTVWMjhNMTEgN0wyMiAxMkwyMiAxOEwxOSAxOVYxNEw4IDlNNyAxOUwxMiAyMSIgc3Ryb2tlLXdpZHRoPSIxLjg1Ii8+PHBhdGggZD0iTTQgMTJMNSAyM0wxMiAyNk0xOCAyN0wyNyAyNCIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+");--tip:1deg}
-header .top-actions #find>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAxNEMzIDEgMjAgMCAyMyAxMEMyNyAyNCA2IDI5IDQgMTRaTTIxIDIxTDI5IDI4TTggMTJROSA4IDEzIDciIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik01IDE2UTcgMjMgMTUgMjNNMjMgMjNMMjcgMjciIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
-header .top-actions #compareDesk>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyA2TDE0IDVMMTQgMjVMNCAyNlpNMTggNUwyOSA2TDI4IDI2TDE4IDI1Wk02IDE5TDEwIDE1TDE0IDE4TTE4IDE4TDIxIDE1TDI2IDIwIiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNNCA4TDQgMTlNMTggMjVMMjcgMjUiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
-header .top-actions [data-float=board]>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA2UTEzIDQgMjggNUwyOSAyNUw0IDI3UTMgMTYgNCA2Wk00IDEyTDI4IDExTTE1IDEyTDE1IDI2TTE4IDE2TDI1IDE1TTE5IDE5TDIzIDE5TTcgMjJMMTEgMTdMMTQgMjEiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik00IDlMNCAxOU0xNiAyNUwyNyAyNE0xOSA3TDIyIDciIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
-header .top-actions [data-float=light]>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTEgMTZDMTAgOSAxOSA3IDIyIDEzUzE5IDI0IDE0IDIyUTExIDIxIDExIDE2Wk0xNSAyTDE2IDZNMjUgNkwyMiA5TTMwIDE1TDI2IDE2TTI2IDI1TDIzIDIyTTE3IDMwTDE2IDI2TTYgMjdMOSAyM00yIDE3TDYgMTdNNSA3TDggMTAiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik0xMSAxNlExMSAyMiAxNyAyMk0xNCAxNEwxNiAxMiIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+")}
-header .top-actions [data-float=palette]>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSA5QzE0LTIgMjkgNSAyOSAxNEMyOSAyMSAyNCAyMCAyMCAxOUMxNSAxOCAxNiAyMiAxNyAyNUMxNyAzMSA4IDI3IDUgMjJRMSAxNSA1IDlaTTkgMTRhMS42IDEuNiAwIDEgMS0uMiAwTTE0IDlhMS40IDEuNCAwIDEgMS0uMSAwTTIxIDEwYTEuNSAxLjUgMCAxIDEtLjIgME0xMCAyMUwxMSAyMiIgc3Ryb2tlLXdpZHRoPSIxLjg1Ii8+PHBhdGggZD0iTTMuNSAxNVE0IDI1IDEzIDI3TTIwIDE5UTI3IDIxIDI4IDE2IiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=")}
-header .top-actions .import>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAxN0wyOCAxNU0xNiA0UTE1IDEzIDE3IDI4IiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNMTYgMTNMMTYuNiAyNCIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+")}
-header .top-actions #prefs>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgNkwxMyAyTDE5IDNMMjAgNkwyNCA4TDI3IDdMMzAgMTNMMjcgMTVMMjcgMTlMMjkgMjJMMjUgMjZMMjIgMjVMMTkgMjZMMTggMzBMMTIgMjlMMTEgMjZMOCAyNEw1IDI1TDIgMjBMNSAxN0w1IDE0TDIgMTFMNiA2TDkgOFpNMTEgMTZDMTIgOSAyMyAxMCAyMSAxN1MxMCAyMyAxMSAxNloiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik0xMSAxNlExMSAyMiAxNyAyMU01IDE3TDUgMTMiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
-#nav a[href="#home"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxNFExMCA2IDE2IDNRMjIgOSAyOSAxM002IDEyTDYuOCAyN1ExNSAyOCAyNiAyNkwyNS40IDEyTTEyIDI3TDEyIDE5UTE1IDE4IDE5IDE5TDE5IDI2TTIxIDdMMjEgNEwyNSA0TDI1IDEwIiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNNCAxNVE4IDEwIDEzIDdNNyAyNUw3IDE4IiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=")}
-#nav a[href="#tools"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxNEwxNCAxMkwxOCAxNUwyOSAxM0wyOCAyNVExNiAyOCA1IDI3Wk0zIDE0TDggNkwyMCA1TDI5IDEzTTEzIDVRMTIgMSAyMCAyTDIyIDVNNCAxOFExNyAyMSAyOSAxN00xNCAxOEwxNC41IDIyTDE4IDIyTDE4IDE4IiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNNSAyNkw0IDE2TTcgMTNMMTAgNyIgc3Ryb2tlLXdpZHRoPSIyLjY1Ii8+PC9zdmc+")}
-#nav a[href="#hdri"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA5TDE3IDNMMjggOUwyNy41IDIzTDE1IDI5TDQgMjNaTTQgOUwxNSAxNUwyOCA5TTE1IDE1TDE1IDI5TTEwIDZMMjIgMTJMMjIgMTdMMTkgMThMMTkgMTNMOCA3IiBzdHJva2Utd2lkdGg9IjEuODUiLz48cGF0aCBkPSJNNSAyMUw0IDEyTTE3IDI3TDI1IDIzIiBzdHJva2Utd2lkdGg9IjIuNjUiLz48L3N2Zz4=")}
-#nav a[href="#atlas"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA4TDI1IDVRMjYgMTUgMjcgMjNMNiAyNlE1IDIxIDQgOFpNOCAyMUwxNCAxNEwxOSAxOEwyMiAxNUwyNiAxOU0xMCAxMUM3IDEyIDEwIDE2IDEyIDEzUzExIDEwIDEwIDExTTggNUwyMiAyTTkgMjlMMzAgMjZMMjkgMTEiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik01IDE1TDYgMjVMMTYgMjRNMTEgMTlMMTQgMTVMMTggMTgiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
-#nav a[href="#desk"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA2UTEzIDQgMjggNUwyOSAyNUw0IDI3UTMgMTYgNCA2Wk00IDEyTDI4IDExTTE1IDEyTDE1IDI2TTE4IDE2TDI1IDE1TTE5IDE5TDIzIDE5TTcgMjJMMTEgMTdMMTQgMjEiIHN0cm9rZS13aWR0aD0iMS44NSIvPjxwYXRoIGQ9Ik00IDlMNCAxOU0xNiAyNUwyNyAyNE0xOSA3TDIyIDciIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
-#nav a[href="#saved"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTYgMjhDMTEgMjMgMiAxNyAzIDEwQzQgMyAxMSAyIDE2IDEwQzIzLTEgMzIgNiAyOCAxNFEyNiAxOSAxNiAyOFpNNyAxMVE3IDggMTAgOCIgc3Ryb2tlLXdpZHRoPSIxLjg1Ii8+PHBhdGggZD0iTTQgMTJRNCAxNiA5IDIwTTI2IDdRMzAgMTMgMjMgMTkiIHN0cm9rZS13aWR0aD0iMi42NSIvPjwvc3ZnPg==")}
+:is(.fastMain,.openTool)[data-id="queue"] > .glyph{--pen:#cbbaf3;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSAxM0wyNiAxMkwyNyAyN1ExNiAyNyA2IDI4TDUgMTNMMyA4TDI1IDJMMjcgN0w1IDEzWk04IDdMMTIgMTFNMTYgNUwxOSA5TTIyIDRMMjQgN00xNCAxN0wxNCAyNEwyMSAyMFoiIHN0cm9rZS13aWR0aD0iMS43MiIvPjxwYXRoIGQ9Ik02IDE2TDcgMjdMMTQgMjdNNiAxM0wyMyA4IiBzdHJva2Utd2lkdGg9IjEuNzIiLz48L3N2Zz4=");--tip:-7deg}
+:is(.fastMain,.openTool)[data-id="lights"] > .glyph{--pen:#edc782;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSAxM0wxOCA3UTIzIDExIDIyIDE3TDEwIDIyUTQgMjAgNSAxM1pNMTggN1ExNCAxNCAyMiAxN001IDE0TDIgMTNMMyAyMEw3IDE5TTkgMjFRMTIgMjYgMTcgMjJMMjAgMTlNMTQgMjNMMTQgMjhNOSAyOUwyMCAyOE0yMyA3TDI2IDNNMjQgMTFMMzAgOU0yNSAxNUwyOSAxNiIgc3Ryb2tlLXdpZHRoPSIxLjcyIi8+PHBhdGggZD0iTTYgMTRRNyAxOSAxMCAyME0xNyAxMFExNiAxMyAyMCAxNiIgc3Ryb2tlLXdpZHRoPSIxLjcyIi8+PC9zdmc+");--tip:4deg}
+:is(.fastMain,.openTool)[data-id="bs"] > .glyph{--pen:#9bd3bf;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSA4UTE1IDMgMjYgNlEzMCAyMiAxOCAyOFE0IDI2IDUgOFpNOCAxM1ExMSAxMSAxNCAxM00yMCAxMlEyMiAxMCAyNSAxMk0xMSAxNEwxMiAxNE0yMiAxM0wyMyAxM00xNyA5TDE2IDE4TDE5IDE4TTEyIDIwUTE2IDI1IDIyIDIwTTIgN0wyIDNMOCAyTTI1IDI5TDMwIDI4TDMwIDIzIiBzdHJva2Utd2lkdGg9IjEuNzIiLz48cGF0aCBkPSJNNiAxM1E2IDIzIDE0IDI2TTE5IDIyTDIxIDIxIiBzdHJva2Utd2lkdGg9IjEuNzIiLz48L3N2Zz4=");--tip:-4deg}
+:is(.fastMain,.openTool)[data-id="aov"] > .glyph{--pen:#a8c9f6;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMiAxMEwxNiAzTDMwIDlMMTYgMTdaTTUgMTRMMiAxNkwxNiAyM0wyOSAxNUwyNiAxM001IDIwTDMgMjJMMTcgMjlMMjkgMjFMMjYgMTlNMTIgOUwxNiA3TDIwIDkiIHN0cm9rZS13aWR0aD0iMS43MiIvPjxwYXRoIGQ9Ik0zIDEwTDE0IDE2TTE4IDI3TDI3IDIyIiBzdHJva2Utd2lkdGg9IjEuNzIiLz48L3N2Zz4=");--tip:5deg}
+:is(.fastMain,.openTool)[data-id="startup"] > .glyph{--pen:#edac9b;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjQgNFExNyAyIDE0IDhMMTMgMTRMMyAyNFEyIDI4IDcgMjlMMTggMThRMjcgMTkgMjkgMTBMMjMgMTNMMTkgOUwyNCA0Wk02IDI1TDcgMjRNNiA0TDkgOE0zIDExTDcgMTIiIHN0cm9rZS13aWR0aD0iMS43MiIvPjxwYXRoIGQ9Ik02IDI4TDE3IDE3TTE4IDZMMTUgMTAiIHN0cm9rZS13aWR0aD0iMS43MiIvPjwvc3ZnPg==");--tip:-3deg}
+:is(.fastMain,.openTool)[data-id="rig"] > .glyph{--pen:#c1d597;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjQgM1EyNyAyIDI4IDZMMTcgMThMMTMgMTVaTTEyIDE0TDE5IDIwUTE0IDI5IDMgMjhMNiAyM0wyIDI0UTcgMjEgOCAxN1pNMTAgMjBRMTAgMjQgNyAyNU0xMyAyMUwxMSAyNU00IDZMOSA2TTYgM0w3IDEwIiBzdHJva2Utd2lkdGg9IjEuNzIiLz48cGF0aCBkPSJNMTkgMjBRMTYgMjYgOCAyN00xOSAxNUwyNiA2IiBzdHJva2Utd2lkdGg9IjEuNzIiLz48L3N2Zz4=");--tip:6deg}
+:is(.fastMain,.openTool)[data-id="matte"] > .glyph{--pen:#efaebb;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxM0MzIDIgMjAgMSAyMSAxM1M1IDI3IDMgMTNaTTEwIDE5QzEwIDggMjggNCAyOSAxOFMxMSAzMSAxMCAxOVpNMTEgMTZMMTYgMTJNMTIgMjBMMjAgMTNNMTYgMjFMMjAgMTgiIHN0cm9rZS13aWR0aD0iMS43MiIvPjxwYXRoIGQ9Ik0zIDEzUTQgMjEgMTAgMjJNMTMgMjVRMTggMzAgMjUgMjYiIHN0cm9rZS13aWR0aD0iMS43MiIvPjwvc3ZnPg==");--tip:-5deg}
+:is(.fastMain,.openTool)[data-id="portable"] > .glyph{--pen:#e9c395;--drawing:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAxMEwxNiA0TDI5IDEwTDI4IDI0TDE2IDI5TDQgMjRaTTQgMTBMMTYgMTVMMjkgMTBNMTYgMTVWMjhNMTEgN0wyMiAxMkwyMiAxOEwxOSAxOVYxNEw4IDlNNyAxOUwxMiAyMSIgc3Ryb2tlLXdpZHRoPSIxLjcyIi8+PHBhdGggZD0iTTQgMTJMNSAyM0wxMiAyNk0xOCAyN0wyNyAyNCIgc3Ryb2tlLXdpZHRoPSIxLjcyIi8+PC9zdmc+");--tip:1deg}
+header .top-actions #find>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAxNEMzIDEgMjAgMCAyMyAxMEMyNyAyNCA2IDI5IDQgMTRaTTIxIDIxTDI5IDI4TTggMTJROSA4IDEzIDciIHN0cm9rZS13aWR0aD0iMi40NSIvPjxwYXRoIGQ9Ik01IDE2UTcgMjMgMTUgMjNNMjMgMjNMMjcgMjciIHN0cm9rZS13aWR0aD0iMi40NSIvPjwvc3ZnPg==")}
+header .top-actions #compareDesk>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyA2TDE0IDVMMTQgMjVMNCAyNlpNMTggNUwyOSA2TDI4IDI2TDE4IDI1Wk02IDE5TDEwIDE1TDE0IDE4TTE4IDE4TDIxIDE1TDI2IDIwIiBzdHJva2Utd2lkdGg9IjIuNDUiLz48cGF0aCBkPSJNNCA4TDQgMTlNMTggMjVMMjcgMjUiIHN0cm9rZS13aWR0aD0iMi40NSIvPjwvc3ZnPg==")}
+header .top-actions [data-float=board]>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA2UTEzIDQgMjggNUwyOSAyNUw0IDI3UTMgMTYgNCA2Wk00IDEyTDI4IDExTTE1IDEyTDE1IDI2TTE4IDE2TDI1IDE1TTE5IDE5TDIzIDE5TTcgMjJMMTEgMTdMMTQgMjEiIHN0cm9rZS13aWR0aD0iMi40NSIvPjxwYXRoIGQ9Ik00IDlMNCAxOU0xNiAyNUwyNyAyNE0xOSA3TDIyIDciIHN0cm9rZS13aWR0aD0iMi40NSIvPjwvc3ZnPg==")}
+header .top-actions [data-float=light]>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTEgMTZDMTAgOSAxOSA3IDIyIDEzUzE5IDI0IDE0IDIyUTExIDIxIDExIDE2Wk0xNSAyTDE2IDZNMjUgNkwyMiA5TTMwIDE1TDI2IDE2TTI2IDI1TDIzIDIyTTE3IDMwTDE2IDI2TTYgMjdMOSAyM00yIDE3TDYgMTdNNSA3TDggMTAiIHN0cm9rZS13aWR0aD0iMi40NSIvPjxwYXRoIGQ9Ik0xMSAxNlExMSAyMiAxNyAyMk0xNCAxNEwxNiAxMiIgc3Ryb2tlLXdpZHRoPSIyLjQ1Ii8+PC9zdmc+")}
+header .top-actions [data-float=palette]>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSA5QzE0LTIgMjkgNSAyOSAxNEMyOSAyMSAyNCAyMCAyMCAxOUMxNSAxOCAxNiAyMiAxNyAyNUMxNyAzMSA4IDI3IDUgMjJRMSAxNSA1IDlaTTkgMTRhMS42IDEuNiAwIDEgMS0uMiAwTTE0IDlhMS40IDEuNCAwIDEgMS0uMSAwTTIxIDEwYTEuNSAxLjUgMCAxIDEtLjIgME0xMCAyMUwxMSAyMiIgc3Ryb2tlLXdpZHRoPSIyLjQ1Ii8+PHBhdGggZD0iTTMuNSAxNVE0IDI1IDEzIDI3TTIwIDE5UTI3IDIxIDI4IDE2IiBzdHJva2Utd2lkdGg9IjIuNDUiLz48L3N2Zz4=")}
+header .top-actions .import>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAxN0wyOCAxNU0xNiA0UTE1IDEzIDE3IDI4IiBzdHJva2Utd2lkdGg9IjIuNDUiLz48cGF0aCBkPSJNMTYgMTNMMTYuNiAyNCIgc3Ryb2tlLXdpZHRoPSIyLjQ1Ii8+PC9zdmc+")}
+header .top-actions #prefs>svg:first-child{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgNkwxMyAyTDE5IDNMMjAgNkwyNCA4TDI3IDdMMzAgMTNMMjcgMTVMMjcgMTlMMjkgMjJMMjUgMjZMMjIgMjVMMTkgMjZMMTggMzBMMTIgMjlMMTEgMjZMOCAyNEw1IDI1TDIgMjBMNSAxN0w1IDE0TDIgMTFMNiA2TDkgOFpNMTEgMTZDMTIgOSAyMyAxMCAyMSAxN1MxMCAyMyAxMSAxNloiIHN0cm9rZS13aWR0aD0iMi40NSIvPjxwYXRoIGQ9Ik0xMSAxNlExMSAyMiAxNyAyMU01IDE3TDUgMTMiIHN0cm9rZS13aWR0aD0iMi40NSIvPjwvc3ZnPg==")}
+#nav a[href="#home"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxNFExMCA2IDE2IDNRMjIgOSAyOSAxM002IDEyTDYuOCAyN1ExNSAyOCAyNiAyNkwyNS40IDEyTTEyIDI3TDEyIDE5UTE1IDE4IDE5IDE5TDE5IDI2TTIxIDdMMjEgNEwyNSA0TDI1IDEwIiBzdHJva2Utd2lkdGg9IjIuNDUiLz48cGF0aCBkPSJNNCAxNVE4IDEwIDEzIDdNNyAyNUw3IDE4IiBzdHJva2Utd2lkdGg9IjIuNDUiLz48L3N2Zz4=")}
+#nav a[href="#tools"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAxNEwxNCAxMkwxOCAxNUwyOSAxM0wyOCAyNVExNiAyOCA1IDI3Wk0zIDE0TDggNkwyMCA1TDI5IDEzTTEzIDVRMTIgMSAyMCAyTDIyIDVNNCAxOFExNyAyMSAyOSAxN00xNCAxOEwxNC41IDIyTDE4IDIyTDE4IDE4IiBzdHJva2Utd2lkdGg9IjIuNDUiLz48cGF0aCBkPSJNNSAyNkw0IDE2TTcgMTNMMTAgNyIgc3Ryb2tlLXdpZHRoPSIyLjQ1Ii8+PC9zdmc+")}
+#nav a[href="#hdri"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA5TDE3IDNMMjggOUwyNy41IDIzTDE1IDI5TDQgMjNaTTQgOUwxNSAxNUwyOCA5TTE1IDE1TDE1IDI5TTEwIDZMMjIgMTJMMjIgMTdMMTkgMThMMTkgMTNMOCA3IiBzdHJva2Utd2lkdGg9IjIuNDUiLz48cGF0aCBkPSJNNSAyMUw0IDEyTTE3IDI3TDI1IDIzIiBzdHJva2Utd2lkdGg9IjIuNDUiLz48L3N2Zz4=")}
+#nav a[href="#atlas"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA4TDI1IDVRMjYgMTUgMjcgMjNMNiAyNlE1IDIxIDQgOFpNOCAyMUwxNCAxNEwxOSAxOEwyMiAxNUwyNiAxOU0xMCAxMUM3IDEyIDEwIDE2IDEyIDEzUzExIDEwIDEwIDExTTggNUwyMiAyTTkgMjlMMzAgMjZMMjkgMTEiIHN0cm9rZS13aWR0aD0iMi40NSIvPjxwYXRoIGQ9Ik01IDE1TDYgMjVMMTYgMjRNMTEgMTlMMTQgMTVMMTggMTgiIHN0cm9rZS13aWR0aD0iMi40NSIvPjwvc3ZnPg==")}
+#nav a[href="#desk"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCA2UTEzIDQgMjggNUwyOSAyNUw0IDI3UTMgMTYgNCA2Wk00IDEyTDI4IDExTTE1IDEyTDE1IDI2TTE4IDE2TDI1IDE1TTE5IDE5TDIzIDE5TTcgMjJMMTEgMTdMMTQgMjEiIHN0cm9rZS13aWR0aD0iMi40NSIvPjxwYXRoIGQ9Ik00IDlMNCAxOU0xNiAyNUwyNyAyNE0xOSA3TDIyIDciIHN0cm9rZS13aWR0aD0iMi40NSIvPjwvc3ZnPg==")}
+#nav a[href="#saved"] > svg{--ty-symbol:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGNsYXNzPSJpbmtnbHlwaCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB2aWV3Qm94PSIwIDAgMzIgMzIiIGFyaWEtaGlkZGVuPSJ0cnVlIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTYgMjhDMTEgMjMgMiAxNyAzIDEwQzQgMyAxMSAyIDE2IDEwQzIzLTEgMzIgNiAyOCAxNFEyNiAxOSAxNiAyOFpNNyAxMVE3IDggMTAgOCIgc3Ryb2tlLXdpZHRoPSIyLjQ1Ii8+PHBhdGggZD0iTTQgMTJRNCAxNiA5IDIwTTI2IDdRMzAgMTMgMjMgMTkiIHN0cm9rZS13aWR0aD0iMi40NSIvPjwvc3ZnPg==")}
 
 /* The workbench keeps its real toolbar and assistant. Only the home surface changes. */
 body:has(#app>.tyFocus){padding-bottom:calc(var(--nav-height) + 24px)}
@@ -260,7 +260,7 @@ html[data-style=blue] .tyFocus .fxAdd{border-radius:30px}
 }
 
 /* Chrome and rhythm. Outline occupies the four pixels around a chosen thumbnail. */
-html[data-style] .bar .import{background:var(--accent)}
+
 body:has(#app>.tyFocus){padding-bottom:calc(var(--nav-height) + var(--space-24))}
 #app:has(>.tyFocus){padding-top:var(--space-24);padding-bottom:0}
 .tyFocus{--fx-gap:32px;--fx-inset:12px;--slot:24px;--pad:16px;--fx-thumb:clamp(60px,8svh,104px);--fx-height:clamp(248px,min(35vw,calc(100svh - 484px)),690px)}
@@ -476,7 +476,6 @@ body:has(#app>.tyFocus){padding-bottom:calc(var(--nav-height) + var(--space-24))
 .empty button.tyNap:focus-visible{outline:1.5px dashed var(--logo);outline-offset:4px;border-radius:6px}
 @media(prefers-reduced-motion:reduce){.empty .tyNap:active .tyPawCat{color:var(--text)}}
 
-
 /* Consistent toolbar hit areas and corners in the library, board and workspace. */
 @media(min-width:961px){
  body:has(#app) .bar #find{display:flex;align-items:center;justify-content:center;min-width:36px;width:36px;height:36px;border:0;box-shadow:none;background:none;padding:0;gap:0;font-size:0}
@@ -601,7 +600,7 @@ html[data-theme=paper] body>header{border-bottom:1px solid var(--ty-rule)}
 /* Paper surfaces for library routes and interactive panels only. */
 html[data-theme=paper] {
   #app:not(:has(>.tyFocus)), #panel, #viewer:not(.tyViewer) {
-    --paper-mark:color-mix(in srgb,var(--accent) 11%,var(--panel));
+    --paper-mark:var(--hover-surface);
     --paper-shade:0 3px 12px #1415160a;
     color:var(--text);
     & :is(.btn,.searchchip,kbd,.toggle,.empty,.pill){border-color:var(--line)}
@@ -609,8 +608,7 @@ html[data-theme=paper] {
     & :is(.chips,.toggle) button:is(.active,[aria-pressed=true]), & :is(.btn,.pill,.searchchip,.chips button,.toggle button):hover{
       background:var(--paper-mark);color:var(--accent);border-color:var(--accent)
     }
-    & .btn.primary{color:#e7ddd0;background:var(--accent);border-color:transparent}
-    & .btn.primary:hover{background:#224f50}
+
     & :is(.danger,.btn.danger){color:#a03823}
     & :is(.plain:not(.floating),.sort,.meta,.tyHistory button){color:var(--muted)}
     & :is(.plain:not(.floating),.tyHistory button):hover{color:var(--accent);background:var(--paper-mark)}
@@ -692,9 +690,6 @@ html[data-theme=paper] {
     & :is(.axSource,.axRoundSource,.tfGrouping label,.tfTargets button){background:var(--bg);color:var(--text);border-color:var(--line)}
     & :is(.axSource,.axRoundSource) :is(button,a,summary,.axStudyNote,.axAssetNote,.axRights b){color:var(--accent)}
     & :is(.axSource,.axRoundSource) :is(dt,.axRights,.axCredit){color:var(--muted)}
-    & :is(.stage,.viewport,.visual,#study,.lightLarge,.mirrorStage){--muted:#c1c2bb;--panel:#1e201f;--accent:#c6cca5;color:#f8f5ef;color-scheme:dark}
-    & .visual #study .labtop .pill{color:#faf5ef;border-color:#67635e}
-    & .visual #study .labtop .pill.active{color:#e7ddd0;background:#2a6162}
   }
 
   /* Keep the image, histogram and sphere on neutral grounds. */
@@ -720,13 +715,13 @@ html[data-theme=paper] {
     & :is(.refOps .rfGuideBtn,.twModes details small,#rfSample,#twAddColor,#rfPal button){color:var(--muted)}
     & :is(#lkAdjust,.rfAreaTitle button,#rfPal button[aria-pressed=true],#rfPal button:hover,.refOps .rfGuideBtn:hover){color:var(--accent)}
     & :is(.rfRigParams,.rfLights) input[type=color]::-webkit-color-swatch{border-color:var(--line)}
-    & :is(.rfFrame,.rfHist){color:#f5f2ed;--muted:#d0cdc7;--accent:#c6cca5}
+    & :is(.rfFrame,.rfHist){color:var(--text-primary)}
     & :is(.rfRigBottom,.rfLine,.rfDetails,#twRamp,.twLevels,.rfPhotoBar,.twBoardShot){border-color:var(--line)}
     & #rfEnvironment, & #twSource{color:var(--text);background:var(--bg);border-color:var(--line)}
   }
 
   /* Dark photo overlays and detachable instruments have their own palette. */
-  & :is(#viewer.tyViewer,.tyFloat,.compareBoard,.rsViewport){
+  & :is(.tyFloat,.compareBoard,.rsViewport){
     --text:#e7ddd0;--muted:#bdbdb9;--accent:#c6cca5;--ty-chalk:#c6cca5;--ty-ink:#e7ddd0;
     --panel:#1d1f20;--bg:#141516;--raise:#282a2b;--line:#363b3a;
     color:var(--text);color-scheme:dark
@@ -978,36 +973,66 @@ html[data-theme=paper] #tyTheme:before{mask-image:url("data:image/svg+xml;base64
  --blossom:#e7ddd0;--bud:#c6cca5;--leaf:#5d968b;--bark:#54614d;--sky:#31797b;--pine:#2a6162;
  --night:#141516;
 }
+/* Art stays in its own colour space. Theme tokens apply only to the UI. */
 html[data-theme=dark] {
  color-scheme:dark;
- --bg:var(--night);--text:var(--blossom);--accent:var(--bud);--muted:#b1b8b2;
- --panel:#1d1f20;--raise:#282a2b;--line:#323436;--ty-rule:#363b3a;
- --symbol:var(--bud);--logo:var(--bud);--focus-ink:var(--bud);--on-accent:var(--night);
- --action-over:var(--blossom);--soft:#242728;
- --card-tint:var(--panel);
- --dash:#505752;
- --stroke-1:var(--bud);--stroke-2:var(--blossom);--stroke-3:#9ec6b8;--stroke-4:#91bfbe;
- --tint-1:var(--bark);--tint-2:var(--bark);--tint-3:var(--pine);--tint-4:var(--sky);
- --tool-wash:48%; --dot-ink:var(--leaf);--yarn-tip:var(--blossom);--yarn-glow:var(--leaf);
+ --bg-base:#0d0d0e;
+ --bg-panel:#151517;
+ --bg-elevated:#1e1e21;
+ --bg-overlay:rgba(24,24,27,.92);
+ --canvas-surround:#0d0d0e;
+ --text-primary:#e9e9e6;
+ --text-secondary:#b2b5b4;
+ --border-default:rgba(255,255,255,.14);
+ --border-strong:rgba(255,255,255,.32);
+ --accent:#aac1ae;
+ --accent-text:#15241a;
+ --neutral-active:#353539;
+ --neutral-track:#adadad;
+ --neutral-well:#111113;
+ --hover-surface:#2a2a2d;
+ --elevation:0 1px 4px #0004,0 1px 1px #0003;
+ --dash:#59595e;
+ --dot-ink:#8f938f;
+ --yarn-tip:var(--blossom);--yarn-glow:var(--leaf)
 }
 html[data-theme=paper] {
  color-scheme:light;
- --bg:#e7ddd0;--text:#262d25;--accent:var(--bark);--muted:#51594d;
- --panel:color-mix(in srgb,var(--bg) 74%,white);--raise:color-mix(in srgb,var(--bg) 88%,var(--bark));--line:color-mix(in srgb,var(--bg) 77%,var(--bark));--ty-rule:var(--line);
- --symbol:var(--bark);--logo:var(--bark);--focus-ink:var(--bark);--on-accent:#f7f7ee;
- --action-over:#404f3b;--soft:color-mix(in srgb,var(--leaf) 14%,var(--bg));
- --card-tint:color-mix(in srgb,var(--bark) 6%,var(--bg));
- --dash:color-mix(in srgb,var(--bark) 57%,var(--bg));
- --stroke-1:#244c4e;--stroke-2:#404e3c;--stroke-3:#284b41;--stroke-4:#21484b;
- --tint-1:var(--sky);--tint-2:var(--bud);--tint-3:var(--leaf);--tint-4:var(--pine);
- --tool-wash:27%;--dot-ink:var(--sky);--yarn-tip:var(--bark);--yarn-glow:var(--leaf);
+ --bg-base:#e8e5de;
+ --bg-panel:#f6f4f0;
+ --bg-elevated:#fff;
+ --bg-overlay:rgba(246,244,240,.92);
+ --canvas-surround:#d8d6d1;
+ --text-primary:#252926;
+ --text-secondary:#4a504d;
+ --border-default:rgba(0,0,0,.12);
+ --border-strong:rgba(0,0,0,.29);
+ --accent:#506958;
+ --accent-text:#fff;
+ --neutral-active:#fff;
+ --neutral-track:#626463;
+ --neutral-well:#e6e4df;
+ --hover-surface:#efefec;
+ --elevation:0 1px 3px #24262015,0 2px 7px #24262008;
+ --dash:#858984;
+ --dot-ink:#717a74;
+ --yarn-tip:var(--bark);--yarn-glow:var(--leaf)
 }
-html[data-theme=paper][data-paper=bud]{--bg:#c6cca5;--muted:#384233;--text:#262e25;--focus-ink:#404f3b}
-html[data-theme=paper][data-paper=ivory]{--bg:#e7ddd0}
+/* Keep the optional paper swatches available through their existing links. */
+html[data-theme=paper][data-paper=bud]{--bg-base:#c6cca5;--text-secondary:#384233;--text-primary:#262e25}
+html[data-theme=paper][data-paper=ivory]{--bg-base:#e7ddd0}
 html[data-theme] {
- --ty-ink:var(--text);--ty-thread:var(--logo);--ty-key:var(--accent);--ty-chalk:var(--symbol);
- scrollbar-color:var(--dash) var(--bg);accent-color:var(--accent);
+ --bg:var(--bg-base);--panel:var(--bg-panel);--raise:var(--bg-elevated);
+ --line:var(--border-default);--ty-rule:var(--line);--card-tint:var(--bg-panel);
+ --text:var(--text-primary);--muted:var(--text-secondary);
+ --symbol:var(--text-secondary);--logo:var(--accent);--focus-ink:var(--text-primary);
+ --on-accent:var(--accent-text);--soft:var(--hover-surface);--action-over:var(--accent);
+ --stroke-1:var(--text-secondary);--stroke-2:var(--stroke-1);--stroke-3:var(--stroke-1);--stroke-4:var(--stroke-1);
+ --tool-wash:0%;
+ --ty-ink:var(--text);--ty-thread:var(--logo);--ty-key:var(--text-secondary);--ty-chalk:var(--symbol);
+ scrollbar-color:var(--dash) var(--bg);accent-color:var(--neutral-track)
 }
+
 html[data-theme] body{color:var(--text)}
 html[data-theme] body>header{border-color:var(--ty-rule)}
 html[data-theme] .bar .tg-home {--tg-line:var(--logo);--tg-ink:var(--bg)}
@@ -1017,20 +1042,17 @@ html[data-theme] .tg-cat.tg-over{background:var(--soft)}
 html[data-theme] #tg-tray :is(.tg-square,.tg-tabs button,.tg-bottom button){color:var(--muted)}
 html[data-theme] #tg-tray :is(.tg-tabs button[aria-pressed=true],.tg-tabs button:hover,.tg-bottom button:first-child,.tg-bottom .tg-animate,.tg-bottom button:hover){color:var(--accent)}
 html[data-theme] #tg-tray .tg-hot,html[data-theme] #tg-tray .tg-plus:disabled{background:var(--soft);color:var(--accent)}
-html[data-theme] #tg-tray .tg-plus:hover{background:var(--accent);color:var(--on-accent)}
+
 html[data-theme] .bar #nav a:not([aria-current]){color:var(--muted)}
 html[data-theme] .bar #nav a:is([aria-current],:hover){color:var(--focus-ink)}
 html[data-theme] .bar #nav a[aria-current]::after{background-color:var(--focus-ink)}
 html[data-theme] .bar .top-actions :is(.plain,.tySwitch){color:var(--symbol)}
-html[data-theme] .bar .top-actions :is(.import,#compareDesk,#refExit){color:var(--focus-ink);background:var(--soft);border-color:transparent}
-html[data-theme] .bar .top-actions :is(.import,#compareDesk,#refExit):hover{color:var(--on-accent);background:var(--accent)}
+
 @media(max-width:760px){html[data-theme] body .bar #nav{background:var(--bg);border-color:var(--line)}}
 html[data-theme] .tyFocus{--fx-accent:var(--focus-ink);--fx-muted:var(--muted);--fx-rule:var(--ty-rule);color:var(--text)}
 html[data-theme] .tyFocus :is(.fxHead h2,.fxBoardHead h2,.shortcuts h2){color:var(--text)}
 html[data-theme] .tyFocus :is(.fxHead h2,.fxBoardHead h2)::before{background-color:var(--symbol)}
-html[data-theme] .tyFocus .fxAdd{background:var(--accent);color:var(--on-accent)}
-html[data-theme] .tyFocus .fxAdd:hover:not(:disabled){background:var(--action-over);color:var(--on-accent)}
-html[data-theme] .tyFocus .fxAdd[aria-pressed=true]{color:var(--focus-ink);background:var(--soft)}
+
 html[data-theme] .tyFocus .shortcuts{--fx-tool-soft:var(--soft)}
 html[data-theme] .tyFocus .shortcuts .fastMain[data-id]{color:var(--text)}
 html[data-theme] .tyFocus .shortcuts .fastMain[data-id]:is(:hover,:focus-visible,:active){color:var(--focus-ink)}
@@ -1072,7 +1094,6 @@ html[data-theme] :is(#viewer,#panel) .rfRig input[type=range]{accent-color:var(-
 html[data-theme=dark] :is(#viewer.refStudio,#panel.rfBigLight) :is(.rfAside,.rfStudy,.rfDesk,.rfTools,.rfPhotoBar,.twLevels,.rfColors,.rfRigSlot,.rfRig,.rfLevels,.rfStudyNote,.axSource){color:var(--text);background-color:var(--panel);border-color:var(--line)}
 html[data-theme=dark] .refStudio :is(.rfPhases,.rfStudyTabs){background:none}
 html[data-theme=dark] #app .empty,html[data-theme=dark] .toolcard{background-color:var(--panel);border-color:var(--line)}
-html[data-theme=dark] .btn.primary{color:var(--on-accent);background:var(--accent)}
 
 /* Only the button clips the image. The stage repaints at its larger native
    resolution through the existing ResizeObserver, with the shadow in view. */
@@ -1114,8 +1135,8 @@ html[data-style=sage] .tyFocus .fxSphere canvas{
   padding:16px 20px 20px;
   container:lightRig / inline-size;
 }
-:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfPhases {margin:4px 0 8px}
-:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfSphere {
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.tyLightPin>.rfPhases {margin:4px 0 8px}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.tyLightPin>.rfSphere {
   width:100%;
   height:auto;
   aspect-ratio:3/2;
@@ -1135,9 +1156,9 @@ html[data-style=sage] .tyFocus .fxSphere canvas{
   outline:2px solid var(--accent);
   outline-offset:2px;
 }
-:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfSky {margin:16px 0 8px;gap:8px}
-:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfLights {margin:0;gap:4px}
-:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfRigParams {
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.tyLightPin>.rfSky {margin:16px 0 8px;gap:8px}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.tyLightPin>.rfLights {margin:0;gap:4px}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.tyLightAdjust>.rfRigParams {
   margin-top:12px;
   gap:4px;
 }
@@ -1150,16 +1171,16 @@ html[data-style=sage] .tyFocus .fxSphere canvas{
 /* Main light, fill and rim, then exposure. The HDR rotation row is optional. */
 :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>:is(.rfKey-bounce,.rfKey-ev) {margin-top:8px}
 :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>.rfKey-rotation {margin-bottom:8px}
-:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig>.twSend {margin:16px 0 4px;gap:8px}
-:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig>.twSend button {min-height:32px}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig>.tyLightAdjust>.twSend {margin:16px 0 4px;gap:8px}
+:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig>.tyLightAdjust>.twSend button {min-height:32px}
 /* Fit the enlarged canvas within the renderer's 1260 × 850 buffer at 1.65×. */
 #panel.rfBigLight {width:min(802px,95vw)}
-#panel.rfBigLight>.rfRig>.rfSphere:has(#rfBall) {
+#panel.rfBigLight>.rfRig>.tyLightPin>.rfSphere:has(#rfBall) {
   aspect-ratio:5/4;
   max-height:clamp(248px,48dvh,480px);
 }
 @media(max-width:920px) {
-  #viewer.refStudio .rfRigSlot>.rfRig>.rfSphere {max-height:clamp(208px,34dvh,336px)}
+  #viewer.refStudio .rfRigSlot>.rfRig>.tyLightPin>.rfSphere {max-height:clamp(208px,34dvh,336px)}
   :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>label {height:36px}
   :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRigParams input[type=range] {height:32px}
   :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig :is(.rfPhases,.twSend,.rfRigBottom,.rfSky) button,
@@ -1173,7 +1194,7 @@ html[data-style=sage] .tyFocus .fxSphere canvas{
   :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfLights>div {gap:4px;padding-inline:0}
 }
 @container lightRig (min-width:552px) {
-  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.rfRigParams {
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight)>.rfRig>.tyLightAdjust>.rfRigParams {
     display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));
     gap:8px 24px;
@@ -1249,3 +1270,497 @@ html[data-style=sage] .tyFocus .fxSphere canvas{
 }
 
 #viewer .axSource .tyRights{display:block!important;white-space:normal;overflow-wrap:anywhere;line-height:1.45;font-size:.8125rem;color:var(--muted);margin-top:4px}
+
+/* The preview and its sliders share one renderer. Let the entire sidebar,
+   including the related pictures, set the sticky boundary. */
+#viewer.refStudio .rfRigSlot:not([hidden]),
+#viewer.refStudio .rfRigSlot>.rfRig {
+ display:contents;container:none
+}
+#viewer.refStudio .rfGrid {
+ --light-head:0px;
+ --light-bar:var(--pin-h,0px);
+ --light-top:calc(var(--light-head) + var(--light-bar));
+ --light-room:calc(var(--light-view,90dvh) - var(--head-h,0px) - var(--light-bar));
+}
+#viewer.refStudio .rfAside .rfRigSlot>.rfRig>.tyLightPin {
+ position:sticky;top:var(--light-top);z-index:2;
+ display:flex;flex-direction:column;min-width:0;
+ padding:12px max(var(--study-x),calc((100% - 760px)/2)) 8px;
+ background:var(--panel);border-bottom:1px solid var(--line);
+}
+#viewer.refStudio .rfAside .rfRigSlot>.rfRig>.tyLightAdjust {
+ container:lightRig / inline-size;
+ display:flex;flex-direction:column;min-width:0;max-width:800px;
+ padding:0 var(--study-x) 16px;margin:0 auto;border-bottom:1px solid var(--line)
+}
+#viewer.refStudio .rfAside .rfRig .tyLightPin>.rfSphere {
+ max-height:clamp(108px,min(calc(var(--light-room) - 312px),26dvh),244px)
+}
+#viewer.refStudio .rfRigSlot .tyLightPin>.rfSky {margin:10px 0 6px}
+#viewer.refStudio .rfRigSlot #twTrial {margin:12px var(--study-x) 0}
+#viewer.refStudio .rfGrid:has(.tyLightPin):has(.rfRigSlot:not([hidden])) .rfAside {
+ scroll-padding-block-start:calc(var(--light-top) + var(--light-pin,0px) + 8px)
+}
+@media(max-width:920px) {
+ #viewer.refStudio .rfGrid {--light-head:var(--head-h,0px)}
+ #viewer.refStudio .rfAside .rfRig .tyLightPin>.rfSphere {
+  max-height:clamp(104px,min(calc(var(--light-room) - 336px),32dvh),336px)
+ }
+ #viewer.refStudio .rfGrid:has(.tyLightPin):has(.rfRigSlot:not([hidden])) .rfAside :is(.tyLightAdjust,.twBoardShot,.rfDetails) :is(button,input,select,summary) {
+  scroll-margin-top:calc(var(--light-top) + var(--light-pin,0px) + 8px)
+ }
+}
+#viewer.refStudio .rfGrid[data-light-fit]:has(.rfRigSlot:not([hidden])) .tyLightPin {
+ padding-block:6px;
+}
+#viewer.refStudio .rfGrid[data-light-fit] .rfRig .tyLightPin>.rfSky {margin:6px 0 4px}
+#viewer.refStudio .rfGrid[data-light-fit] .rfRig .tyLightPin>.rfPhases {margin:2px 0 4px}
+#viewer.refStudio .rfGrid[data-light-fit] .rfRig .tyLightPin>.rfSphere {
+ max-height:clamp(96px,calc(var(--light-room) - 268px),174px)
+}
+#viewer.refStudio .rfGrid[data-light-fit=short]:has(.rfRigSlot:not([hidden])):has(.tyLightPin) {--light-bar:0px}
+#viewer.refStudio .rfGrid[data-light-fit=short]:has(.rfRigSlot:not([hidden])):has(.tyLightPin) .rfPinned {position:relative;top:auto;inset-block-start:auto}
+@media(min-width:520px) and (max-width:920px) and (max-height:610px) {
+ #viewer.refStudio .rfGrid .rfAside .rfRigSlot>.rfRig>.tyLightPin {
+  display:grid;grid-template-columns:32% minmax(0,1fr);gap:2px 14px;align-items:center;
+ }
+ #viewer.refStudio .rfGrid .rfAside .rfRigSlot .tyLightPin>.rfSphere {
+  grid-column:1;grid-row:1/5;max-height:138px;height:100%;aspect-ratio:auto
+ }
+ #viewer.refStudio .rfGrid .rfAside .rfRigSlot .tyLightPin>:is(.rfPhases,.rfSky,.rfLights,.rfLine) {grid-column:2;margin:0}
+}
+/* Keep the same controls available in the enlarged preview. Its title bar
+   sits outside the scrolling region, so long artwork names can wrap safely. */
+#panel.rfBigLight[open] {display:flex;flex-direction:column;overflow:hidden}
+#panel.rfBigLight>.phead {flex:none}
+#panel.rfBigLight>.rfRig {
+ min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ padding-top:0;width:100%;scroll-padding-top:calc(var(--large-light-pin,0px) + 8px);
+}
+#panel.rfBigLight>.rfRig>.tyLightPin {
+ display:flex;flex-direction:column;flex:none;position:sticky;top:0;z-index:1;
+ padding:10px 0 8px;background:var(--panel);border-bottom:1px solid var(--line)
+}
+#panel.rfBigLight>.rfRig>.tyLightPin>.rfSphere:has(#rfBall) {
+ max-height:min(480px,48dvh,clamp(98px,calc(var(--large-light-room,80dvh) - 298px),480px))
+}
+#panel.rfBigLight>.rfRig>.tyLightAdjust {display:flex;flex:none;flex-direction:column}
+#panel.rfBigLight>.rfRig>#twTrial {flex:none}
+@media(max-height:620px) and (min-width:520px){
+ #panel.rfBigLight>.rfRig>.tyLightPin {display:grid;grid-template-columns:36% minmax(0,1fr);gap:2px 12px;align-items:center}
+ #panel.rfBigLight>.rfRig>.tyLightPin>.rfSphere:has(#rfBall) {grid-column:1;grid-row:1/5;max-height:30dvh;height:100%;aspect-ratio:auto}
+ #panel.rfBigLight>.rfRig>.tyLightPin>:is(.rfPhases,.rfSky,.rfLights,.rfLine) {grid-column:2;margin:0}
+}
+
+/* Controls and content share surface tokens, never the sampled image colours. */
+html[data-theme] {
+ & .bar .top-actions :is(.plain,.tySwitch){color:var(--text-secondary)}
+ & .bar .top-actions :is(.plain,.tySwitch):is(:hover,.tfLive){color:var(--text-primary);background:var(--neutral-active)}
+ & :is(#app,#panel,#viewer) :is(.meta,.filename,.sort,.hint,.tyRights,.axCredit,.fxBoardName small,.fxBoardHead a,.tyName small){color:var(--text-secondary);opacity:1}
+ & #app :is(.asset,.toolcard,.tyBoardCard,.fxCard) {
+  background:var(--bg-panel);color:var(--text-primary);
+  box-shadow:inset 0 0 0 1px var(--border-default),0 1px 3px #17191408;
+  border-radius:8px
+ }
+ & #app :is(.asset,.toolcard,.tyBoardCard,.fxCard):hover {
+  background:var(--bg-panel);box-shadow:inset 0 0 0 1px var(--border-strong),var(--elevation)
+ }
+ & #app :is(.asset,.toolcard) :is(.meta,.caption small,.assetOpen small,.openTool small){color:var(--text-secondary)}
+ & #app :is(.assetOpen,.openTool,.fxBoardName strong){color:var(--text-primary)}
+ & #app .tyFocus :is(.fxHero,.fxThumb,.fxThumb img,.fxHero img){border-radius:3px}
+ & #app .tyFocus .fxThumb[aria-pressed=true]::after{border-radius:5px}
+ & #app .tyFocus .fxHero{background:var(--canvas-surround)}
+ & #app .tyFocus .fxSphere{border-radius:7px}
+ & #app .tyFocus .fxSphere::after {
+  content:'';pointer-events:none;position:absolute;inset:0;
+  background:radial-gradient(ellipse 53% 86% at 50% 48%,transparent 44%,rgba(14,15,16,.12) 68%,rgba(14,15,16,.33) 100%)
+ }
+ & #app .tyFocus .shortcuts .toolsList {gap:clamp(6px,1vw,16px)}
+ & #app .tyFocus .shortcuts .fast+.fast::before{content:none}
+ & #app .tyFocus .shortcuts .fastMain[data-id] {
+  border-radius:8px;background:color-mix(in srgb,var(--bg-panel) 76%,transparent);
+  color:var(--text-primary)
+ }
+ & #app .tyFocus .shortcuts .fastMain[data-id]:is(:hover,:focus-visible){
+  background:var(--bg-elevated);box-shadow:var(--elevation)
+ }
+ & #app :is(.fastMain,.openTool)[data-id]>.glyph::before{content:none}
+ & #app .tyFocus .shortcuts .fastMain[data-id]>.glyph{color:var(--text-secondary)}
+ & #app .tyFocus .shortcuts .fastMain[data-id]:is(:hover,:focus-visible)>.glyph{color:var(--text-primary)}
+ & #app .tyFocus .fxTrash{opacity:1}
+ & #app .tyFocus .fxCreate{color:var(--text-secondary)}
+ & #app .empty {
+  background-color:var(--bg-panel);
+  background-image:radial-gradient(color-mix(in srgb,var(--dot-ink) 17%,transparent) .7px,transparent .95px);
+  background-size:14px 14px;color:var(--text-secondary)
+ }
+ & :is(#viewer,#panel,#app) :is(textarea,select:not(#sort),input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file],[type=hidden])):not(.searchbar input,.axQuery input),
+ & #app .axPage .axQuery {
+  background:var(--bg-elevated);border-color:var(--border-default);color:var(--text-primary);box-shadow:0 1px 3px #1415160b
+ }
+ & :is(#app,#panel,#viewer) :is(input,textarea)::placeholder{opacity:1;color:var(--text-secondary)}
+ & :is(#app,#panel,#viewer) input[type=range]{accent-color:var(--neutral-track)}
+ & :is(#app,#panel,#viewer) :is(input,output,.meta,.filename){font-variant-numeric:tabular-nums}
+ & :is(#app,#viewer,#panel) :is(.chips,.toggle) button{
+  color:var(--text-secondary);background:var(--bg-panel);border-color:var(--border-default)
+ }
+ & :is(#app,#viewer,#panel) :is(.chips,.toggle) button:is(.active,[aria-pressed=true]),
+ & #viewer .rfTools :is(.twModes,.twBands) :is(button,summary):is(.active,[aria-pressed=true]),
+ & #viewer.refStudio .rfStudyTabs button.active {
+  color:var(--text-primary);background:var(--neutral-active);border-color:var(--border-strong);
+  box-shadow:var(--elevation);font-weight:600
+ }
+ & #app .sort{background:var(--bg-elevated);border:1px solid var(--border-default);border-radius:6px;color:var(--text-secondary)}
+ & #app .sort svg:first-child{left:6px}
+ & #app .sort svg:last-child{right:6px}
+ & #app .sort option{background:var(--bg-elevated);color:var(--text-primary)}
+ & #app .filters .chips button:is([aria-pressed=true],.active),
+ & #app .chips button[data-action=kind].active,
+ & #app .axPage .axQuery {
+  background:var(--neutral-active);box-shadow:var(--elevation);color:var(--text-primary);border-color:var(--border-default)
+ }
+ & #app .axPage :is(.axTabs button,.axChips button,.axBar #axCount,.axMeta small,.axMeta .axPerson){color:var(--text-secondary)}
+ & #app .axPage .axPicks button[data-ax=pick][aria-pressed=true] {color:var(--text-primary);background:var(--neutral-active);box-shadow:var(--elevation)}
+ & :is(#panel,#viewer) .toggle.modes {
+  background:var(--neutral-well);padding:4px;border:1px solid var(--border-default);border-radius:9px;gap:4px;box-shadow:none
+ }
+ & :is(#panel,#viewer) .toggle.modes button {
+  color:var(--text-secondary);background:transparent;border:0;border-radius:6px;min-height:34px;box-shadow:none
+ }
+ & :is(#panel,#viewer) .toggle.modes button.active {
+  color:var(--text-primary);background:var(--neutral-active);box-shadow:var(--elevation);font-weight:600
+ }
+ & :is(#panel,#viewer) .toggle.modes button:not(.active):hover{color:var(--text-primary);background:var(--hover-surface)}
+ & :is(#viewer,#panel) :is(.rfRig,.rfAside) .rfPhases button[aria-pressed=true] i{background:var(--text-secondary);border-color:var(--text-secondary)}
+ & #viewer.refStudio .rfStudyTabs button.active::after {content:none}
+ & #viewer.refStudio .rfPinned .rfStudyTabs {gap:6px}
+ & #viewer.refStudio :is(.rfPair,.rfLine,.twSend,.twBoardShot,.rfRigBottom) button svg {color:inherit}
+ & #viewer.refStudio .rfRig input[type=range], & #panel.rfBigLight .rfRig input[type=range]{accent-color:var(--neutral-track)}
+ & #viewer.refStudio .rfTools .rfPair button:is(.active,[aria-pressed=true]), & #viewer.refStudio .rfLights button.active {
+  color:var(--text-primary);background:var(--neutral-active);box-shadow:var(--elevation)
+ }
+ & #viewer.tyViewer .tyName{color:var(--text-primary)}
+ & #viewer.tyViewer :is(.tyTop,.tyFoot){background:var(--bg-panel);color:var(--text-primary)}
+ & #viewer.tyViewer :is(.tyDock,.tySub,.tySides button) {
+  background:var(--bg-overlay);color:var(--text-primary);border-color:var(--border-default);box-shadow:var(--elevation)
+ }
+ & #viewer.tyViewer :is(.tyName,.tyOps,.tyHistory,.tyDock,.tySub) button{color:var(--text-primary)}
+ & #viewer.tyViewer :is(.tyDock,.tySub) button:is(.selected,[aria-pressed=true],:hover){background:var(--neutral-active);box-shadow:inset 0 0 0 1px var(--border-strong);color:var(--text-primary)}
+ & #viewer.tyViewer .tySub i{border-color:var(--border-strong)}
+ & #tyUp{color:var(--text-primary);background:var(--bg-overlay);border:1px solid var(--border-default)}
+}
+@media(min-width:961px) {
+ html[data-theme] #app .tyFocus .shortcuts .fastMain[data-id]{flex-direction:row;min-height:60px;gap:12px}
+ html[data-theme] #app .tyFocus .shortcuts .fastMain[data-id]>.glyph{width:28px;height:28px}
+}
+@media(max-width:460px) {
+ html[data-theme] #app .tyFocus .shortcuts .toolsList{gap:5px}
+ html[data-theme] #app .tyFocus .shortcuts .fastMain[data-id]{padding:6px 0;min-height:62px;gap:5px}
+}
+/* The stage surrounds are independent of the lighting renderer. */
+html[data-theme] #viewer .viewergrid {
+ background:var(--bg-panel);color:var(--text-primary);
+ & :is(.visual,.info,#study){background:var(--bg-panel);color:var(--text-primary)}
+ & .info{box-shadow:inset 1px 0 var(--border-default)}
+ & :is(.stage,.viewport){background:var(--canvas-surround)}
+ & .viewport :is(.back,.forward){background:var(--bg-overlay);color:var(--text-primary)}
+ & :is(.labtop,.labtip,.labsliders,.stageControls) {
+  background:var(--bg-overlay);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+  color:var(--text-primary)
+ }
+ & .labtop{box-shadow:inset 0 -1px var(--border-default)}
+ & .labtip{color:var(--text-secondary);box-shadow:inset 0 1px var(--border-default)}
+ & .labtop strong svg,& :is(.labsliders,.stageControls) :is(label,output),& .visual button.plain{color:var(--text-primary)}
+ & .labtop #compare{appearance:auto;padding-right:6px;border:1px solid var(--border-default);min-height:32px;color:var(--text-primary);background:var(--bg-elevated)}
+ & .labtop #lock.active {background:var(--neutral-active);color:var(--text-primary);border-color:var(--border-strong);box-shadow:var(--elevation)}
+ & .canvases>div{background:var(--canvas-surround)}
+ & .canvases>div>span{color:var(--text-primary);background:var(--bg-overlay);border:1px solid var(--border-default);backdrop-filter:blur(12px)}
+ & :is(.canvases,.lightRefs) .panoThumb {border-radius:4px}
+ & .related button{border-radius:4px}
+ & :is(.labsliders,.stageControls) input[type=range]{accent-color:var(--neutral-track);cursor:pointer;min-height:24px}
+ & .labsliders output{min-width:4.6em;text-align:end}
+}
+html[data-theme] #panel.lightPeek {
+ & :is(.lightLarge,.mirrorStage){background:var(--canvas-surround);color:var(--text-primary)}
+ & .mirrorTools{background:var(--bg-overlay);backdrop-filter:blur(12px);color:var(--text-primary);padding:8px 12px;border-radius:8px}
+ & .mirrorTools :is(.mirrorReadout,label,output){color:var(--text-primary)}
+}
+@media(max-width:850px) {
+ html[data-theme] #viewer .viewergrid .info{box-shadow:inset 0 1px var(--border-default)}
+}
+@media(max-width:515px) {
+ html[data-theme] #viewer .viewergrid #study .labsliders{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px}
+ html[data-theme] #viewer .viewergrid .labsliders .plain{grid-column:2;grid-row:1/3}
+ html[data-theme] #viewer .viewergrid .labsliders label{min-height:34px}
+ html[data-theme] #viewer .viewergrid .labtip{flex-wrap:wrap}
+}
+
+/* Fallback for browsers without a native colour input. */
+html[data-theme] :is(#viewer,#panel) :is(.rfLights,.twHueRow) input.tyHexSwatch{
+ background:var(--swatch);color:transparent;box-shadow:inset 0 0 0 1px var(--border-default)
+}
+html[data-theme] :is(#viewer,#panel) :is(.rfLights,.twHueRow) input.tyHexSwatch:focus {
+ background:var(--bg-elevated);color:var(--text-primary);font:12px/20px monospace;
+ width:100%;min-width:0;padding:0 2px;cursor:text
+}
+html[data-theme] :is(#viewer,#panel) .rfLights input.tyHexSwatch:focus + button{display:none}
+
+/* Reference analysis. Keep the matte outside the pixels used for sampling and export. */
+#viewer.refStudio :is(.rfFrame,.rfDissolve,.rfFallbackImg) {
+ background:var(--canvas-surround)
+}
+#viewer.refStudio .rfFrame :is(.rfPrompt,.rfClip) {
+ background:var(--bg-overlay);color:var(--text-primary);border-color:var(--border-default)
+}
+#viewer.refStudio .rfDesk .rfPhotoBar {padding-block:4px;border:0}
+#viewer.refStudio .twLevels .rfLevels {padding-bottom:12px}
+#viewer.refStudio .twLevels .rfHist {
+ --hist-source:#9298a4a6;--hist-result:#9dbca582;
+ --hist-clip:#090a0e91;--hist-guide:#ffffff6b;
+ --hist-grid:#ffffff0d;--hist-paper:#0d0d0e;
+ height:clamp(44px,6dvh,64px);margin-block:0 18px;
+ background:repeating-linear-gradient(90deg,var(--hist-grid) 0 1px,transparent 1px 25%),var(--hist-paper)
+}
+html[data-theme=paper] #viewer.refStudio .twLevels .rfHist {
+ --hist-source:#444b4cb3;--hist-result:#3f614b99;
+ --hist-clip:#21282335;--hist-guide:#252e28a6;
+ --hist-grid:#181c1a12;--hist-paper:#e4e5e2;
+ color:var(--text-primary)
+}
+html[data-theme=paper] #viewer.refStudio .rfHandle {
+ filter:drop-shadow(0 1px 1px #14191429)
+}
+html[data-theme=paper] #viewer.refStudio .rfHandle::before {background:#545b56}
+html[data-theme=paper] #viewer.refStudio .rfHandle:is(:hover,:focus-visible)::before {background:#152119}
+html[data-theme] #viewer.refStudio .rfGrid :is(.rfNumbers input[type=number],#rfEnvironment,#lkFree) {
+ color:var(--text-primary);background:var(--bg-elevated);border-color:var(--border-default)
+}
+@media(min-width:921px) {
+ #viewer.refStudio .twLevels summary {min-height:36px;padding-block:8px}
+ #viewer.refStudio .twLevels .twLevelActions {height:36px}
+}
+
+/* Keep the colour study and lighting controls aligned with the pinned palette. */
+html[data-theme] #viewer.refStudio .rfGrid :is(.rfAside,.rfPinned,.rfPinned .axSource,.rfPinned .rfColors,.tyLightPin,.twLevels,.rfLevels) {
+ background:var(--bg-panel);color:var(--text-primary)
+}
+#viewer.refStudio .rfGrid :is(.rfPinned,.rfPinned .axSource,.rfPinned .rfColors,.twBoardShot,.rfRigBottom),
+#viewer.refStudio .rfAside .rfRigSlot>.rfRig>:is(.tyLightPin,.tyLightAdjust) {
+ border-block:0
+}
+#viewer.refStudio .rfGrid .rfPinned .axSource :is(.axCredit,.tyRights,.axRights,dt) {color:var(--text-secondary)}
+#viewer.refStudio .rfGrid .rfAside {--module-inset:calc(var(--study-x) - 10px)}
+html[data-theme] #viewer.refStudio .rfAside :is(.rfStudy,.rfPaletteTools) {
+ margin:0 var(--module-inset) 16px;padding:16px 10px;border:0;
+ border-radius:8px;background:var(--bg-elevated);color:var(--text-primary)
+}
+#viewer.refStudio .rfGrid .rfAside .twBoardShot {padding-top:0}
+@media(max-width:920px) {
+ #viewer.refStudio .rfGrid .rfAside {padding-top:16px}
+}
+#viewer.refStudio .rfAside .rfDetails {padding:0 var(--study-x) 16px}
+#viewer.refStudio .rfAside #lkNotebook {padding:0;margin:0}
+#viewer.refStudio .rfAside #rfDesign {--dim:var(--text-secondary);--well:var(--bg-panel)}
+#viewer.refStudio :is(#lkNotebook,#lkLevels,#lkInspector,.rfAreaTitle b,.rfAreaNumbers b,#twReadout) {color:var(--text-primary)}
+#viewer.refStudio :is(#twReadout,#lkMini) {background:var(--bg-elevated);border:0}
+#viewer.refStudio .rfGrid :is(#twReadout small,.rfPaintBox p,.twHelp,.twHeading span,#lkText,#rfAreaLabel,.lkBand span,.rfRigParams label,.rfNumbers label,.rfDetails p,.rfPaintRow label,#rfPeers button:not(.active),#rfRoles button:not(.active,:hover)) {
+ color:var(--text-secondary)
+}
+#viewer.refStudio :is(#twReadout button,#lkDefault) {color:var(--text-primary)}
+#viewer.refStudio #twReadout>div button {background:var(--bg-elevated)}
+html[data-theme] #viewer.refStudio .rfPaletteTools :is(#rfPigmentBox,#rfMapBar) {background:none;border:0;padding-block:4px}
+html[data-theme] #viewer.refStudio .rfDesk :is(#rfPigmentBox,#rfMapBar) {background:var(--bg-elevated);border:0}
+#viewer.refStudio .rfAside .rfRig>.tyLightAdjust>.rfRigParams {
+ margin:8px -10px 0;padding:10px;border-radius:8px;background:var(--bg-elevated)
+}
+:is(#viewer.refStudio,#panel.rfBigLight) :is(.rfRigParams output,.rfSphere span,.rfNumbers input,.rfAreaNumbers,.rfValues,.rfPaintRow output,#twHue output,#lkLevels output) {
+ font-variant-numeric:tabular-nums
+}
+:is(#viewer.refStudio,#panel.rfBigLight) .rfRig .rfRigParams label output {
+ color:var(--text-primary);text-align:right
+}
+
+/* Keep the environment map unobstructed. The entire image opens the preview. */
+html[data-theme] #app .asset.hdr .sub {
+  color:var(--text-secondary); font-variant-numeric:tabular-nums;
+}
+#app .asset.hdr .sub b {margin:0 5px}
+html[data-theme] #app .asset.hdr > .floating {
+  background:var(--bg-overlay); color:var(--text-primary);
+  border:1px solid var(--border-default);
+  opacity:1; transition:opacity .15s,background-color .15s;
+}
+html[data-theme] #app .asset.hdr > .floating:is(:hover,:focus-visible,.isPinned) {
+  background:var(--bg-elevated); color:var(--text-primary);
+}
+#app .asset.hdr > .boardPin.isPinned svg {fill:currentColor;fill-opacity:.25}
+html[data-theme] #app .asset.hdr > .fav.on .tyHeart {
+  opacity:1; transform:none; fill:currentColor; stroke:currentColor;
+}
+#app .asset.hdr > .fav.on .tyPrint {display:none}
+html[data-theme] #app .asset.hdr > .fav.on {color:var(--accent)}
+@media (hover:hover) and (pointer:fine) {
+  #app .asset.hdr:not(:hover):not(:has(:focus-visible)) > .floating:not(.fav.on) {
+    opacity:0; pointer-events:none;
+  }
+  html[data-theme] #app .asset.hdr:not(:hover):not(:has(:focus-visible)) > .fav.on {
+    background:transparent; border-color:transparent;
+    backdrop-filter:none; -webkit-backdrop-filter:none;
+    color:#c5d8b9; filter:drop-shadow(0 1px 1px #111b) drop-shadow(0 0 2px #1119);
+  }
+}
+@media (hover:none), (pointer:coarse) {
+  /* Touch users get real tap targets in the caption, never a hidden first tap. */
+  #app .asset.hdr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #app .asset.hdr > .assetOpen {grid-column:1/-1}
+  #app .asset.hdr .cap {padding:8px 10px 4px}
+  html[data-theme] #app .asset.hdr > :is(.floating,.quickdl) {
+    position:static; width:100%; height:40px; border:0; border-radius:6px;
+    background:transparent; color:var(--text-secondary);
+    backdrop-filter:none; -webkit-backdrop-filter:none;
+  }
+  html[data-theme] #app .asset.hdr > :is(.floating,.quickdl):is(:focus-visible,:active,.isPinned) {
+    background:var(--bg-elevated); color:var(--text-primary);
+  }
+}
+@media (max-width:480px) {
+  #app .asset.hdr .sub b {margin:0 3px}
+}
+@media (max-width:359px) and (hover:hover) and (pointer:fine) {
+  #app .asset.hdr .cap {padding-inline:6px 32px}
+  #app .asset.hdr .sub b {margin:0 2px}
+  #app .asset.hdr .quickdl {right:0; width:32px}
+}
+@media (prefers-reduced-motion:reduce) {
+  html[data-theme] #app .asset.hdr > .floating {transition:none}
+}
+
+/* Film albums. Flex basis and growth are proportional to each frame's ratio.
+   The last line's spacer absorbs spare width, so a lone shot stays small.
+   Keep the user's optional masonry mode and the existing size control. */
+.axUnified #axGrid.axFilmGrid:not([data-style="1"]) {
+  --film-gap:10px; --film-height:max(92px,calc(var(--sheet,284px)*.52));
+  display:flex; flex-wrap:wrap; gap:var(--film-gap);
+}
+.axUnified #axGrid.axFilmGrid[data-style="2"] {--film-gap:5px}
+#axGrid.axFilmGrid:not([data-style="1"])::after {
+  content:""; flex:10000 1 0px; margin-inline-start:calc(-1*var(--film-gap)); height:0;
+}
+#axGrid.axFilmGrid > :is(.axMissing,.axEmpty) {flex:0 0 100%}
+#axGrid.axFilmGrid:not([data-style="1"]) > .axStill {
+  flex:var(--film-ratio) 1 calc(var(--film-height)*var(--film-ratio));
+}
+.axUnified #axGrid.axFilmGrid .axCard.axStill .axThumb {border-radius:3px}
+.axUnified #axGrid.axFilmGrid:not([data-style="1"]) .axCard.axStill .axThumb {
+  aspect-ratio:var(--film-ratio); background:transparent;
+}
+.axUnified #axGrid.axFilmGrid .axCard.axStill .axThumb img {
+  object-fit:contain; background:transparent; transform:none;
+}
+#axGrid.axFilmGrid:not([data-style="1"]) .axStill.axQuarter .axThumb img {
+  position:absolute; left:50%; top:50%; translate:-50% -50%;
+  width:calc(100% / var(--film-ratio)); height:calc(100% * var(--film-ratio));
+}
+.axUnified .axHero.axCinema .axBackdrop img {width:80%; margin-left:20%}
+.axUnified .axHero.axCinema .axBackdrop::after {
+  background:linear-gradient(90deg,#191a1c 20%,#191a1cf5 33%,#191a1cb0 49%,#191a1c40 67%,#191a1c08 80%),
+             linear-gradient(0deg,#10111277,transparent 56%);
+}
+.axUnified.axInside .axHero.axCinema .axHeroBody {padding:clamp(24px,2.6vw,44px)}
+.axUnified .axHero.axCinema .axHeroBody h1 {margin-block:8px 12px}
+@media (min-width:761px) and (max-width:960px) {
+  .axUnified #axGrid.axFilmGrid:not([data-style="1"]) {
+    --film-height:max(86px,calc(var(--sheet,284px)*.435));
+  }
+}
+@media (max-width:760px) {
+  .axUnified #axGrid.axFilmGrid:not([data-style="1"]) {
+    --film-gap:6px; --film-height:max(76px,calc(var(--sheet,284px)*.305));
+  }
+  .axUnified #axGrid.axFilmGrid[data-style="2"] {--film-gap:4px}
+  .axUnified.axInside .axHero.axCinema .axHeroBody {padding:20px 16px}
+  .axUnified .axHero.axCinema .axBackdrop img {width:100%; margin-left:0}
+  .axUnified .axHero.axCinema .axBackdrop::after {
+    background:linear-gradient(90deg,#191a1cf0 5%,#191a1cb3 52%,#191a1c33),
+               linear-gradient(0deg,#101112bb,transparent 80%);
+  }
+}
+@media (max-width:350px) {
+  .axUnified #axGrid.axFilmGrid:not([data-style="1"]) {
+    --film-height:max(76px,calc(var(--sheet,284px)*.27));
+  }
+}
+
+/* On short phones the two-line title would cover the first slider.
+   Leave the light preview fixed and let the title scroll with the artwork. */
+@media(max-width:519px) and (max-height:550px) {
+ #viewer.refStudio:has(.rfRigSlot:not([hidden])) .refHead {position:relative}
+ #viewer.refStudio .rfGrid:has(.rfRigSlot:not([hidden])) {--head-h:0px!important}
+}
+@media(max-height:460px) {
+ #panel.rfBigLight[open]>.rfRig>.tyLightPin {padding-block:4px}
+ #panel.rfBigLight[open]>.rfRig>.tyLightPin>:is(.rfPhases,.rfSky) {margin-block:4px}
+}
+
+/* Secondary commands share a single treatment. Toggles, text links, icon-only
+   tools, and swatches keep their own state and focus indicators. */
+html[data-theme] :is(body>header,#app,#viewer,#panel) :is(
+ .btn,.bar #compareDesk,.bar #refExit,.bar .import,
+ .fxAdd,.tyDeskBar [data-btool=library],.tyDeskBar [data-btool=upload],.tyDeskBar [data-float=desktop],
+ .tyDeskBar [data-btool=export],.tyBlank [data-btool=library],.tyViewer .tyOps [data-op=add],
+ .twSend button,.twBoardShot button,.twHueRow button,.twSave button,.rfRigBottom button,
+ #twMark,#twCapture,#twPal,#rfPin,#rfMatch,#twMiniProbe,#lkExport,#twTrial button,#twReadout>div button,
+ #rfCopyPal,#rfCopyStops,#rfCopyPeers,#rfStopList,#rfSaveRamp,.rfTools .rfPair button,.twLevelActions button,.rfExports button,[data-savepal],.mirrorReadout button,#lock,#axUndo
+) {
+ background:var(--bg-elevated);border:1px solid var(--border-default);color:var(--text-primary);
+ border-radius:6px;box-shadow:none;
+ &:is(:hover,:focus-visible):not(:disabled){background:var(--hover-surface);border-color:var(--border-strong);color:var(--text-primary)}
+ &:active:not(:disabled){background:var(--neutral-well)}
+ & > svg {color:inherit}
+}
+html[data-theme] :is(#panel,#viewer) :is(.rfExports button,[data-savepal]) small {color:var(--text-secondary)}
+html[data-theme] #viewer .viewergrid #study .labtop #lock.active {
+ background:var(--neutral-active);box-shadow:var(--elevation);border-color:var(--border-strong);font-weight:600
+}
+html[data-theme] #viewer .viewergrid #study .labtop #lock.active::before {
+ content:'';width:9px;height:5px;border:solid currentColor;border-width:0 0 1.5px 1.5px;transform:translateY(-1px) rotate(-45deg)
+}
+html[data-theme] #viewer .viewergrid #study .labtop #lock{gap:6px}
+html[data-theme] #app .tyFocus .fxAdd[aria-pressed=true]{color:var(--text-secondary)}
+html[data-theme] #viewer.tyViewer .tyOps [data-op=add]{background:var(--bg-elevated);border:1px solid var(--border-default);color:var(--text-primary)}
+/* Promote only the foreground action. Opening a second dialog automatically
+   returns the underlying command to its neutral state. */
+html[data-theme] body:not(:has(#panel[open],#viewer[open])) #app :is(
+ .tyFocus .fxAdd:not([aria-pressed=true]),.empty #newVersion,
+ .tyDesk .tyBlank:not([hidden]) [data-btool=library],
+ .tyDesk:has(.tyBlank[hidden]) .tyDeskBar [data-btool=export]
+),
+html[data-theme] body:not(:has(#panel[open])) #viewer[open] :is(.btn.primary,.tyOps [data-op=add]),
+html[data-theme] body #panel[open] :is(.btn.primary,#submitImport) {
+ background:var(--accent);color:var(--accent-text);border:1px solid transparent;
+ font-weight:600;
+ & > svg{color:inherit}
+ &:is(:hover,:focus-visible):not(:disabled){background:var(--accent);color:var(--accent-text);box-shadow:var(--elevation);filter:brightness(1.06)}
+ &:active:not(:disabled){filter:brightness(.96)}
+}
+html[data-theme] :is(#viewer,#panel,#app) :is(button,summary,a,select,input,textarea):focus-visible {
+ outline:2px solid var(--text-secondary);outline-offset:2px
+}
+
+
+
+html[data-theme] #viewer.refStudio :is(.rfTools,.twLevelActions) .rfPair button:is(.active,[aria-pressed=true]),
+html[data-theme] #viewer.refStudio .twLevelActions button:is(.active,[aria-pressed=true]){
+ background:var(--neutral-active);box-shadow:inset 0 0 0 1px var(--border-strong);font-weight:600
+}
+html[data-theme] #app .axPage .axDock .axBar button:not(.axQuery button,.axPicks button,.tyModes button){
+ background:var(--bg-elevated)!important;color:var(--text-primary)!important;border:1px solid var(--border-default)!important
+}
+html[data-theme] #app .axPage .axDock .axBar button:not(.axQuery button,.axPicks button,.tyModes button):is(:hover,.on,.axHot,[aria-expanded=true]){
+ background:var(--hover-surface)!important;color:var(--text-primary)!important;border-color:var(--border-strong)!important
+}
+html[data-theme] #app .tyDesk .tyDeskBar #tySelect {padding-block:0;line-height:normal;background:var(--bg-elevated);color:var(--text-primary)}
+

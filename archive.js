@@ -3069,7 +3069,10 @@ const viewLabel=()=>stacked()?ic('LayoutGrid',16)+'逐图看':ic('Layers',15)+'�
 function albumStill(a,d,i){
  const caption=atlasScene(a,d),label=caption||('第 '+(loaded+i+1)+' 张');
  const key=e(a.id),active=getCover(pool)?.id===a.id;
- return '<article class="axCard movie axStill" data-art="'+key+'" data-anchor="item:'+key+'" style="--i:'+Math.min(i,11)+'">'+
+ // Lay out each film roll before lazy thumbnails load, including rotated scans.
+ const quarter=Math.abs(Number(a.turn)||0)%180===90;
+ const [w,h]=a.dim||[],ratio=w>0&&h>0?w/h:640/420;
+ return '<article class="axCard movie axStill'+(quarter?' axQuarter':'')+'" data-art="'+key+'" data-anchor="item:'+key+'" style="--i:'+Math.min(i,11)+';--film-ratio:'+(quarter?1/ratio:ratio)+'">'+
   '<button type="button" class="axThumb" data-ax="open" data-v="'+key+'" aria-label="'+e(label)+'">'+img({...a,title:label})+
   (caption?'<span class="axScene">'+e(caption)+'</span>':'')+'</button>'+
   TY.quick({...a,title:label})+
@@ -3143,6 +3146,7 @@ function results(reset=true,restore=false){
  for(const a of pool){let k=(stacked()&&a.d.group)||'#'+a.id;if(!map.has(k))map.set(k,[]);map.get(k).push(a)}
  groups=arrange([...map.values()]);pool=groups.flat();current=pool;
  const container=$('#axGrid');if(!container)return;
+ container.classList.toggle('axFilmGrid',!!title&&how!=='metadata'&&pool.length>0&&pool.every(a=>a.d.cat.includes('电影')));
  const count=$('#axCount');count.textContent=albumCount&&pool.length===albumCount[Number(expanded)]?'':tab==='游戏'&&stacked()&&groups.some(g=>g[0].d.group)?groups.filter(g=>g[0].d.group).length+' 款 · '+pool.length+' 幅':groups.length===pool.length?pool.length+' 幅':groups.length+' 项 · '+pool.length+' 幅';
  const smallTotal=$('.axNarrowTotal',main);if(smallTotal)smallTotal.textContent=' · '+count.textContent;
  if(reset){loaded=0;container.innerHTML=''}

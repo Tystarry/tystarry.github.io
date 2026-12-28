@@ -229,7 +229,7 @@ const TY=(()=>{
  function viewer(a,back=false,openTool="",resume=null){
   if(!back)Trail.enter(a.id);
   const session=HistoryTY.session(),d=Atlas.meta(a),marksKey='sketch.'+a.id;
-  let data={mono:false,flip:false,bg:read('neutral',1),grid:0,strokes:read(marksKey,[]),z:1,x:0,y:0,turn:Number(a.turn||0)},mode='',gesture=null,stroke=null,drawMode='笔',ink=read('ink','#c0d7b1'),frame,ready=false,closed=false;
+  let data={mono:false,flip:false,bg:read('neutral',document.documentElement.dataset.theme==='paper'?3:1),grid:0,strokes:read(marksKey,[]),z:1,x:0,y:0,turn:Number(a.turn||0)},mode='',gesture=null,stroke=null,drawMode='笔',ink=read('ink','#c0d7b1'),frame,ready=false,closed=false;
   let pins=read('quickTools',['pick','mono','grid','art','light','bg']);
   const ratios=[['原幅',0],['1∶1',1],['4∶3',4/3],['16∶9',16/9],['2.39∶1',2.39],['9∶16',9/16]];
   

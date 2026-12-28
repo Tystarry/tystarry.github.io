@@ -197,9 +197,9 @@ function tile(a){
  if(a.type==='tool')return `<article class="toolcard"><button class="openTool" data-action="open" data-id="${a.id}">${glyph(a)}<h3>${a.title}</h3><p>${a.desc}</p></button>
  <div class="toolfoot"><span>${a.platform}</span>${a.pkg?`<button data-action="download" data-id="${a.id}" class="textbtn">${ic('Download',16)}下载工具包</button>`:'<span>仅说明</span>'}</div>${fav(a)}</article>`;
  const hdr=a.type==='hdri',links=page==='search'&&a.type==='ref'?Atlas.searchCaption(a):'';
- const caption=links||`<div class="cap"><h3>${e(a.title)}</h3><div class="sub">${hdr?e(a.ext)+'<b>·</b>'+bytes(a.size):a.tags.slice(0,2).map(e).join('<b>·</b>')||e(a.ext)}</div></div>`;
+ const caption=links||`<div class="cap"><h3>${e(a.title)}</h3><div class="sub">${hdr?[a.ext,res(a),bytes(a.size)].map(e).join('<b>·</b>'):a.tags.slice(0,2).map(e).join('<b>·</b>')||e(a.ext)}</div></div>`;
  return `<article class="asset ${hdr?'hdr':'pic'}${links?' linkedAsset':''}"><button class="assetOpen" data-action="open" data-id="${a.id}" aria-label="查看${e(a.title)}">
- <div class="frame">${cover(a)}${hdr?`<span class="spec">${res(a)}</span>`:''}</div>
+ <div class="frame">${cover(a)}</div>
  ${links?'</button>'+caption:caption+'</button>'}${fav(a,'floating')}${['ref','hdri'].includes(a.type)?ATYBoard.pin(a):''}${button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id,'plain quickdl',18)}</article>`;
 }
 function shortcuts(){
