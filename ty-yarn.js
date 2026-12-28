@@ -1451,7 +1451,9 @@
  }
  const cfg=document.currentScript
  const preview=cfg?.getAttribute('data-ty-intro')==='preview'
- const pref=preview?'ty.yarn.preview.auto':'ty.yarn.auto'
+ // Only an explicit opt-out in the new UI suppresses subsequent openings.
+ // The older first-visit switch had the opposite meaning.
+ const pref=preview?'ty.yarn.preview.muted':'ty.yarn.muted'
  const session='ty.yarn.seen'
  function seen(){
   try{if(localStorage.getItem(session)==='1')return true}catch{}
@@ -1468,15 +1470,14 @@
   if(transient!==null)return transient
   try{
    const recent=sessionStorage.getItem(pref)
-   if(recent!==null)return recent!=='0'
+   if(recent!==null)return recent!=='1'
   }catch{}
-  try{return localStorage.getItem(pref)!=='0'}catch{return true}
+  try{return localStorage.getItem(pref)!=='1'}catch{return true}
  }
  function setAutoplay(value){
-  const saved=value?'1':'0'
+  const saved=value?'0':'1'
   transient=null
-  try{sessionStorage.removeItem(pref);if(value)sessionStorage.removeItem(session)}catch{}
-  if(value)try{localStorage.removeItem(session)}catch{}
+  try{sessionStorage.removeItem(pref)}catch{}
   try{localStorage.setItem(pref,saved);return 'local'}catch{}
   try{sessionStorage.setItem(pref,saved);return 'session'}catch{}
   transient=Boolean(value)
@@ -1540,14 +1541,11 @@
   ['.fxBoards',.60,1.13]
  ]
  let stop=null
- function play(force=true,once=true){
+ function play(force=true){
   if(!pagePaper.isConnected)mountPaper()
   if(stop)stop()
-  if(motion.matches||document.hidden||all.querySelector('dialog[open]'))return
-  if(!force){
-   if(!autoplay())return
-   if(once&&seen())return
-  }
+  if(all.querySelector('dialog[open]'))return
+  if(!force&&seen()&&!autoplay())return
   const cv=all.createElement('canvas'),curtain=all.createElement('div')
   curtain.style.cssText='position:fixed;inset:0;z-index:2147483646;overflow:hidden;isolation:isolate;touch-action:none;overscroll-behavior:none;cursor:default'
   curtain.setAttribute('aria-label','TY 开场');curtain.setAttribute('role','dialog')
@@ -1606,8 +1604,24 @@
    if([' ','Escape','Enter','Tab'].includes(ev.key)){ev.preventDefault();ev.stopImmediatePropagation();finish()}
    else if(ev.key.length===1||ev.key.startsWith('Arrow'))finish()
   }
-  const onHide=()=>{if(document.hidden)finish()}
-  const onMotion=()=>{if(motion.matches)finish()}
+  // A tab opened in the background starts on its first visible frame.
+  let begun=false,pausedAt=0
+  const onHide=()=>{
+   if(ended)return
+   if(all.hidden){
+    if(!begun||pausedAt)return
+    pausedAt=performance.now()
+    cancelAnimationFrame(tick);clearTimeout(end)
+   }else if(!begun)begin()
+   else if(pausedAt){
+    const now=performance.now()
+    startAt+=now-pausedAt;lastTick=now;pausedAt=0
+    if(motion.matches){showStill();return}
+    end=setTimeout(finish,holding?15000:Math.max(480,(finishAt-elapsed)*1000+480))
+    tick=requestAnimationFrame(run)
+   }
+  }
+  const onMotion=()=>{if(begun&&!all.hidden&&motion.matches)showStill()}
   // The final flecks are decorative. Return focus and hit testing to
   // the studio immediately, without requiring a click to dismiss the canvas.
   const handOver=()=>{
@@ -1696,6 +1710,7 @@
    curtain.remove();rule.remove()
    all.documentElement.classList.remove('tyDrawing')
    if(!passed)restore()
+   all.dispatchEvent(new Event('ty-intro-end'))
    if(!passed&&previous?.matches('button:not([hidden])')&&!previous.closest('[hidden]'))previous.focus({preventScroll:true})
   }
   stop=finish
@@ -1744,10 +1759,22 @@
   addEventListener('resize',resize);addEventListener('keydown',keypress,true)
   addEventListener('pagehide',finish);all.addEventListener('visibilitychange',onHide)
   motion.addEventListener('change',onMotion)
-  if(!preview)remember()
-  end=setTimeout(finish,finishAt*1000+480)
-  /* TEST_HOOK */
-  run(startAt)
+  function showStill(){
+   cancelAnimationFrame(tick);clearTimeout(end)
+   if(passed){finish();return}
+   elapsed=holdAt
+   try{drawing(elapsed)}catch{finish();return}
+   end=setTimeout(finish,1250)
+  }
+  function begin(){
+   if(ended||begun||all.hidden)return
+   begun=true;startAt=lastTick=performance.now()
+   if(!preview)remember()
+   if(motion.matches){showStill();return}
+   end=setTimeout(finish,finishAt*1000+480)
+   run(startAt)
+  }
+  begin()
  }
  window.TYYarn={play,skip:()=>stop?.(),art:avatar,mark,autoplay,setAutoplay}
  if(cfg?.hasAttribute('data-ty-intro')){
@@ -1758,11 +1785,9 @@
    url.searchParams.delete('intro')
    try{history.replaceState(history.state,'',url)}catch{}
   }
+  // Internal navigation and returning through history are not fresh visits.
   const nav=performance.getEntriesByType('navigation')[0]?.type
-  const [route,query]=location.hash.slice(1).split('?'),args=new URLSearchParams(query)
-  const direct=(route==='atlas'&&(args.get('help')==='1'||args.has('study')))||(route==='hdri'&&args.has('light'))
-  if(direct||nav==='reload'||nav==='back_forward')seen()
-  else play(demo,!demo&&!preview)
+  if(demo||preview||nav!=='back_forward'||!seen())play(demo||preview)
  }
 })()
 

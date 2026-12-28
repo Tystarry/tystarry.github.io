@@ -1225,8 +1225,11 @@ window.addEventListener('storage',ev=>{if(ev.key?.startsWith(key)&&['options','p
 if(channel)channel.onmessage=()=>refresh();
 function deepLink(){
  const q=new URLSearchParams(location.hash.split('?')[1]);
- // The library can resolve a direct link just after the introduction starts.
- if((page==='atlas'&&(q.get('help')==='1'||q.has('study')))||(page==='hdri'&&q.has('light')))window.TYYarn?.skip();
+ // A linked image or help dialog opens once the introduction ends or is skipped.
+ if(document.getElementById('ty-wool')&&((page==='atlas'&&(q.get('help')==='1'||q.has('study')))||(page==='hdri'&&q.has('light')))){
+  document.addEventListener('ty-intro-end',deepLink,{once:true})
+  return
+ }
  if(page==='atlas'&&q.get('help')==='1'){
   openReferenceHelp();
   panel.addEventListener('close',()=>{if(location.hash==='#ref?help=1')history.replaceState(null,'','#ref')},{once:true});

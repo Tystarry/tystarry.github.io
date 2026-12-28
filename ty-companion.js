@@ -155,9 +155,9 @@
     '<button class="tg-animate" data-do="ball" aria-label="播放毛线球动画" '+(active()?'':'disabled')+'><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="9" r="7"/><path d="M3 6Q10 6 13 14M4 4Q12 4 15 12M5 14Q6 10 9 9M9 16Q11 14 15.5 16T19 14"/></svg></button>'+
     '<button data-do="motion" aria-pressed="'+active()+'" title="'+(mq.matches?'跟随系统减少动态效果设置':'切换小猫动作')+'">'+icon(active()?'Sun':'Moon',14)+(active()?'动态开启':'动态关闭')+'</button></div>'
   if(window.TYYarn?.autoplay){
-   box.insertAdjacentHTML('beforeend','<label class="tg-start" for="tg-intro-auto">首次进入时播放开场'+
-     (mq.matches?'<small>系统已暂停自动播放</small>':'')+
-     '<input type="checkbox" id="tg-intro-auto"'+(window.TYYarn.autoplay()?' checked':'')+'></label>')
+   box.insertAdjacentHTML('beforeend','<label class="tg-start" for="tg-intro-auto">不再自动播放开场'+
+     (mq.matches?'<small>系统已减少动态效果</small>':'')+
+     '<input type="checkbox" id="tg-intro-auto" autocomplete="off"'+(!window.TYYarn.autoplay()?' checked':'')+'></label>')
   }
   const match=box.querySelector('[data-do="float"]')
   if(!match.querySelector('svg>*'))match.innerHTML='<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="11" y="11" width="8" height="6" rx="1"/></svg>'
@@ -178,8 +178,9 @@
  })
  box.addEventListener('change',ev=>{
   if(ev.target.id!=='tg-intro-auto')return
-  const result=window.TYYarn.setAutoplay(ev.target.checked)
-  if(result!=='local')notify(result==='session'?'开场偏好仅在当前标签页生效':'浏览器未允许保存开场偏好')
+  const result=window.TYYarn.setAutoplay(!ev.target.checked)
+  if(result==='local')notify(ev.target.checked?'已停止自动播放，可点「重播开场」':'每次打开或刷新网站都会播放开场')
+  else notify(result==='session'?'开场偏好仅在当前标签页生效':'浏览器未允许保存开场偏好')
  })
  box.addEventListener('click',ev=>{
   const btn=ev.target.closest('button')
