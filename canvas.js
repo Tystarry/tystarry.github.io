@@ -134,7 +134,7 @@ const Boards=(()=>{
  const isWidget=n=>n.type==='lamp'||n.type==='palette';
  function addLamp(rig){
   insert(board,[{type:'lamp',id:uid(),w:widgetWidth,h:lampHeight,angle:0,rig:clone(rig)}]);
-  notify('试光模块已加入「'+board.name+'」')
+  notify('白球已加入「'+board.name+'」，可继续调光')
  }
  function addPalette(data){
   insert(board,[{type:'palette',id:uid(),w:widgetWidth,h:paletteHeight(data.colors.length),angle:0,palette:clone(data)}]);

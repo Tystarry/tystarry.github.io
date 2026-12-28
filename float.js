@@ -700,8 +700,8 @@ const FloatTY=(()=>{
     <div class="tfExposure" title="同时调整所有灯光的曝光">${row('ev','全局曝光',-3,3,' EV',.1)}</div>
     </div>
     <div class="tfActions">
-     <button data-fcmd="snap" title="保存当前白球为独立图片">${ic('Camera',15)}快照入板</button>
-     <button data-fcmd="add">${ic('Plus',15)}${embedded?'复制模块':'模块入板'}</button>
+     <button data-fcmd="snap" title="将白球作为静态图片加入参考板">${ic('Camera',15)}保存白球快照</button>
+     <button data-fcmd="add">${ic('Plus',15)}${embedded?'复制白球':'保存可调白球'}</button>
     </div>`,embedded);
   const canvas=$('canvas',el),renderer=ATYLab.reference(canvas),add=$('[data-fcmd=add]',el),snapshot=$('[data-fcmd=snap]',el);
   let rig=settings(embedded?.node.rig||read('float.rig',{})),target=null,raf,quality,drag,before;
@@ -870,10 +870,10 @@ const FloatTY=(()=>{
   }
   function check(){
    if(target&&!Boards.active().nodes.some(n=>n.id===target))target=null;
-   const cmd=embedded?'复制模块':target?'更新白球':'模块入板';
+   const cmd=embedded?'复制白球':target?'更新白球':'保存可调白球';
    if(add.textContent!==cmd)add.innerHTML=ic(target?'Check':'Plus',15)+cmd;
    add.disabled=snapshot.disabled=!!(rig.enabled&1)&&rig.hdrId!=null&&loaded?.id!==rig.hdrId;
-   add.title=cmd+' · '+Boards.active().name
+   add.title=(embedded?cmd:target?cmd:'加入参考板后可继续调光')+' · '+Boards.active().name
   }
   function slider(input){
    const k=input.dataset.knob,min=+input.min,max=+input.max;

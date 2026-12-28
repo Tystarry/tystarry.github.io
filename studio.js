@@ -1280,7 +1280,10 @@ function openReferenceHelp(){
   <h3>取色与标记</h3>
   <p>点图复制原图颜色。点色块可定位并复制色值，悬停可查看明度。同明度用色的增强仅供观察。</p>
   <h3>试光</h3>
-  <p>拖动白球调整光向。点灯名后，点画面或渐变为这盏灯取色。点「还原」恢复画面估算。框选会另算一份预览，点「采用选区灯光」才会替换当前设置。按 Ctrl + Z 撤销。每张图的手动调整单独保存。可将副本送到悬浮白球，也可将可编辑的试光模块加入参考板。</p>
+  <p>拖动白球调整光向。点灯名后，点画面或渐变为这盏灯取色。点「还原」恢复画面估算。框选会另算一份预览，点「采用选区灯光」才会替换当前设置。按 Ctrl + Z 撤销。每张图的手动调整单独保存。</p>
+  <p>「悬浮试光」将灯光复制到悬浮白球。「对照白球」将白球快照放入对照台。要复制灯光参数，请在「试光」页打开「导出」。</p>
+  <h3>保存到参考板</h3>
+  <p>在灯光滑块下点「添加白球到参考板」，之后还可以调光。在参考图下点「添加快照到参考板」，保存当前画面的静态图片。</p>
   <h3>笔记与翻图</h3>
   <p>看图页与观察页共用笔记，关闭后可在这台设备的同一浏览器配置和网址下查看。笔记不会同步给其他访客。清除网站数据前请导出文本。有旧标记时可在「笔记」里查看并导出。按 ← / → 翻图，按 Esc 退出工具或关闭窗口。</p>
  </div>`)
@@ -1325,7 +1328,10 @@ function referenceStudio(a,pane='art',continuation=null){
      <div class="rfClip" hidden>黑场与白场裁切</div>
     </div>
     <div class="rfPhotoBar">
-     <div class="rfPair">${tool('rfOut','ZoomOut','缩小')}<button id="rfFit" title="适应窗口">适应</button>${tool('rfIn','ZoomIn','放大')}${tool('rfTurn','RotateCw','顺时针旋转 90°')}${tool('rfSaveTurn','Save','保存旋转方向')}</div></div>
+     <button type="button" id="twInk" hidden>显示标记</button>
+     <div class="rfPair">${tool('rfOut','ZoomOut','缩小')}<button id="rfFit" title="适应窗口">适应</button>${tool('rfIn','ZoomIn','放大')}${tool('rfTurn','RotateCw','顺时针旋转 90°')}${tool('rfSaveTurn','Save','保存旋转方向')}</div>
+     <button type="button" id="twCapture" title="将当前画面作为静态图片加入参考板" aria-label="添加快照到参考板，保存当前画面的静态图片">${ic('Camera',15)}添加快照到参考板</button>
+    </div>
     <div id="twReadout" hidden></div>
     <details class="twLevels" open><summary>${ic('SlidersHorizontal',15)}<span>色阶<span class="twHistTitle">与直方图</span></span>${ic('ChevronDown',14)}<span id="twLevelsText"></span></summary>
     <div class="rfLevels">
@@ -1396,8 +1402,11 @@ function referenceStudio(a,pane='art',continuation=null){
      </div>
      <div class="tyLightAdjust">
      <div class="rfRigParams">${controls.map(([k,n,min,max,step])=>`<label class="rfKey-${k}" ${k==="rotation"?"id=rfSpinSky hidden":""}>${n}<input type="range" data-lightkey="${k}" aria-label="${n}" min="${min}" max="${max}" step="${step}"><output></output></label>`).join('')}</div>
-     <div class="twSend"><button id="twFloatLamp">${ic('Sun',15)}送到悬浮白球</button><button id="twBoardLamp">${ic('Plus',15)}模块入板</button></div>
-     <div class="rfRigBottom"><button id="rfPinBall" aria-label="将白球试光加入对照台">${ic('PanelsTopLeft',14)}对照白球</button><button id="rfCopyRig">${ic('Copy',14)}复制灯光参数</button></div>
+     <div class="rfRigBottom" role="group" aria-label="白球试光操作">
+      <button type="button" id="twFloatLamp" title="将当前灯光复制到悬浮白球" aria-label="悬浮试光，复制当前灯光到悬浮白球">${ic('Sun',15)}悬浮试光</button>
+      <button type="button" id="rfPinBall" title="将白球快照加入对照台" aria-label="对照白球，将快照加入对照台">${ic('PanelsTopLeft',15)}对照白球</button>
+      <button type="button" id="twBoardLamp" title="加入参考板后可继续调光" aria-label="添加白球到参考板，可继续调光">${ic('Plus',15)}添加白球到参考板</button>
+     </div>
      </div>
     </section></div>
     <section class="rfPaletteTools" aria-label="配色与渐变" hidden>
@@ -1423,7 +1432,6 @@ function referenceStudio(a,pane='art',continuation=null){
       <p><b id="rfGrayLock">明度已锁定</b> · 对照当前色阶下的黑白图</p>
      </div>
      </section>
-    <div class="twBoardShot"><button id="twInk" hidden>显示标记</button><button id="twCapture">${ic('Plus',15)}快照入板</button></div>
     <section class="rfDetails">
      <details class="tyFacts"><summary>图片信息</summary>
        <p>${e([a.ext,dims(a),a.size?bytes(a.size):null].filter(Boolean).join(" · "))}</p><p>${e(a.sourceFile||a.file)}</p>
@@ -1931,7 +1939,7 @@ function syncProbes(){
    if(op==='board')Boards.addPalette({index:0,colors:paletteHex});else FloatTY.receiveColors(paletteHex,op==='add')
   }
  };
- q('#twCapture').onclick=()=>{if(!ready)return;flush();Boards.snapshot(oriented(processed),'当前画面')};
+ q('#twCapture').onclick=()=>{if(!ready)return;flush();Boards.snapshot(oriented(processed),'画面快照')};
  function copyRig(){
   if(!rig||loadingId!=null){notify('请等待环境光载入');return}
   const {hdr,...data}=rig;return structuredClone({...data,hdrId:hdr?.id??null})
@@ -2460,7 +2468,6 @@ function syncProbes(){
   region?'分析区域（预览像素） '+[region.x,region.y,region.w,region.h].join(', '):'分析整张参考图',
   '相对光比与色彩参考，实际灯具参数需在目标场景中校准。'
  ].join('\n');
- $('#rfCopyRig',rigBlock).onclick=()=>{if(ready)copy(report())};
 
  const saveCanvas=(canvas,name)=>{
   canvas.toBlob(blob=>{

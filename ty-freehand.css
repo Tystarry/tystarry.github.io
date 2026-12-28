@@ -703,10 +703,10 @@ html[data-theme=paper] {
       background:var(--bg);color:var(--text);border-color:var(--line)
     }
     &:is(#panel) :is(.rfLights>div,.rfPhases button){background:var(--bg);color:var(--text);border-color:var(--line)}
-    & :is(.rfStudyTabs,.twModes,.twBands,.rfPair,.rfLine,.rfRigBottom,.rfLights,.twSend,.twBoardShot,.twHueRow,.twSave,.rfSky,.rfSkyInfo,.twLevelActions) :is(button,summary,svg){color:var(--muted)}
+    & :is(.rfStudyTabs,.twModes,.twBands,.rfPair,.rfLine,.rfRigBottom,.rfLights,.twHueRow,.twSave,.rfSky,.rfSkyInfo,.twLevelActions) :is(button,summary,svg){color:var(--muted)}
     & :is(.rfStudyTabs,.twModes,.twBands) :is(button,summary){background:none}
-    & :is(.twSend button,.twBoardShot button,.twHueRow button,.twSave button,#rfMatch,#twMark,#twCapture,#twPal,#rfPin,#twFloatLamp,#twBoardLamp,#twMiniProbe,#lkExport,#twTrial button){background:var(--raise);color:var(--text);border-color:var(--line)}
-    & :is(.twModes,.twBands,.rfPair,.rfLine,.rfLights,.twSend,.twBoardShot,.twHueRow) :is(button,summary):is(.active,:hover,[aria-pressed=true]), &:is(#panel) .rfPhases button:is(:hover,[aria-pressed=true]){
+    & :is(#twInk,.twHueRow button,.twSave button,#rfMatch,#twMark,#twCapture,#twPal,#rfPin,#twFloatLamp,#twBoardLamp,#twMiniProbe,#lkExport,#twTrial button){background:var(--raise);color:var(--text);border-color:var(--line)}
+    & :is(.twModes,.twBands,.rfPair,.rfLine,.rfLights,.twHueRow) :is(button,summary):is(.active,:hover,[aria-pressed=true]), &:is(#panel) .rfPhases button:is(:hover,[aria-pressed=true]){
       color:var(--accent);background:var(--paper-mark);border-color:var(--accent)
     }
     & :is(.rfRigParams,.rfNumbers,.twLevels,.twHeading,.rfSkyInfo,.rfStudy,.rfPhotoBar,.rfDetails,.rfValues,.rfLine,.rfSamples) :is(label,output,summary,small,em,span,p){color:var(--muted)}
@@ -716,7 +716,7 @@ html[data-theme=paper] {
     & :is(#lkAdjust,.rfAreaTitle button,#rfPal button[aria-pressed=true],#rfPal button:hover,.refOps .rfGuideBtn:hover){color:var(--accent)}
     & :is(.rfRigParams,.rfLights) input[type=color]::-webkit-color-swatch{border-color:var(--line)}
     & :is(.rfFrame,.rfHist){color:var(--text-primary)}
-    & :is(.rfRigBottom,.rfLine,.rfDetails,#twRamp,.twLevels,.rfPhotoBar,.twBoardShot){border-color:var(--line)}
+    & :is(.rfRigBottom,.rfLine,.rfDetails,#twRamp,.twLevels,.rfPhotoBar){border-color:var(--line)}
     & #rfEnvironment, & #twSource{color:var(--text);background:var(--bg);border-color:var(--line)}
   }
 
@@ -952,11 +952,6 @@ html[data-theme=paper] #tyTheme:before{mask-image:url("data:image/svg+xml;base64
 #viewer.refStudio .tyFacts[open] summary::after{transform:rotate(225deg)}
 #viewer.refStudio .tyFacts summary:hover{color:var(--accent)}
 #viewer.refStudio #rfMatch,#panel.rfBigLight #rfMatch{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:32px;padding-inline:12px}
-#viewer.refStudio .rfRigBottom,#panel.rfBigLight .rfRigBottom{margin:0;padding:0;border:0;gap:8px}
-#viewer.refStudio .rfRigBottom button,#panel.rfBigLight .rfRigBottom button{display:flex;justify-content:center;align-items:center;gap:4px;min-height:32px;flex:1 1 0;padding:4px}
-#viewer.refStudio .twSend{margin:16px 0 4px}
-#viewer.refStudio .twSend button{min-height:32px}
-#viewer.refStudio .twSend button:first-child:not(:hover){background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--text)}
 #viewer.refStudio .tyFacts p{overflow-wrap:anywhere;line-height:20px;font-size:12px;color:var(--muted)}
 /* Leave the lighting sample unobstructed until the user inspects or moves it. */
 :is(#viewer.refStudio,#panel.rfBigLight) .rfRig:not(:has(.rfRigParams input:is(:active,:focus-visible))) .rfSphere:not(:hover,:focus-within,:active) span:not(.rfLampAlert){opacity:0}
@@ -1177,8 +1172,6 @@ html[data-style=sage] .tyFocus .fxSphere canvas {
 /* Main light, fill and rim, then exposure. The HDR rotation row is optional. */
 :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>:is(.rfKey-bounce,.rfKey-ev) {margin-top:8px}
 :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>.rfKey-rotation {margin-bottom:8px}
-:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig>.tyLightAdjust>.twSend {margin:16px 0 4px;gap:8px}
-:is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig>.tyLightAdjust>.twSend button {min-height:32px}
 /* Fit the enlarged canvas within the renderer's 1260 × 850 buffer at 1.65×. */
 #panel.rfBigLight {width:min(802px,95vw)}
 #panel.rfBigLight>.rfRig>.tyLightPin>.rfSphere:has(#rfBall) {
@@ -1189,7 +1182,7 @@ html[data-style=sage] .tyFocus .fxSphere canvas {
   #viewer.refStudio .rfRigSlot>.rfRig>.tyLightPin>.rfSphere {max-height:clamp(208px,34dvh,336px)}
   :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfRigParams>label {height:36px}
   :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRigParams input[type=range] {height:32px}
-  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig :is(.rfPhases,.twSend,.rfRigBottom,.rfSky) button,
+  :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig :is(.rfPhases,.rfRigBottom,.rfSky) button,
   :is(#viewer.refStudio .rfRigSlot,#panel.rfBigLight) .rfRig .rfSky select {min-height:36px}
 }
 @media(max-width:600px) {
@@ -1239,9 +1232,6 @@ html[data-style=sage] .tyFocus .fxSphere canvas {
 #viewer.refStudio .rfAside .rfAreaTitle {margin-top:0}
 #viewer.refStudio #rfDesign .twHeading[hidden] ~ #twThree {margin-top:0}
 #viewer.refStudio #twRamp {border:0;margin:0}
-#viewer.refStudio .twBoardShot {grid-template-columns:minmax(0,1fr);padding:16px var(--study-x);border-color:var(--line)}
-#viewer.refStudio .twBoardShot:has(#twInk:not([hidden])) {grid-template-columns:auto 1fr;gap:8px}
-#viewer.refStudio .twBoardShot #twCapture {min-height:32px}
 @media(max-width:920px) {
  #viewer.refStudio .rfGrid {--study-x:16px;flex:none}
  #viewer.refStudio .rfPinned {top:var(--head-h,0px);z-index:5}
@@ -1313,7 +1303,7 @@ html[data-style=sage] .tyFocus .fxSphere canvas {
  #viewer.refStudio .rfAside .rfRig .tyLightPin>.rfSphere {
   max-height:clamp(104px,min(calc(var(--light-room) - 336px),32dvh),336px)
  }
- #viewer.refStudio .rfGrid:has(.tyLightPin):has(.rfRigSlot:not([hidden])) .rfAside :is(.tyLightAdjust,.twBoardShot,.rfDetails) :is(button,input,select,summary) {
+ #viewer.refStudio .rfGrid:has(.tyLightPin):has(.rfRigSlot:not([hidden])) .rfAside :is(.tyLightAdjust,.rfDetails) :is(button,input,select,summary) {
   scroll-margin-top:calc(var(--light-top) + var(--light-pin,0px) + 8px)
  }
 }
@@ -1436,7 +1426,7 @@ html[data-theme] {
  & :is(#viewer,#panel) :is(.rfRig,.rfAside) .rfPhases button[aria-pressed=true] i{background:var(--text-secondary);border-color:var(--text-secondary)}
  & #viewer.refStudio .rfStudyTabs button.active::after {content:none}
  & #viewer.refStudio .rfPinned .rfStudyTabs {gap:6px}
- & #viewer.refStudio :is(.rfPair,.rfLine,.twSend,.twBoardShot,.rfRigBottom) button svg {color:inherit}
+ & #viewer.refStudio :is(.rfPair,.rfLine,.rfRigBottom) button svg {color:inherit}
  & #viewer.refStudio .rfRig input[type=range], & #panel.rfBigLight .rfRig input[type=range]{accent-color:var(--neutral-track)}
  & #viewer.refStudio .rfTools .rfPair button:is(.active,[aria-pressed=true]), & #viewer.refStudio .rfLights button.active {
   color:var(--text-primary);background:var(--neutral-active);box-shadow:var(--elevation)
@@ -1516,7 +1506,47 @@ html[data-theme] :is(#viewer,#panel) .rfLights input.tyHexSwatch:focus + button{
 #viewer.refStudio .rfFrame :is(.rfPrompt,.rfClip) {
  background:var(--bg-overlay);color:var(--text-primary);border-color:var(--border-default)
 }
-#viewer.refStudio .rfDesk .rfPhotoBar {padding-block:4px;border:0}
+/* Keep image actions with the reference image. Centre zoom independently. */
+#viewer.refStudio .rfDesk .rfPhotoBar {
+ display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+ gap:8px;padding:4px var(--study-x);border:0
+}
+#viewer.refStudio .rfPhotoBar .rfPair {grid-column:2;grid-row:1;justify-self:center}
+#viewer.refStudio .rfPhotoBar :is(#twCapture,#twInk) {
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ padding:4px 9px;min-height:28px;white-space:nowrap;font-size:12px;line-height:16px
+}
+#viewer.refStudio .rfPhotoBar #twInk {grid-column:1;grid-row:1;justify-self:start}
+#viewer.refStudio .rfPhotoBar #twCapture {grid-column:3;grid-row:1;justify-self:end}
+#viewer.refStudio .rfPhotoBar #twInk[aria-pressed=true] {background:var(--neutral-active)}
+/* The same controls travel with the rig into the enlarged preview. */
+:is(#viewer.refStudio,#panel.rfBigLight) .rfRig .rfRigBottom {
+ display:grid;grid-template-columns:1fr 1fr 1.4fr;
+ margin:14px 0 0;gap:6px;padding:0;border:0
+}
+:is(#viewer.refStudio,#panel.rfBigLight) .rfRig .rfRigBottom button {
+ display:inline-flex;align-items:center;justify-content:center;
+ font-size:12px;line-height:16px;white-space:nowrap;gap:4px;padding:4px;min-height:32px
+}
+@container lightRig (max-width:318px) {
+ :is(#viewer.refStudio,#panel.rfBigLight) .rfRig .rfRigBottom button svg {display:none}
+ :is(#viewer.refStudio,#panel.rfBigLight) .rfRig .rfRigBottom {grid-template-columns:1fr 1fr 1.7fr;gap:4px}
+}
+@media(max-width:920px),(pointer:coarse) {
+ #viewer.refStudio .rfPhotoBar :is(#twCapture,#twInk),#viewer.refStudio .rfPhotoBar .rfPair button,
+ :is(#viewer.refStudio,#panel.rfBigLight) .rfRig .rfRigBottom button {min-height:36px}
+}
+@media(max-width:580px) {
+ #viewer.refStudio .rfDesk .rfPhotoBar {grid-template-columns:auto 1fr;padding-inline:10px;gap:4px}
+ #viewer.refStudio .rfPhotoBar .rfPair {grid-column:1;gap:2px;justify-self:start}
+ #viewer.refStudio .rfPhotoBar #twCapture {grid-column:2;padding-inline:6px}
+ #viewer.refStudio .rfPhotoBar:has(#twInk:not([hidden])) .rfPair {grid-column:1/-1;justify-self:center}
+ #viewer.refStudio .rfPhotoBar:has(#twInk:not([hidden])) :is(#twInk,#twCapture) {grid-row:2}
+}
+@media(max-width:360px) {
+ #viewer.refStudio .rfPhotoBar #twCapture svg {display:none}
+ #viewer.refStudio .rfPhotoBar .rfPair button {padding-inline:4px}
+}
 #viewer.refStudio .twLevels .rfLevels {padding-bottom:12px}
 #viewer.refStudio .twLevels .rfHist {
  --hist-source:#9298a4a6;--hist-result:#9dbca582;
@@ -1548,7 +1578,7 @@ html[data-theme] #viewer.refStudio .rfGrid :is(.rfNumbers input[type=number],#rf
 html[data-theme] #viewer.refStudio .rfGrid :is(.rfAside,.rfPinned,.rfPinned .axSource,.rfPinned .rfColors,.tyLightPin,.twLevels,.rfLevels) {
  background:var(--bg-panel);color:var(--text-primary)
 }
-#viewer.refStudio .rfGrid :is(.rfPinned,.rfPinned .axSource,.rfPinned .rfColors,.twBoardShot,.rfRigBottom),
+#viewer.refStudio .rfGrid :is(.rfPinned,.rfPinned .axSource,.rfPinned .rfColors,.rfRigBottom),
 #viewer.refStudio .rfAside .rfRigSlot>.rfRig>:is(.tyLightPin,.tyLightAdjust) {
  border-block:0
 }
@@ -1558,7 +1588,6 @@ html[data-theme] #viewer.refStudio .rfAside :is(.rfStudy,.rfPaletteTools) {
  margin:0 var(--module-inset) 16px;padding:16px 10px;border:0;
  border-radius:8px;background:var(--bg-elevated);color:var(--text-primary)
 }
-#viewer.refStudio .rfGrid .rfAside .twBoardShot {padding-top:0}
 @media(max-width:920px) {
  #viewer.refStudio .rfGrid .rfAside {padding-top:16px}
 }
@@ -1712,7 +1741,7 @@ html[data-theme] :is(body>header,#app,#viewer,#panel) :is(
  .btn,.bar #compareDesk,.bar #refExit,.bar .import,
  .fxAdd,.tyDeskBar [data-btool=library],.tyDeskBar [data-btool=upload],.tyDeskBar [data-float=desktop],
  .tyDeskBar [data-btool=export],.tyBlank [data-btool=library],.tyViewer .tyOps [data-op=add],
- .twSend button,.twBoardShot button,.twHueRow button,.twSave button,.rfRigBottom button,
+ #twInk,.twHueRow button,.twSave button,.rfRigBottom button,
  #twMark,#twCapture,#twPal,#rfPin,#rfMatch,#twMiniProbe,#lkExport,#twTrial button,#twReadout>div button,
  #rfCopyPal,#rfCopyStops,#rfCopyPeers,#rfStopList,#rfSaveRamp,.rfTools .rfPair button,.twLevelActions button,.rfExports button,[data-savepal],.mirrorReadout button,#lock,#axUndo
 ) {
