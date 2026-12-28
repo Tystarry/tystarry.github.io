@@ -1060,7 +1060,12 @@ const FloatTY=(()=>{
   };
   canvas.onkeyup=commit;canvas.onblur=commit;
   const resize=new ResizeObserver(()=>paint());
-  resize.observe(canvas,{box:'device-pixel-content-box'});
+  // Some WebKit versions reject the device-pixel box during registration.
+  try{resize.observe(canvas,{box:'device-pixel-content-box'})}
+  catch(error){
+   if(!(error instanceof TypeError))throw error;
+   resize.observe(canvas)
+  }
   refresh();
   const previous=$('[data-fcmd=previous]',el);
   function receive(data,swap=false){

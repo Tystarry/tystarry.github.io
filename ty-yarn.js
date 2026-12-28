@@ -2433,17 +2433,24 @@ return {draw,quiet,get tooth(){return art().tooth},setCaption,paintCaption,capti
   if(now-previous>=1000/30){
    origin??=now;previous=now;
    const t=2.88+(now-origin)/1000;
-   const palette=CatMotion.loadingTheme.paper;
-   CatMotion.draw(painter,2,t,{paper:true});
+   // Transparent loading artwork over the existing workbench paper, including its grain.
+   const paper=document.documentElement.dataset.theme==='paper';
+   const palette=paper?CatMotion.loadingTheme.paper:CatMotion.loadingTheme.dark;
+   CatMotion.draw(painter,2,t,{paper});
    ctx.setTransform(2,0,0,2,0,0);
-   ctx.fillStyle=palette.background;ctx.fillRect(0,0,432,336);
+   ctx.clearRect(0,0,432,336);
    ctx.drawImage(painter,0,14,432,264);
-   ctx.fillStyle=palette.ink;CatMotion.paintCaption(ctx,216,292,t,17)
+   ctx.fillStyle=palette.ink;CatMotion.paintCaption(ctx,216,292,t,17);
+   if(!canvas.hasAttribute('data-painted'))canvas.setAttribute('data-painted','')
   }
   request=requestAnimationFrame(frame)
  }
  function stop(){
   if(stopped)return;
+  if(!rendered()){
+   document.documentElement.setAttribute('data-ty-error','');
+   window.TYYarn?.skip()
+  }
   stopped=true;cancelAnimationFrame(request);observer.disconnect();
   quiet.removeEventListener('change',sync);
   document.removeEventListener('visibilitychange',sync);
@@ -2455,7 +2462,7 @@ return {draw,quiet,get tooth(){return art().tooth},setCaption,paintCaption,capti
   if(rendered())return stop();
   if(covered()||quiet.matches){
    cancelAnimationFrame(request);request=0;
-   if(quiet.matches)ctx.clearRect(0,0,canvas.width,canvas.height);
+   if(quiet.matches){ctx.clearRect(0,0,canvas.width,canvas.height);canvas.removeAttribute('data-painted')}
    return
   }
   if(!request)request=requestAnimationFrame(frame)

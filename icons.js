@@ -109,3 +109,27 @@ const ICONS={
  "StarOff": "<path d=\"m10.344 4.688 1.181-2.393a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.237 3.152\"/><path d=\"m17.945 17.945.43 2.505a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a8 8 0 0 0 .4-.099\"/><path d=\"m2 2 20 20\"/>",
  "Tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>"
 };
+
+// Resolve the theme with the first UI bundle, before either loading frame is visible.
+;(()=>{
+ if(document.currentScript?.hasAttribute('data-ty-theme')&&!document.documentElement.dataset.theme){
+  const opt=new URLSearchParams(location.search),root=document.documentElement
+  let theme=opt.get('theme')
+  if(theme!=='dark'&&theme!=='paper')try{theme=localStorage.getItem('aty_studio_2.theme')}catch{}
+  root.dataset.theme=theme==='paper'?'paper':'dark'
+  if(['bud','ivory'].includes(opt.get('paper')))root.dataset.paper=opt.get('paper')
+  root.dataset.style=['film','blue'].includes(opt.get('style'))?opt.get('style'):'sage'
+ }
+
+ if(!document.currentScript?.hasAttribute('data-ty-theme'))return;
+ const meta=document.querySelector('meta[name="theme-color"]');
+ const tint=()=>{const color=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(color&&meta)meta.content=color};
+ tint();
+ new MutationObserver(tint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-paper','data-style']});
+ document.addEventListener('DOMContentLoaded',()=>{
+  if(!document.querySelector('#app > *,dialog[open]')){
+   document.documentElement.setAttribute('data-ty-error','');
+   window.TYYarn?.skip()
+  }
+ },{once:true})
+})();
