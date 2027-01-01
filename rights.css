@@ -12,4 +12,10 @@
 #tyRights a,#tyRights summary,#tyRights button.rlink{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 #tyRights .rgo{display:inline-block;margin:8px 0}#tyRights input{width:100%;border:1px solid var(--line);padding:11px 12px;min-height:44px;background:var(--raise);border-radius:9px}
 #rlRows a{display:flex;flex-direction:column;padding-block:11px;text-decoration:none;border-top:1px solid var(--line);overflow-wrap:anywhere}#rlRows small,#rlStatus{color:var(--muted);font-size:12px}#rlStatus{padding:12px 0}
+html[data-theme] #viewer.tyViewer .tyAbout .axSource{background:var(--bg)!important;color:var(--text)!important;padding:12px;border:1px solid var(--line);border-radius:10px}
+html[data-theme] #viewer.tyViewer .tyAbout .axSource :is(button,a){color:var(--accent)!important}
+html[data-theme] #viewer.tyViewer .tyAbout .axSource .axCredit{display:block!important;white-space:normal;line-height:18px;margin:5px 0;color:var(--muted)!important}
+#viewer .axSource>strong{font-size:14px;margin-right:12px;line-height:22px}
+#viewer .axSource>strong~a{white-space:nowrap;display:inline-flex;align-items:center}
+html[data-theme=paper] #viewer .tyTop .tyName [data-op=info][aria-pressed=true]{color:var(--bg)!important;background-color:var(--accent)!important}
 @media(max-width:760px){#tyLegal .legalBar{line-height:21px;font-size:12px}#tyLegal{padding-bottom:34px}#tyLegal button{font-size:13px;min-height:36px}#tyRights .rb{padding:16px 19px}#tyLegal .legalBar div{gap:16px}}

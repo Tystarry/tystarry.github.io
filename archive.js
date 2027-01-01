@@ -2922,6 +2922,7 @@ function reserveResults(words){
 }
 
 function credit(d){
+ if(d.rights==='CC0')return [d.credit,d.via,'CC0'].filter(Boolean).join(' · ');
  if(d.via==='Studio Ghibli'&&d.rights)return d.rights.split(' ©')[0];
  const author=d.author&&d.channel!=='官方发布'?d.author:'';
  return [author?('发布者 '+author):'', d.origin==='Steam 社区'&&Number(d.votes)>0?('收录时 '+Number(d.votes).toLocaleString('zh-CN')+' 个赞'):'',d.medium||'',d.via&&d.via!==d.medium&&d.status==='来源页'?d.via:''].filter(Boolean).join(' · ')
@@ -2931,12 +2932,13 @@ const animationRank=['寻梦环游记','恶童','荒野机器人','蜘蛛侠：�
 
 
 const source=a=>{
+ const notice=tyCanSave(a)?'':'<strong>仅展示 · 可加入本机参考板，不提供下载或带图导出</strong>';
  const d=meta(a);
  if(a.archive?.cinemaBatch){
   const orig=a.archive;
-  return '<div class="axSource"><div>'+act('group',orig.group,ic('Layers',14)+' '+e(orig.group))+act('person',orig.creator,e(orig.creator))+srcLink(orig)+act('edit',a.id,ic('Pencil',14)+' 作品资料')+'</div><small class="axCredit tyRights">'+e(orig.credit)+'</small></div>'
+  return '<div class="axSource">'+notice+'<div>'+act('group',orig.group,ic('Layers',14)+' '+e(orig.group))+act('person',orig.creator,e(orig.creator))+srcLink(orig)+act('edit',a.id,ic('Pencil',14)+' 作品资料')+'</div><small class="axCredit tyRights">'+e(orig.credit)+'</small></div>'
  }
- return `<div class="axSource"><div>${d.group?act('group',d.group,ic('Layers',14)+' '+e(d.group)):''}${d.creator?act('person',d.creator,e(d.creator)+' ↗'):''}${d.pair?act('pair',d.pair,'对照版本'):''}${srcLink(d)}</div>${d.studyNote?`<p class="axStudyNote">${e(d.studyNote)}</p>`:''}${credit(d)?`<small class="axCredit">${e(credit(d))}</small>`:''}<div>${act('edit',a.id,ic('Pencil',14)+' 作品资料')}</div></div>`
+ return `<div class="axSource">${notice}<div>${d.group?act('group',d.group,ic('Layers',14)+' '+e(d.group)):''}${d.creator?act('person',d.creator,e(d.creator)+' ↗'):''}${d.pair?act('pair',d.pair,'对照版本'):''}${srcLink(d)}</div>${d.studyNote?`<p class="axStudyNote">${e(d.studyNote)}</p>`:''}${credit(d)?`<small class="axCredit">${e(credit(d))}</small>`:''}<div>${act('edit',a.id,ic('Pencil',14)+' 作品资料')}</div></div>`
 };
 let albumCount='',reserve=[],expanded=false,rows=[],pool=[],groups=[],qstr='',tab='全部',scope='',person='',title='',genre='',sortBy='',how='',loaded=0,school='',maker='',method='',labels=[],gray=false,filters=false;
 const byId=x=>rows.find(a=>idOf(a)===String(x))||(String(x)==='223'&&item(223));

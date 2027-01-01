@@ -148,13 +148,14 @@ const Boards=(()=>{
   const prev=clone(board);
   n.palette=clone(data);fitPalette(n);change(board,prev,'调整色板')
  }
- async function snapshot(c,label='白球快照'){
+ async function snapshot(c,label='白球快照',source=null){
   const dest=board;
   try{
    const blob=await new Promise(ok=>c.toBlob(ok,'image/png'));if(!blob)throw Error();
    const file=uid();await storage(file,blob);
    if(dest.removedAt||!list.includes(dest)&&dest!==board)return;
-   insert(dest,[{id:uid(),file,angle:0,...size(c.width,c.height)}]);
+   const provenance=source&&!source.custom?{sourceRef:source.id,viewOnly:!tyCanSave(source)}:{};
+   insert(dest,[{id:uid(),file,angle:0,...provenance,...size(c.width,c.height)}]);
    notify(label+'已加入「'+dest.name+'」')
   }catch{notify('快照保存失败，请检查浏览器存储空间')}
  }
@@ -361,7 +362,7 @@ const Boards=(()=>{
    if(ns.length)insert(b,ns,where);else notify('请选择 PNG、JPG、WebP 或 AVIF 图片')
   }
   function picker(){
-   const picked=new Set(),rows=all().filter(a=>a.type==='ref'),last=ids([...new Set([...liked,...recent,11385,31181,10029,545,30001,13749,1006,30028])]).filter(a=>a.type==='ref');
+   const picked=new Set(),rows=all().filter(a=>a.type==='ref'),last=ids([...new Set([...liked,...recent,11385,31181,10029,545,30001,13749,1006,1566])]).filter(a=>a.type==='ref');
    const ordered=Array.from(new Map([...last,...rows].map(a=>[a.id,a])).values());
    pop(panelHead('从图库选择','Images')+'<div class="tyPick"><div><input type="search" placeholder="搜索作品、作者或标签" aria-label="搜索参考板素材"><button class="btn primary" disabled>加入参考板</button></div><section></section></div>','tySelector');
    const host=$('.tyPick section'),input=$('.tyPick input'),btn=$('.tyPick button');let shown=48,pool=ordered;
@@ -372,6 +373,7 @@ const Boards=(()=>{
    btn.onclick=()=>{insert(b,[...picked].map(id=>nodeFor(item(id))));panel.close()};show();input.focus()
   }
   async function exportBoard(){
+   if(b.nodes.some(n=>n.viewOnly||(n.ref!=null&&!tyCanSave(item(n.ref)))||(n.sourceRef!=null&&!tyCanSave(item(n.sourceRef)))))return notify('参考板含仅展示或已移除的作品或快照，请先移出后再导出。');
    if(!b.nodes.length)return notify('参考板为空');
    const {nodes}=frozenBoard(b),imgs=await Promise.all(nodes.filter(n=>!n.type||n.type==='ball'||n.type==='lamp').map(load));
    if(imgs.some(im=>!im))return notify('有图片或环境光未就绪，未导出');

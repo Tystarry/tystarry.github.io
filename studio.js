@@ -161,6 +161,7 @@ function startDownload(url,file){
 }
 function download(a){
  if(!a)return;
+ if(!tyCanSave(a))return tyViewOnly();
  if(a.pkg)startDownload(fileUrl('downloads/'+a.pkg+'.zip'),a.pkg+'.zip');
  else if(a.custom)startDownload(a.originalURL||objects[a.id]?.original,a.file);
  else if(a.webPreview)startDownload(a.url,a.file);
@@ -875,9 +876,9 @@ function showAsset(a){
  ${sequence.length>1?button('ChevronLeft','prev','上一项','','plain back')+button('ChevronRight','next','下一项','','plain forward'):''}</div>
  <div class="stageControls actions">${pano?`<button class="btn" id="mode">${ic('Globe',16)}360° 预览</button><label class="actions adjust">曝光 <input id="expose" type="range" min="-2" max="2" value="0" step=".1"><output id="ev">0.0</output></label><button id="resetPano" class="plain" aria-label="重置视角" title="重置视角">${ic('RotateCcw',16)}</button>`:`${button('ZoomOut','zoom','缩小','-1')}<span id="scale">100%</span>${button('ZoomIn','zoom','放大','1')}${button('RotateCw','rotate','旋转预览')}${button('Save','saveTurn','保存旋转')}&nbsp;${button('Maximize','fit','适应窗口')}`}</div></div>
  ${lab?'<div id="study"></div>':''}</div>
- <div class="info"><h2>${e(a.title)}</h2><p class="filename">${e(a.file)}</p>${lab?'<div class="toggle modes"><button id="toLab" class="active" aria-pressed="true">白球试光</button><button id="toPano" aria-pressed="false">360° 全景</button></div>':''}<div class="chips">${a.tags.map(t=>`<button data-action="tag" data-id="${e(t)}">${e(t)}</button>`).join('')}</div>
+ <div class="info"><h2>${e(a.title)}</h2><p class="filename">${e(a.file)}</p>${a.official&&a.provider?`<p class="hint">${e(a.provider)} · <a href="${e(a.official)}" target="_blank" rel="noopener noreferrer">Poly Haven · CC0 ↗</a></p>`:''}${lab?'<div class="toggle modes"><button id="toLab" class="active" aria-pressed="true">白球试光</button><button id="toPano" aria-pressed="false">360° 全景</button></div>':''}<div class="chips">${a.tags.map(t=>`<button data-action="tag" data-id="${e(t)}">${e(t)}</button>`).join('')}</div>
  <div class="meta"><span>${e(a.ext)}</span><span>${dims(a)}</span><span>${bytes(a.size)}</span></div>
- <button class="btn primary" data-action="download" data-id="${a.id}">${ic('Download',18)}${a.webPreview?"下载预览图 WebP":"下载原文件"}</button>
+ ${tyCanSave(a)?`<button class="btn primary" data-action="download" data-id="${a.id}">${ic('Download',18)}${a.webPreview?"下载预览图 WebP":"下载原文件"}</button>`:'<p class="hint">仅展示 · 可在本机试光，不提供下载或带图导出。</p>'}
  <h3>画面配色 <small>点击复制色值</small></h3><div class="pal"></div>
  ${lab?'<p class="hint" id="labdesc">白球粗糙度 0.5。反射球金属度 1、粗糙度 0。横拖任一球同步旋转环境光，点击反射球放大。</p>':pano?'<p class="hint">拖动查看四周，滚轮调节视角。曝光仅影响预览。</p>':''}
  ${related.length?`<h3>相似${typeText(a)}</h3><div class="related">${related.map(([r])=>`<button data-action="related" data-id="${r.id}" title="${e(r.title)}">${cover(r)}</button>`).join('')}</div>`:''}</div></div>`;
@@ -1303,7 +1304,7 @@ function referenceStudio(a,pane='art',continuation=null){
  view.className='refStudio';
  view.innerHTML=`<div class="phead refHead"><div class="refIdentity"><button class="tyBack" title="返回看图" aria-label="返回看图">${ic("ChevronLeft",18)}看图</button>${ic('Images',19)}<h2>${Atlas.viewerTitle(a)}</h2>
   ${sequence.length>1?button('ChevronLeft','prev','上一张参考图')+'<em>'+(sequence.indexOf(a.id)+1)+' / '+sequence.length+'</em>'+button('ChevronRight','next','下一张参考图'):''}</div>
-  <div class="refOps">${FloatTY.switches(true)}${HistoryTY.buttons()}<button class="rfGuideBtn" data-action="refHelp" title="参考图使用说明" aria-label="参考图使用说明">${ic("CircleHelp",16)}</button>${tool('rfPin','PanelsTopLeft','将当前画面加入对照台','对照')}${fav(a)}${button('Pencil','edit','编辑信息')}${button('Trash2','remove','移至回收站')}${button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id)}
+  <div class="refOps">${FloatTY.switches(true)}${HistoryTY.buttons()}<button class="rfGuideBtn" data-action="refHelp" title="参考图使用说明" aria-label="参考图使用说明">${ic("CircleHelp",16)}</button>${tool('rfPin','PanelsTopLeft','将当前画面加入对照台','对照')}${fav(a)}${button('Pencil','edit','编辑信息')}${button('Trash2','remove','移至回收站')}${!tyCanSave(a)?'':button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id)}
   <button class="btn primary" id="rfExport" disabled>${ic('ArrowUpRight',17)}导出</button>${closeBtn()}</div></div>
   <div class="rfGrid">
    <div class="rfDesk">
@@ -1939,7 +1940,7 @@ function syncProbes(){
    if(op==='board')Boards.addPalette({index:0,colors:paletteHex});else FloatTY.receiveColors(paletteHex,op==='add')
   }
  };
- q('#twCapture').onclick=()=>{if(!ready)return;flush();Boards.snapshot(oriented(processed),'画面快照')};
+ q('#twCapture').onclick=()=>{if(!ready)return;flush();Boards.snapshot(oriented(processed),'画面快照',a)};
  function copyRig(){
   if(!rig||loadingId!=null){notify('请等待环境光载入');return}
   const {hdr,...data}=rig;return structuredClone({...data,hdrId:hdr?.id??null})
@@ -2166,7 +2167,7 @@ function syncProbes(){
   if(k==='off')return toggleProbe();
   const values=hits();if(!values)return;
   if(k==='colors')FloatTY.receiveColors(values.map(t=>t.hex),true);
-  else if(k==='board')Boards.snapshot(probeCard(values),'局部比较');
+  else if(k==='board')Boards.snapshot(probeCard(values),'局部比较',a);
   else copy(values[+k].hex)
  };
  function drawProbes(ctx,{cx,cy,scale,theta,s}){
@@ -2588,8 +2589,10 @@ function syncProbes(){
    <button data-out="csv">${ic('SlidersHorizontal')}<span>渐变参数 CSV<small>位置、HEX、RGB、中点、不透明度和色阶</small></span></button>
    <button data-out="copy">${ic('Copy')}<span>${illustration?'复制色彩与构图':'复制灯光参数'}<small>${illustration?'明度面积、高亮色、配色与渐变色标':'光向、光比、色值、色阶与渐变色标'}</small></span></button>
    <button data-action="download" data-id="${a.id}">${ic('Download')}<span>${a.webPreview?"下载预览图 WebP":"下载原文件"}<small>${e(a.file)}</small></span></button></div>`);
+  if(!tyCanSave(a))for(const el of panel.querySelectorAll('[data-out="photo"],[data-out="card"],[data-action="download"]'))el.remove();
   $$('[data-out]',panel).forEach(b=>b.onclick=()=>{
    const id=b.dataset.out;
+   if(!tyCanSave(a)&&!['ramp','grd','csv','copy'].includes(id))return tyViewOnly();
    if(id==='grd'||id==='csv'){saveStops(id);panel.close();return}
    if(id==='copy'){copy(report());return}
    const savedClip=clipping;

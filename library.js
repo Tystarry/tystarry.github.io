@@ -21,6 +21,12 @@ let pickedTags=new Set();
 let refGray=false,refMore=false;
 let shelfObserver;
 const indexed=new Map(resources.map(a=>[String(a.id),a]));
+function tyCanSave(a){
+ if(!a)return false;
+ const source=indexed.get(String(a.id));
+ return source ? source.type==='tool'||source.rightsMode==='download' : !!a.custom
+}
+const tyViewOnly=()=>notify('此作品仅供展示，不提供下载或带图导出。');
 let selectedQuery=0,toastTimer,cleanupViewer=()=>{},deck=[],objects={};
 const navs={home:['工作台','LayoutDashboard'],tools:['工具箱','PackageOpen'],hdri:['素材库','Box'],atlas:['参考图库','Images'],desk:['参考板','PanelsTopLeft'],saved:['我的空间','Heart']};
 const weighted=[40,8,32,33,39,12,18,7,4,17,26,20,28,37,2,3,43,47,55,56,45,57,60,42,53,44,59,61,49,54,48,52,50,51,46,58];
@@ -200,7 +206,7 @@ function tile(a){
  const caption=links||`<div class="cap"><h3>${e(a.title)}</h3><div class="sub">${hdr?[a.ext,res(a),bytes(a.size)].map(e).join('<b>·</b>'):a.tags.slice(0,2).map(e).join('<b>·</b>')||e(a.ext)}</div></div>`;
  return `<article class="asset ${hdr?'hdr':'pic'}${links?' linkedAsset':''}"><button class="assetOpen" data-action="open" data-id="${a.id}" aria-label="查看${e(a.title)}">
  <div class="frame">${cover(a)}</div>
- ${links?'</button>'+caption:caption+'</button>'}${fav(a,'floating')}${['ref','hdri'].includes(a.type)?ATYBoard.pin(a):''}${button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id,'plain quickdl',18)}</article>`;
+ ${links?'</button>'+caption:caption+'</button>'}${fav(a,'floating')}${['ref','hdri'].includes(a.type)?ATYBoard.pin(a):''}${!tyCanSave(a)?'':button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id,'plain quickdl',18)}</article>`;
 }
 function shortcuts(){
  const list=ids([...new Set([...pins,...TOOLS.map(x=>x.id)])]).filter(a=>a.type==='tool').slice(0,4);
@@ -228,8 +234,8 @@ function disposeFocus(){
  focusStudy.dispose=null
 }
 function home(){
- const custom=ids(recent).find(a=>a.type==='ref'&&!isDeleted(a)&&![10029,31319,1006,13749,30028].includes(+a.id));
- const shots=ids([10029,31319,1006,13749,custom?.id??30028]).filter(a=>!isDeleted(a));
+ const custom=ids(recent).find(a=>a.type==='ref'&&!isDeleted(a)&&![10029,31319,1006,13749,1566].includes(+a.id));
+ const shots=ids([10029,31319,1006,13749,custom?.id??1566]).filter(a=>!isDeleted(a));
  if(shots.length<5)for(const a of all())if(a.type==='ref'&&!shots.some(b=>b.id===a.id)){
   shots.push(a);if(shots.length===5)break
  }

@@ -240,7 +240,7 @@ const TY=(()=>{
   data.frame=0;data.vanish=[];data.ruler=null;data.safe=false;data.hideInk=false;
   const q=s=>$(s,view),qa=s=>$$(s,view),count=sequence.length;
   view.className='tyViewer';view.innerHTML=`<div class="tyField"><canvas aria-label="${e(a.title)}"></canvas></div>
-    <div class="tyTop"><div class="tyName">${op('info','Info','作品资料',false)}<span>${Atlas.viewerTitle(a,d)}</span><small>${count>1?(sequence.indexOf(a.id)+1)+' / '+count:''}</small></div>
+    <div class="tyTop"><div class="tyName">${op('info','Info','作品资料',false)}<span>${tyCanSave(a)?'':'仅展示 · '}${Atlas.viewerTitle(a,d)}</span><small>${count>1?(sequence.indexOf(a.id)+1)+' / '+count:''}</small></div>
     <div class="tyOps">${HistoryTY.buttons()}${fav(a)}${FloatTY.switches(true)}${op('compare','PanelsTopLeft','对照')}${op('add','Plus','参考板')}${op('full','Maximize','全屏',false)}${closeBtn()}</div></div>
     ${count>1?`<div class="tySides">${button('ChevronLeft','prev','上一张')}${button('ChevronRight','next','下一张')}</div>`:''}
     <div class="tyFoot"><div class="tySub" hidden></div><div class="tyDock"></div></div>`;
@@ -325,8 +325,8 @@ const TY=(()=>{
     sub.innerHTML='<div class="twQuickNote"><textarea rows="4" aria-label="个人笔记" aria-describedby="tyNoteScope" placeholder="写笔记…" spellcheck="false"></textarea><small id="tyNoteScope">自动保存在本机浏览器，不会同步给其他访客。</small></div>';
     const t=q('textarea');t.value=noteText(a.id);t.oninput=()=>writeNote(a.id,t.value);t.focus()
    }
-   if(next==='more')sub.innerHTML=tools.filter(t=>!pins.includes(t[0])).map(t=>op(...t)).join('')+op('rotate','RotateCw','旋转')+op('save','Download','保存画面')+op('prefs','Settings','自定工具栏')+op('help','CircleHelp','快捷键');
-   if(next==='info')sub.innerHTML=`<div class="tyAbout"><strong>${e(tyDisplayTitle(a))}</strong><small>${e([d.group,d.creator||d.author||d.studio,d.year,d.medium,dims(a)].filter(Boolean).join(' · '))}</small>${Atlas.source(a)}<div>${button('Pencil','edit','编辑名称')}${button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id)}${button('Trash2','remove','移至回收站')}</div></div>`;
+   if(next==='more')sub.innerHTML=tools.filter(t=>!pins.includes(t[0])).map(t=>op(...t)).join('')+op('rotate','RotateCw','旋转')+(tyCanSave(a)?op('save','Download','保存画面'):'')+op('prefs','Settings','自定工具栏')+op('help','CircleHelp','快捷键');
+   if(next==='info')sub.innerHTML=`<div class="tyAbout"><strong>${e(tyDisplayTitle(a))}</strong><small>${e([d.group,d.creator||d.author||d.studio,d.year,d.medium,dims(a)].filter(Boolean).join(' · '))}</small>${Atlas.source(a)}<div>${button('Pencil','edit','编辑名称')}${!tyCanSave(a)?'':button('Download','download',a.webPreview?'下载预览图 WebP':'下载原文件',a.id)}${button('Trash2','remove','移至回收站')}</div></div>`;
    if(next==='info')for(const note of sub.querySelectorAll('.axStudyNote'))note.remove();
    if(q('#tyInk'))q('#tyInk').oninput=ev=>{ink=ev.target.value;store('ink',ink)};
    if(q('#tySample'))q('#tySample').onclick=()=>{if(q('#tySample').dataset.hex)copy(q('#tySample').dataset.hex)};
@@ -342,7 +342,7 @@ const TY=(()=>{
    if(id==='fit')mutate({x:0,y:0,z:1},'适应窗口');
    if(id==='rotate')mutate({turn:(data.turn+90)%360,x:0,y:0,z:1},'旋转');
    if(id==='clear'&&data.strokes.length)mutate({strokes:[]},'清除标记');
-   if(id==='save'){renderPhoto();canvas.toBlob(b=>{if(!b)return;const url=URL.createObjectURL(b);startDownload(url,a.title+'-标记.png');setTimeout(()=>URL.revokeObjectURL(url),5000)})}
+   if(id==='save'){if(!tyCanSave(a))return tyViewOnly();renderPhoto();canvas.toBlob(b=>{if(!b)return;const url=URL.createObjectURL(b);startDownload(url,a.title+'-标记.png');setTimeout(()=>URL.revokeObjectURL(url),5000)})}
    if(id==='add')Boards.add(a.id);
    if(id==='compare')ATYBoard.add(a.id);
    if(id==='full'){if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>notify('请用 F11 进入全屏'));else notify('设备不支持全屏')}

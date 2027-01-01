@@ -409,8 +409,10 @@ const ATYLab=(()=>{
    update()
   };
   if(host.dataset.second&&sorted.some(t=>String(t.id)===host.dataset.second)){blend.value=host.dataset.second;blend.onchange()}
+  if(!tyCanSave(a))$('#saveLight',host).style.setProperty('display','none','important');
   $('#saveLight',host).onclick=()=>{
    const selected=blend.value?[a,item(blend.value)]:[a];
+   if(selected.some(x=>!tyCanSave(x)))return tyViewOnly();
    if(!lights[0]||selected.length===2&&!lights[1]){notify('光照数据正在载入');return}
    const out=document.createElement('canvas'),ctx=out.getContext('2d'),tw=selected.length===2?850:1280;
    out.width=tw*selected.length;out.height=790;ctx.fillStyle='#15161a';ctx.fillRect(0,0,out.width,out.height);
