@@ -2934,6 +2934,12 @@ const animationRank=['寻梦环游记','恶童','荒野机器人','蜘蛛侠：�
 const source=a=>{
  const notice=tyCanSave(a)?'':'<strong>仅展示 · 可加入本机参考板，不提供下载或带图导出</strong>';
  const d=meta(a);
+ const original=a.archive?.publicCredit?a.archive:null;
+ if(original){
+  const external=(src,label)=>safe(src)?'<a class="axLink" href="'+e(safe(src))+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':'';
+  const policy=original.creditRule?external(original.originalSite,'游戏原站')+external(original.creditRule,'图片使用规则'):'';
+  return `<div class="axSource tyGameOrigin">${notice}<div>${act('group',original.group,ic('Layers',14)+' '+e(original.group))}${srcLink(original)}${policy}</div><small class="axCredit">${e(original.publicCredit)}</small><div>${act('edit',a.id,ic('Pencil',14)+' 作品资料')}</div></div>`;
+ }
  if(a.archive?.cinemaBatch){
   const orig=a.archive;
   return '<div class="axSource">'+notice+'<div>'+act('group',orig.group,ic('Layers',14)+' '+e(orig.group))+act('person',orig.creator,e(orig.creator))+srcLink(orig)+act('edit',a.id,ic('Pencil',14)+' 作品资料')+'</div><small class="axCredit tyRights">'+e(orig.credit)+'</small></div>'
