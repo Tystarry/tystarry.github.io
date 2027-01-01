@@ -1,0 +1,15 @@
+#tyLegal{margin:0 auto;padding-block:0 22px;position:relative}body:has(.tyDesk) #tyLegal{display:none}
+#tyLegal .legalBar{margin-top:22px;border-top:1px solid var(--line);padding:15px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:18px;row-gap:5px;color:var(--muted);font-size:13px;line-height:22px}
+#tyLegal .legalBar div{display:flex;gap:18px;flex-wrap:wrap}
+#tyLegal button,#tyRights button,.axTabs button[data-rights]{cursor:pointer;font:inherit;display:inline-flex;background:none;border:0;box-shadow:none;padding:4px 0;min-height:30px;align-items:center;color:var(--accent)}
+#tyLegal button:hover,#tyRights button:hover,.axTabs button[data-rights]:hover{text-decoration:underline;text-underline-offset:5px}
+#tyRights{padding:0;color:var(--text);margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;width:min(560px,92vw);height:auto;max-height:min(82svh,810px);overflow:auto;box-shadow:0 16px 70px #0004}
+#tyRights:not([open]),#tyRights [hidden]{display:none!important}#tyRights::backdrop{background:#0e1518a6}
+#tyRights .rh{display:flex;justify-content:space-between;align-items:center;padding:14px 24px 12px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:1}
+#tyRights h2{font-size:18px;line-height:1.4}#tyRights h3{font-size:15px;margin:18px 0 6px}#tyRights .rh button{font-size:26px;width:36px;justify-content:center;color:var(--text)}
+#tyRights .rb{padding:20px 24px 22px;line-height:1.8;font-size:14px}
+#tyRights p{margin:0 0 12px}#tyRights details{margin:14px 0}#tyRights summary{cursor:pointer}#tyRights pre{font:12px/1.7 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#tyRights a,#tyRights summary,#tyRights button.rlink{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#tyRights .rgo{display:inline-block;margin:8px 0}#tyRights input{width:100%;border:1px solid var(--line);padding:11px 12px;min-height:44px;background:var(--raise);border-radius:9px}
+#rlRows a{display:flex;flex-direction:column;padding-block:11px;text-decoration:none;border-top:1px solid var(--line);overflow-wrap:anywhere}#rlRows small,#rlStatus{color:var(--muted);font-size:12px}#rlStatus{padding:12px 0}
+@media(max-width:760px){#tyLegal .legalBar{line-height:21px;font-size:12px}#tyLegal{padding-bottom:34px}#tyLegal button{font-size:13px;min-height:36px}#tyRights .rb{padding:16px 19px}#tyLegal .legalBar div{gap:16px}}

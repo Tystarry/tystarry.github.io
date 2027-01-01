@@ -12,7 +12,7 @@ out.mkdir(exist_ok=True)
 (out / "baked").mkdir(exist_ok=True)
 
 index = Path("index.html").read_text(encoding="utf-8")
-files = ('studio.css', 'archive.css', 'quiet.css', 'float.css', 'ty-freehand.css', 'icons.js', 'catalog.js', 'tools.js', 'diagnostic.js', 'library.js', 'light.js', 'board.js', 'guard.js', 'archive.js', 'research.js', 'atelier.js', 'canvas.js', 'float.js', 'studio.js', 'ty-companion.js', 'ty-yarn.js')
+files = ('studio.css', 'archive.css', 'quiet.css', 'float.css', 'ty-freehand.css', 'icons.js', 'catalog.js', 'tools.js', 'diagnostic.js', 'library.js', 'light.js', 'board.js', 'guard.js', 'archive.js', 'research.js', 'atelier.js', 'canvas.js', 'float.js', 'studio.js', 'ty-companion.js', 'ty-yarn.js', 'rights.css', 'rights.js')
 for name in files:
     version = hashlib.sha256(Path(name).read_bytes()).hexdigest()[:12]
     if f'"/{name}?v={version}"' not in index:
